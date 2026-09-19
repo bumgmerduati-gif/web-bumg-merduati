@@ -333,6 +333,27 @@ export default function RbacManager() {
             <h3 className="text-xs font-bold border-b pb-2">Tambah Pengguna</h3>
             <label className="block text-xs font-bold">Nama<input value={userName} onChange={(e) => setUserName(e.target.value)} placeholder="Nama lengkap" className="w-full border rounded-lg p-2 mt-1 text-xs font-normal" /></label>
             <label className="block text-xs font-bold">Email<input value={userEmail} onChange={(e) => setUserEmail(e.target.value)} placeholder="nama@organisasi.id" className="w-full border rounded-lg p-2 mt-1 text-xs font-normal" /></label>
+            <label className="block text-xs font-bold">{editingUserId ? "Password Baru (opsional)" : "Password (min. 6 karakter)"}
+              <input
+                type="password"
+                value={userPassword}
+                onChange={(e) => setUserPassword(e.target.value)}
+                autoComplete="new-password"
+                required={!editingUserId}
+                minLength={6}
+                placeholder={editingUserId ? "Kosongkan bila tidak diganti" : "Kata sandi untuk login di /login"}
+                className="w-full border rounded-lg p-2 mt-1 text-xs font-normal"
+              />
+              <span className="block text-[10px] text-gray-400 font-normal mt-1">
+                {editingUserId
+                  ? "Biarkan kosong untuk mempertahankan password lama."
+                  : "Dipakai untuk masuk di halaman /login. Tersimpan sebagai hash, bukan teks."}
+              </span>
+            </label>
+            <label className="block text-xs font-bold">Aktif
+              <input type="checkbox" checked={userActive} onChange={(e) => setUserActive(e.target.checked)} className="ml-2 w-4 h-4 accent-green-600 align-middle" />
+              <span className="text-[10px] text-gray-400 font-normal ml-1">nonaktifkan bila ingin mencabut akses sementara</span>
+            </label>
             <label className="block text-xs font-bold">Peran<select value={userRoleId ?? ""} onChange={(e) => setUserRoleId(e.target.value ? Number(e.target.value) : null)} className="w-full border rounded-lg p-2 mt-1 text-xs font-normal">
               <option value="">Pilih peran</option>
               {roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
