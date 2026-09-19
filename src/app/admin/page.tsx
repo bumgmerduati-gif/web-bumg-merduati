@@ -26,6 +26,7 @@ import LogoManager from "@/components/admin/LogoManager";
 import ProgramManager from "@/components/admin/ProgramManager";
 import InitiativesManager from "@/components/admin/InitiativesManager";
 import TagManager from "@/components/admin/TagManager";
+import RbacManager from "@/components/admin/RbacManager";
 
 interface Slide {
   id: number;
@@ -157,7 +158,8 @@ type TabKey =
   | "logo"
   | "programs_list"
   | "initiatives"
-  | "tags";
+  | "tags"
+  | "rbac";
 
 interface MenuGroup {
   label: string;
@@ -342,6 +344,7 @@ export default function AdminPage() {
       label: "Lainnya",
       items: [
         { key: "messages", label: "Pesan Masuk", icon: "✉️", count: messages.length },
+        { key: "rbac", label: "Pengguna & Hak Akses", icon: "🔐" },
       ],
     },
   ];
@@ -1505,6 +1508,8 @@ export default function AdminPage() {
         return <InitiativesManager />;
       case "tags":
         return <TagManager />;
+      case "rbac":
+        return <RbacManager />;
       default:
         return <div className="text-center py-12 text-gray-500">Pilih menu di samping kiri</div>;
     }

@@ -171,3 +171,43 @@ export interface PostTag {
   post_id: number;
   tag_id: number;
 }
+
+// ===== RBAC (Role-Based Access Control) =====
+/** Daftar modul admin yang bisa diberi izin (1:1 dengan TabKey di admin/page.tsx). */
+export type RbacModule =
+  | "slides" | "programs" | "gallery" | "posts"
+  | "reports" | "stories" | "documentation" | "pendekatan" | "intervention"
+  | "statistik" | "capaian" | "profil" | "partners"
+  | "programs_list" | "initiatives" | "tags" | "about" | "logo"
+  | "info" | "donation" | "messages" | "rbac";
+
+/** Aksi CRUD per modul. */
+export type RbacAction = "view" | "create" | "edit" | "delete";
+
+export interface RbacRole {
+  id: number;
+  name: string;
+  description?: string;
+  is_system?: boolean;
+  created_at?: string;
+}
+
+export interface RbacPermission {
+  id: number;
+  role_id: number;
+  module: string;
+  can_view: boolean;
+  can_create: boolean;
+  can_edit: boolean;
+  can_delete: boolean;
+}
+
+export interface RbacUser {
+  id: number;
+  name: string;
+  email: string;
+  role_id: number | null;
+  is_active?: boolean;
+  created_at?: string;
+  role?: RbacRole | null;
+}

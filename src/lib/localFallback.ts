@@ -8,6 +8,8 @@
  */
 "use client";
 
+import { buildRbacSeed } from "./rbac";
+
 export const RECOVERY_HOST = "https://yagfjztcgeqoamfypeag.supabase.co";
 
 export type Row = Record<string, unknown>;
@@ -83,6 +85,9 @@ const LOCAL_SEEDS: Record<string, Row[]> = {
     { id: 4, name: "Dokumentasi", created_at: new Date(0).toISOString() },
   ],
   gallery: [],
+  rbac_roles: (buildRbacSeed(new Date(0).toISOString()).roles as unknown as Row[]),
+  rbac_permissions: (buildRbacSeed(new Date(0).toISOString()).permissions as unknown as Row[]),
+  rbac_users: (buildRbacSeed(new Date(0).toISOString()).users as unknown as Row[]),
 };
 
 async function loadManifest(): Promise<Record<string, { file: string }>> {

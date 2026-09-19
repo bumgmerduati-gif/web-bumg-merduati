@@ -1,0 +1,403 @@
+"use client";
+
+import React, { useEffect, useMemo, useState } from "react";
+import { supabase } from "@/lib/supabaseClient";
+import type { RbacPermission, RbacRole, RbacUser } from "@/types";
+import { RBAC_MODULES, buildRbacSeed } from "@/lib/rbac";
+
+type SubTab = "roles" | "users" | "guide";
+
+const GROUPS = [...new Set(RBAC_MODULES.map((m) => m.group))];
+
+export default function RbacManager() {
+  const [subTab, setSubTab] = useState<SubTab>("roles");
+  const [roles, setRoles] = useState<RbacRole[]>([]);
+  const [permissions, setPermissions] = useState<RbacPermission[]>([]);
+  const [users, setUsers] = useState<RbacUser[]>([]);
+  const [activeRoleId, setActiveRoleId] = useState<number | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [newRoleName, setNewRoleName] = useState("");
+  const [newRoleDesc, setNewRoleDesc] = useState("");
+
+  const fetchAll = async () => {
+    const [r, p, u] = await Promise.all([
+      supabase.from("rbac_roles").select("*").order("id", { ascending: true }),
+      supabase.from("rbac_permissions").select("*"),
+      supabase.from("rbac_users").select("*").order("id", { ascending: true }),
+    ]);
+    if (r.data) {
+      setRoles(r.data as RbacRole[]);
+      setActiveRoleId((cur) => cur ?? (r.data as RbacRole[])[0]?.id ?? null);
+    }
+    if (p.data) setPermissions(p.data as RbacPermission[]);
+    if (u.data) setUsers(u.data as RbacUser[]);
+    if (r.error || p.error || u.error) {
+      console.warn("RBAC: memakai seed bawaan, detail:", r.error?.message, p.error?.message, u.error?.message);
+    }
+  };
+
+  useEffect(() => {
+    fetchAll();
+    const ch = supabase
+      .channel("rbac_changes")
+      .on("postgres_changes", { event: "*", schema: "public", table: "rbac_roles" }, fetchAll)
+      .on("postgres_changes", { event: "*", schema: "public", table: "rbac_permissions" }, fetchAll)
+      .on("postgres_changes", { event: "*", schema: "public", table: "rbac_users" }, fetchAll)
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, []);
+
+  const activeRole = useMemo(() => roles.find((r) => r.id === activeRoleId) ?? null, [roles, activeRoleId]);
+
+
+  const toggleCell = async (module: string, field: "can_view" | "can_create" | "can_edit" | "can_delete") => {
+    if (!activeRole || activeRole.is_system) return;
+    setLoading(true);
+    const existing = permissions.find((x) => x.role_id === activeRole.id && x.module === module);
+    if (existing) {
+      const { error } = await supabase.from("rbac_permissions").update({ [field]: !existing[field] }).eq("id", existing.id);
+      if (error) setMessage({ type: "error", text: "Gagal menyimpan izin: " + error.message });
+    } else {
+      const { error } = await supabase.from("rbac_permissions").insert({
+        role_id: activeRole.id, module, can_view: false, can_create: false, can_edit: false, can_delete: false, [field]: true,
+      });
+      if (error) setMessage({ type: "error", text: "Gagal menyimpan izin: " + error.message });
+    }
+    await fetchAll();
+    setLoading(false);
+  };
+
+  const toggleAllForModule = async (module: string, grant: boolean) => {
+    if (!activeRole || activeRole.is_system) return;
+    setLoading(true);
+    const existing = permissions.find((x) => x.role_id === activeRole.id && x.module === module);
+    const patch = { can_view: grant, can_create: grant, can_edit: grant, can_delete: grant };
+    if (existing) {
+      await supabase.from("rbac_permissions").update(patch).eq("id", existing.id);
+    } else {
+      await supabase.from("rbac_permissions").insert({ role_id: activeRole.id, module, ...patch });
+    }
+    await fetchAll();
+    setLoading(false);
+  };
+
+  const addRole = async () => {
+    const name = newRoleName.trim();
+    if (!name) { setMessage({ type: "error", text: "Nama peran tidak boleh kosong." }); return; }
+    if (roles.some((r) => r.name.toLowerCase() === name.toLowerCase())) {
+      setMessage({ type: "error", text: "Peran dengan nama itu sudah ada." }); return;
+    }
+    setLoading(true);
+    const { data, error } = await supabase.from("rbac_roles").insert({ name, description: newRoleDesc.trim() || null, is_system: false }).select().single();
+    if (error) {
+      setMessage({ type: "error", text: "Gagal menambah peran: " + error.message });
+    } else if (data) {
+      setRoles((old) => [...old, data as RbacRole]);
+      setActiveRoleId((data as RbacRole).id);
+      setNewRoleName(""); setNewRoleDesc("");
+      setMessage({ type: "success", text: "Peran " + name + " dibuat. Centang izinnya pada matriks." });
+    }
+    setLoading(false);
+  };
+
+  const deleteRole = async (role: RbacRole) => {
+    if (role.is_system) { alert("Super Admin adalah peran sistem, tidak bisa dihapus."); return; }
+    const assigned = users.filter((u) => u.role_id === role.id).length;
+    if (assigned > 0 && !confirm("Peran ini dipakai " + assigned + " pengguna. Tetap hapus?")) return;
+    if (assigned === 0 && !confirm("Hapus peran " + role.name + " beserta izinnya?")) return;
+    const { error } = await supabase.from("rbac_roles").delete().eq("id", role.id);
+    if (error) { alert("Gagal menghapus peran: " + error.message); return; }
+    await supabase.from("rbac_permissions").delete().eq("role_id", role.id);
+    const rest = roles.filter((r) => r.id !== role.id);
+    setRoles(rest);
+    if (activeRoleId === role.id) setActiveRoleId(rest[0]?.id ?? null);
+    fetchAll();
+  };
+
+
+
+  const resetToDefaults = async () => {
+    if (!confirm("Kembalikan 4 peran bawaan beserta izinnya? Peran kustom tidak ikut terhapus.")) return;
+    setLoading(true);
+    const seed = buildRbacSeed(new Date().toISOString());
+    for (const r of seed.roles) {
+      await supabase.from("rbac_roles").upsert({ id: r.id, name: r.name, description: r.description, is_system: r.is_system });
+    }
+    for (const perm of seed.permissions) {
+      const ex = permissions.find((x) => x.role_id === perm.role_id && x.module === perm.module);
+      const patch = { can_view: perm.can_view, can_create: perm.can_create, can_edit: perm.can_edit, can_delete: perm.can_delete };
+      if (ex) {
+        await supabase.from("rbac_permissions").update(patch).eq("id", ex.id);
+      } else {
+        await supabase.from("rbac_permissions").insert({ role_id: perm.role_id, module: perm.module, ...patch });
+      }
+    }
+    await fetchAll();
+    setLoading(false);
+    setMessage({ type: "success", text: "Peran bawaan dikembalikan ke bawaan sistem." });
+  };
+
+
+  // ----- Pengguna -----
+  const [editingUserId, setEditingUserId] = useState<number | null>(null);
+  const [userName, setUserName] = useState("");
+  const [userEmail, setUserEmail] = useState("");
+  const [userRoleId, setUserRoleId] = useState<number | null>(null);
+  const [userActive, setUserActive] = useState(true);
+
+  const resetUserForm = () => {
+    setEditingUserId(null); setUserName(""); setUserEmail(""); setUserRoleId(null); setUserActive(true);
+  };
+
+  const saveUser = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const name = userName.trim();
+    const email = userEmail.trim().toLowerCase();
+    if (!name || !email) { setMessage({ type: "error", text: "Nama & email wajib diisi." }); return; }
+    if (!/^\S+@\S+\.\S+$/.test(email)) { setMessage({ type: "error", text: "Format email tidak valid." }); return; }
+    if (users.some((u) => u.email.toLowerCase() === email && u.id !== editingUserId)) {
+      setMessage({ type: "error", text: "Email itu sudah dipakai pengguna lain." }); return;
+    }
+    setLoading(true);
+    const payload = { name, email, role_id: userRoleId, is_active: userActive };
+    if (editingUserId) {
+      const { error } = await supabase.from("rbac_users").update(payload).eq("id", editingUserId);
+      if (error) setMessage({ type: "error", text: "Gagal menyimpan: " + error.message });
+      else { setMessage({ type: "success", text: "Pengguna diperbarui." }); resetUserForm(); }
+    } else {
+      const { error } = await supabase.from("rbac_users").insert([payload]);
+      if (error) setMessage({ type: "error", text: "Gagal menambah: " + error.message });
+      else { setMessage({ type: "success", text: "Pengguna ditambahkan." }); resetUserForm(); }
+    }
+    await fetchAll();
+    setLoading(false);
+  };
+
+
+  const editUser = (u: RbacUser) => {
+    setEditingUserId(u.id); setUserName(u.name); setUserEmail(u.email);
+    setUserRoleId(u.role_id); setUserActive(u.is_active !== false);
+  };
+
+  const deleteUser = async (u: RbacUser) => {
+    if (!confirm("Hapus pengguna " + u.name + " (" + u.email + ")?")) return;
+    const { error } = await supabase.from("rbac_users").delete().eq("id", u.id);
+    if (error) alert("Gagal menghapus: " + error.message);
+    else { if (editingUserId === u.id) resetUserForm(); fetchAll(); }
+  };
+
+  const toggleUserActive = async (u: RbacUser) => {
+    await supabase.from("rbac_users").update({ is_active: !(u.is_active !== false) }).eq("id", u.id);
+    fetchAll();
+  };
+
+  const cellFor = (module: string, field: "can_view" | "can_create" | "can_edit" | "can_delete") =>
+    permissions.find((x) => x.role_id === activeRoleId && x.module === module)?.[field] ?? false;
+
+  return (
+    <div className="space-y-4">
+      <div className="bg-white p-4 rounded-2xl border shadow-sm flex flex-wrap items-center gap-2">
+        <h2 className="text-sm font-bold mr-auto">Pengguna &amp; Hak Akses (RBAC)</h2>
+        {(["roles", "users", "guide"] as SubTab[]).map((t) => (
+          <button
+            key={t}
+            type="button"
+            onClick={() => setSubTab(t)}
+            className={`text-xs font-bold px-3 py-1.5 rounded-lg ${subTab === t ? "bg-[#1d4e89] text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200"}`}
+          >
+            {t === "roles" ? "Peran & Izin" : t === "users" ? "Pengguna" : "Panduan"}
+          </button>
+        ))}
+        <button type="button" onClick={resetToDefaults} disabled={loading} className="text-xs px-3 py-1.5 rounded-lg border text-gray-600 hover:bg-gray-50">
+          Kembalikan bawaan
+        </button>
+      </div>
+
+      {message && (
+        <div className={`p-3 rounded-lg text-sm ${message.type === "success" ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}>
+          {message.text}
+        </div>
+      )}
+      {/*PART-ROLES*/}
+      {subTab === "roles" && (
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
+          <div className="bg-white p-4 rounded-2xl border shadow-sm space-y-3 h-fit">
+            <h3 className="text-xs font-bold border-b pb-2">Daftar Peran ({roles.length})</h3>
+            {roles.map((r) => {
+              const n = users.filter((u) => u.role_id === r.id).length;
+              const active = r.id === activeRoleId;
+              return (
+                <div key={r.id} className={`p-2.5 rounded-xl border ${active ? "border-[#1d4e89] bg-blue-50/50" : "border-gray-100"}`}>
+                  <button type="button" onClick={() => setActiveRoleId(r.id)} className="w-full text-left">
+                    <p className="text-xs font-bold flex items-center gap-1">
+                      {r.name}
+                      {r.is_system && <span className="text-[9px] bg-[#1a2940] text-white px-1.5 py-0.5 rounded">SISTEM</span>}
+                    </p>
+                    {r.description && <p className="text-[10px] text-gray-500 mt-0.5">{r.description}</p>}
+                    <p className="text-[10px] text-gray-400 mt-1">{n} pengguna</p>
+                  </button>
+                  {!r.is_system && (
+                    <button type="button" onClick={() => deleteRole(r)} className="text-[10px] text-red-600 hover:underline mt-1">
+                      Hapus peran
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+            <div className="border-t pt-3 space-y-2">
+              <p className="text-xs font-bold">Tambah Peran Baru</p>
+              <input value={newRoleName} onChange={(e) => setNewRoleName(e.target.value)} placeholder="Cth: Koordinator Lapangan" className="w-full border rounded-lg p-2 text-xs" />
+              <input value={newRoleDesc} onChange={(e) => setNewRoleDesc(e.target.value)} placeholder="Deskripsi singkat (opsional)" className="w-full border rounded-lg p-2 text-xs" />
+              <button type="button" onClick={addRole} disabled={loading} className="w-full bg-[#1d4e89] text-white text-xs font-bold px-3 py-2 rounded-lg">
+                {loading ? "Menyimpan..." : "Tambah Peran"}
+              </button>
+            </div>
+          </div>
+
+          <div className="lg:col-span-3 bg-white p-4 rounded-2xl border shadow-sm space-y-3 overflow-x-auto">
+            <h3 className="text-xs font-bold">
+              Matriks Izin: {activeRole ? activeRole.name : "-"}
+              {activeRole?.is_system && <span className="ml-2 text-[10px] font-normal text-gray-500">(peran sistem: semua penuh, terkunci)</span>}
+            </h3>
+            {GROUPS.map((g) => (
+              <div key={g}>
+                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mt-2 mb-1">{g}</p>
+                <table className="w-full text-xs">
+                  <thead>
+                    <tr className="text-left text-[10px] text-gray-400 border-b">
+                      <th className="py-1 pr-2 font-medium">Modul</th>
+                      <th className="py-1 px-1 text-center font-medium">Lihat</th>
+                      <th className="py-1 px-1 text-center font-medium">Tambah</th>
+                      <th className="py-1 px-1 text-center font-medium">Ubah</th>
+                      <th className="py-1 px-1 text-center font-medium">Hapus</th>
+                      <th className="py-1 pl-1 font-medium">Semua</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {RBAC_MODULES.filter((m) => m.group === g).map((m) => {
+                      const locked = !!activeRole?.is_system;
+                      const all = cellFor(m.key, "can_view") && cellFor(m.key, "can_create") && cellFor(m.key, "can_edit") && cellFor(m.key, "can_delete");
+                      return (
+                        <tr key={m.key} className="border-b border-gray-50 last:border-0">
+                          <td className="py-1.5 pr-2">
+                            <span className="font-medium" title={m.description}>{m.label}</span>
+                          </td>
+                          {(["can_view", "can_create", "can_edit", "can_delete"] as const).map((f) => (
+                            <td key={f} className="py-1.5 px-1 text-center">
+                              <input type="checkbox" disabled={locked || loading} checked={locked ? true : cellFor(m.key, f)} onChange={() => toggleCell(m.key, f)} className="w-4 h-4 accent-[#1d4e89]" />
+                            </td>
+                          ))}
+                          <td className="py-1.5 pl-1">
+                            <button type="button" disabled={locked || loading} onClick={() => toggleAllForModule(m.key, !all)} className="text-[10px] text-blue-700 hover:underline disabled:text-gray-300 disabled:no-underline">
+                              {all ? "Cabut" : "Semua"}
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            ))}
+            <p className="text-[10px] text-gray-400 border-t pt-2">
+              Perubahan tersimpan otomatis per centang. Lihat = membuka menu. Tambah = data baru. Ubah = edit. Hapus = hapus.
+            </p>
+          </div>
+        </div>
+      )}
+      {subTab === "users" && (
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+          <div className="bg-white p-4 rounded-2xl border shadow-sm space-y-3 h-fit">
+            <h3 className="text-xs font-bold border-b pb-2">Tambah Pengguna</h3>
+            <label className="block text-xs font-bold">Nama<input value={userName} onChange={(e) => setUserName(e.target.value)} placeholder="Nama lengkap" className="w-full border rounded-lg p-2 mt-1 text-xs font-normal" /></label>
+            <label className="block text-xs font-bold">Email<input value={userEmail} onChange={(e) => setUserEmail(e.target.value)} placeholder="nama@organisasi.id" className="w-full border rounded-lg p-2 mt-1 text-xs font-normal" /></label>
+            <label className="block text-xs font-bold">Peran<select value={userRoleId ?? ""} onChange={(e) => setUserRoleId(e.target.value ? Number(e.target.value) : null)} className="w-full border rounded-lg p-2 mt-1 text-xs font-normal">
+              <option value="">Pilih peran</option>
+              {roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+            </select></label>
+            <button type="button" onClick={(e) => saveUser(e as unknown as React.FormEvent)} disabled={loading} className="w-full bg-[#1d4e89] text-white text-xs font-bold px-3 py-2 rounded-lg disabled:opacity-50">
+              {loading ? "Menyimpan..." : editingUserId ? "Simpan Perubahan" : "Tambah Pengguna"}
+            </button>
+            {editingUserId && (
+              <button type="button" onClick={resetUserForm} className="w-full text-xs text-gray-500 underline">
+                Batal Edit
+              </button>
+            )}
+            <p className="text-[10px] text-gray-400">Akun diaktifkan otomatis. Nonaktifkan lewat tombol Status bila perlu.</p>
+          </div>
+
+          <div className="lg:col-span-3 bg-white p-4 rounded-2xl border shadow-sm space-y-3 overflow-x-auto">
+            <h3 className="text-xs font-bold">Daftar Pengguna ({users.length})</h3>
+            {users.length === 0 ? (
+              <p className="text-xs text-gray-400">Belum ada pengguna.</p>
+            ) : (
+              <table className="w-full text-xs">
+                <thead>
+                  <tr className="text-left text-[10px] text-gray-400 border-b">
+                    <th className="py-1 pr-2 font-medium">Nama</th>
+                    <th className="py-1 pr-2 font-medium">Email</th>
+                    <th className="py-1 pr-2 font-medium">Peran</th>
+                    <th className="py-1 pr-2 font-medium text-center">Status</th>
+                    <th className="py-1 font-medium text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {users.map((u) => (
+                    <tr key={u.id} className="border-b border-gray-50 last:border-0">
+                      <td className="py-2 pr-2 font-medium">{u.name}</td>
+                      <td className="py-2 pr-2 text-gray-500">{u.email}</td>
+                      <td className="py-2 pr-2">
+                        <select value={u.role_id ?? ""} onChange={(e) => { setEditingUserId(u.id); setUserName(u.name); setUserEmail(u.email); setUserRoleId(e.target.value ? Number(e.target.value) : null); setUserActive(u.is_active !== false); saveUser(e as unknown as React.FormEvent); }} disabled={loading} className="border rounded-lg p-1 text-xs">
+                          <option value="">Tanpa peran</option>
+                          {roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+                        </select>
+                      </td>
+                      <td className="py-2 pr-2 text-center">
+                        <button type="button" onClick={() => toggleUserActive(u)} disabled={loading} title="Klik untuk aktif/nonaktif" className={`text-[10px] font-bold px-2 py-1 rounded-full ${u.is_active === false ? "bg-gray-100 text-gray-500" : "bg-green-100 text-green-700"}`}>
+                          {u.is_active === false ? "Nonaktif" : "Aktif"}
+                        </button>
+                      </td>
+                      <td className="py-2 text-right whitespace-nowrap">
+                        <button type="button" onClick={() => editUser(u)} disabled={loading} className="text-blue-700 text-[11px] hover:underline disabled:text-gray-300 mr-2">Edit</button>
+                        <button type="button" onClick={() => deleteUser(u)} disabled={loading} className="text-red-600 text-[11px] hover:underline disabled:text-gray-300">Hapus</button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+            <p className="text-[10px] text-gray-400 border-t pt-2">Mengganti peran langsung memperbarui hak akses pengguna. Tanpa peran = tidak bisa buka menu apa pun.</p>
+          </div>
+        </div>
+      )}
+      {subTab === "guide" && (
+        <div className="bg-white p-6 rounded-2xl border shadow-sm space-y-4 text-xs text-gray-600 max-w-4xl">
+          <h3 className="text-sm font-bold text-gray-900">Panduan Struktur Hak Akses (RBAC)</h3>
+          <div>
+            <p className="font-bold text-gray-800 mb-1">1. Konsep dasar</p>
+            <p>Setiap <b>Pengguna</b> memegang tepat <b>1 Peran</b>. Setiap peran punya <b>matriks izin</b> per <b>modul</b> (menu admin) dengan 4 aksi: <b>Lihat</b> (membuka menu), <b>Tambah</b>, <b>Ubah</b>, <b>Hapus</b>. Tanpa centang Lihat, menu tidak bisa dibuka.</p>
+          </div>
+          <div>
+            <p className="font-bold text-gray-800 mb-1">2. Kategori peran bawaan</p>
+            <ul className="list-disc ml-5 space-y-1">
+              <li><b>Super Admin</b> (sistem, terkunci) — penuh di 22 modul termasuk menu ini. Simpan untuk darurat.</li>
+              <li><b>Admin Konten</b> — operasional konten penuh tanpa pengaturan sistem & tanpa menu ini.</li>
+              <li><b>Editor</b> — menulis berita/cerita/dokumentasi/galeri (tambah + ubah, tanpa hapus).</li>
+              <li><b>Viewer</b> — lihat semua menu tanpa bisa mengubah (monitoring/donor).</li>
+            </ul>
+          </div>
+          <div>
+            <p className="font-bold text-gray-800 mb-1">3. Alur kerja</p>
+            <p>Buat peran kustom bila perlu → centang izin di tab Peran &amp; Izin (tersimpan otomatis) → tambahkan pengguna &amp; tetapkan perannya → uji dengan peran tersebut.</p>
+          </div>
+          <div className="bg-amber-50 border border-amber-200 rounded-xl p-3">
+            <p className="font-bold text-amber-800 mb-1">Catatan keamanan</p>
+            <p>Hanya Super Admin yang memegang modul ini secara bawaan. Saat database Supabase baru dibuat, jalankan <code className="bg-white px-1 rounded">supabase/rbac.sql</code> agar struktur &amp; seed permanen di server.</p>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
