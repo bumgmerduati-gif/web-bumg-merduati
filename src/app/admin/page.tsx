@@ -26,6 +26,7 @@ import LogoManager from "@/components/admin/LogoManager";
 import ProgramManager from "@/components/admin/ProgramManager";
 import InitiativesManager from "@/components/admin/InitiativesManager";
 import TagManager from "@/components/admin/TagManager";
+import { clearSession, validateSession, type AdminSession } from "@/lib/auth";
 import RbacManager from "@/components/admin/RbacManager";
 
 interface Slide {
@@ -175,6 +176,23 @@ export default function AdminPage() {
   const [activeTab, setActiveTab] = useState<TabKey>("slides");
   const [loading, setLoading] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
+
+  // ===== Gerbang sesi (RBAC auth) =====
+  const [session, setSessionState] = useState<AdminSession | null>(null);
+  const [authChecked, setAuthChecked] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    validateSession().then((s) => {
+      if (!alive) return;
+      setSessionState(s);
+      setAuthChecked(true);
+    });
+    return () => { alive = false; };
+  }, []);
+  const handleLogout = () => {
+    clearSession();
+    setSessionState(null);
+  };
 
   // ===== State untuk Slides =====
   const [slides, setSlides] = useState<Slide[]>([]);
@@ -1515,6 +1533,39 @@ export default function AdminPage() {
     }
   };
 
+  // ===== Gerbang sesi: halaman hanya tampil bila sudah login =====
+  if (!authChecked) {
+    return (
+      <main className="min-h-screen bg-gray-100 flex items-center justify-center">
+        <p className="text-gray-500 text-sm animate-pulse">Memeriksa sesi…</p>
+      </main>
+    );
+  }
+  if (!session) {
+    return (
+      <main className="min-h-screen bg-gray-100 flex items-center justify-center p-4">
+        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-8 max-w-sm w-full text-center space-y-4">
+          <div className="text-4xl">🔒</div>
+          <div>
+            <h1 className="text-lg font-black text-gray-900">Masuk diperlukan</h1>
+            <p className="text-xs text-gray-500 mt-1">
+              Panel admin hanya untuk pengguna terdaftar. Masuk dengan email &amp; kata sandi Anda.
+            </p>
+          </div>
+          <a
+            href="/login"
+            className="block w-full bg-[#1d4e89] hover:bg-[#153a66] text-white font-bold text-sm px-4 py-2.5 rounded-lg"
+          >
+            Ke Halaman Login
+          </a>
+          <p className="text-[10px] text-gray-400">
+            Belum punya akun? Super Admin membuatnya lewat menu <b>Pengguna &amp; Hak Akses → Pengguna</b>.
+          </p>
+        </div>
+      </main>
+    );
+  }
+
   return (
     <main className="min-h-screen bg-gray-100">
       <div className="flex h-screen overflow-hidden">
@@ -1526,6 +1577,16 @@ export default function AdminPage() {
           <div className="p-5 border-b border-white/10">
             <h1 className="text-lg font-black text-white">LSM TIMANG</h1>
             <p className="text-[10px] text-white/60">Panel Admin</p>
+            <div className="mt-3 bg-white/5 rounded-lg px-3 py-2">
+              <p className="text-[11px] font-bold text-white truncate">{session.name}</p>
+              <p className="text-[10px] text-white/50 truncate">{session.email}</p>
+              <button
+                onClick={handleLogout}
+                className="mt-2 w-full text-[11px] font-bold text-white/80 hover:text-white bg-white/10 hover:bg-red-500/80 rounded-md py-1.5 transition-colors"
+              >
+                ⎋ Keluar (Logout)
+              </button>
+            </div>
           </div>
 
           <nav className="p-3 space-y-4">

@@ -27,6 +27,7 @@ create table if not exists public.rbac_users (
   email text not null unique,
   role_id bigint references public.rbac_roles(id) on delete set null,
   is_active boolean not null default true,
+  password_hash text,
   created_at timestamptz default now()
 );
 
@@ -119,9 +120,11 @@ from public.rbac_roles where name = 'Admin Konten'
 on conflict (role_id, module) do update
 set can_view = true, can_create = false, can_edit = false, can_delete = false;
 
--- 1 pengguna super admin default (ganti email/nama sesuai kebutuhan).
-insert into public.rbac_users (name, email, role_id, is_active)
-select 'Super Admin', 'admin@timang.local', id, true
+-- 1 pengguna super admin default. Password: admin123 (hash di bawah).
+-- !! WAJIB ganti password lewat panel (RBAC -> Pengguna -> Password) setelah login pertama.
+insert into public.rbac_users (name, email, role_id, is_active, password_hash)
+select 'Super Admin', 'admin@timang.local', id, true,
+       '240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9'
 from public.rbac_roles where name = 'Super Admin'
 on conflict (email) do nothing;
 

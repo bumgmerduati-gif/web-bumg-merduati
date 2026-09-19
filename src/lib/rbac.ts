@@ -40,6 +40,15 @@ export const RBAC_MODULES: RbacModuleDef[] = [
 
 export const RBAC_MODULE_KEYS = RBAC_MODULES.map((m) => m.key);
 
+/**
+ * Hash password admin default: sha256("admin123").
+ * Dipakai seed rbac_users + fallback login untuk seed lama tanpa kolom password.
+ * WAJIB ganti password setelah login pertama (menu Pengguna & Hak Akses).
+ */
+export const DEFAULT_ADMIN_PASSWORD_HASH = "240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9";
+export const DEFAULT_ADMIN_EMAIL = "admin@timang.local";
+export const DEFAULT_ADMIN_PASSWORD = "admin123";
+
 
 export interface RbacRolePreset {
   name: string;
@@ -114,7 +123,10 @@ export function buildRbacSeed(nowIso: string): RbacSeed {
     }
   }
   const users: RbacUser[] = [
-    { id: 1, name: "Super Admin", email: "admin@timang.local", role_id: 1, is_active: true, created_at: nowIso },
+    {
+      id: 1, name: "Super Admin", email: DEFAULT_ADMIN_EMAIL, role_id: 1,
+      is_active: true, created_at: nowIso, password_hash: DEFAULT_ADMIN_PASSWORD_HASH,
+    },
   ];
   return { roles, permissions, users };
 }

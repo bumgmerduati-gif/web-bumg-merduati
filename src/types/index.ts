@@ -210,4 +210,6 @@ export interface RbacUser {
   is_active?: boolean;
   created_at?: string;
   role?: RbacRole | null;
+  /** Hex SHA-256 dari password (client-side auth). */
+  password_hash?: string | null;
 }

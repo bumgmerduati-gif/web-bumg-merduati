@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import type { RbacPermission, RbacRole, RbacUser } from "@/types";
 import { RBAC_MODULES, buildRbacSeed } from "@/lib/rbac";
+import { sha256Hex } from "@/lib/auth";
 
 type SubTab = "roles" | "users" | "guide";
 
@@ -145,9 +146,10 @@ export default function RbacManager() {
   const [userEmail, setUserEmail] = useState("");
   const [userRoleId, setUserRoleId] = useState<number | null>(null);
   const [userActive, setUserActive] = useState(true);
+  const [userPassword, setUserPassword] = useState("");
 
   const resetUserForm = () => {
-    setEditingUserId(null); setUserName(""); setUserEmail(""); setUserRoleId(null); setUserActive(true);
+    setEditingUserId(null); setUserName(""); setUserEmail(""); setUserRoleId(null); setUserActive(true); setUserPassword("");
   };
 
   const saveUser = async (e: React.FormEvent) => {
@@ -159,8 +161,15 @@ export default function RbacManager() {
     if (users.some((u) => u.email.toLowerCase() === email && u.id !== editingUserId)) {
       setMessage({ type: "error", text: "Email itu sudah dipakai pengguna lain." }); return;
     }
+    if (userPassword && userPassword.length < 6) {
+      setMessage({ type: "error", text: "Password minimal 6 karakter." }); return;
+    }
+    if (!editingUserId && !userPassword) {
+      setMessage({ type: "error", text: "Password wajib diisi untuk pengguna baru (min. 6 karakter)." }); return;
+    }
     setLoading(true);
-    const payload = { name, email, role_id: userRoleId, is_active: userActive };
+    const payload: Record<string, unknown> = { name, email, role_id: userRoleId, is_active: userActive };
+    if (userPassword) payload.password_hash = await sha256Hex(userPassword);
     if (editingUserId) {
       const { error } = await supabase.from("rbac_users").update(payload).eq("id", editingUserId);
       if (error) setMessage({ type: "error", text: "Gagal menyimpan: " + error.message });
@@ -168,16 +177,28 @@ export default function RbacManager() {
     } else {
       const { error } = await supabase.from("rbac_users").insert([payload]);
       if (error) setMessage({ type: "error", text: "Gagal menambah: " + error.message });
-      else { setMessage({ type: "success", text: "Pengguna ditambahkan." }); resetUserForm(); }
+      else { setMessage({ type: "success", text: "Pengguna ditambahkan — bisa login di /login dengan email & password tadi." }); resetUserForm(); }
     }
     await fetchAll();
     setLoading(false);
   };
 
+  /** Aksi cepat atur/ubah password dari daftar (tanpa lewat form edit). */
+  const quickSetPassword = async (u: RbacUser) => {
+    const pw = prompt("Password baru untuk " + u.email + " (min. 6 karakter):");
+    if (pw === null) return;
+    if (pw.trim().length < 6) { alert("Password minimal 6 karakter."); return; }
+    setLoading(true);
+    const hash = await sha256Hex(pw);
+    const { error } = await supabase.from("rbac_users").update({ password_hash: hash }).eq("id", u.id);
+    setLoading(false);
+    if (error) alert("Gagal mengatur password: " + error.message);
+    else { fetchAll(); setMessage({ type: "success", text: "Password " + u.email + " diperbarui." }); }
+  };
 
   const editUser = (u: RbacUser) => {
     setEditingUserId(u.id); setUserName(u.name); setUserEmail(u.email);
-    setUserRoleId(u.role_id); setUserActive(u.is_active !== false);
+    setUserRoleId(u.role_id); setUserActive(u.is_active !== false); setUserPassword("");
   };
 
   const deleteUser = async (u: RbacUser) => {
