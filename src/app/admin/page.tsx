@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
 import { autoTagPost } from "@/lib/autoTag";
 import type { DonationInfo } from "@/types";
@@ -173,6 +174,7 @@ interface MenuGroup {
 }
 
 export default function AdminPage() {
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<TabKey>("slides");
   const [loading, setLoading] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -192,6 +194,7 @@ export default function AdminPage() {
   const handleLogout = () => {
     clearSession();
     setSessionState(null);
+    router.replace("/login");
   };
 
   // ===== State untuk Slides =====
