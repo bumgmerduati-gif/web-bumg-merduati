@@ -86,7 +86,6 @@ function sha256Sync(input: string): string {
   }
   return result;
 }
-/* eslint-enable no-bitwise */
 
 /** Hex SHA-256 dari teks (Web Crypto bila ada, fallback JS murni). */
 export async function sha256Hex(text: string): Promise<string> {

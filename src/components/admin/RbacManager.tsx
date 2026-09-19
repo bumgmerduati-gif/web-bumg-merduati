@@ -147,9 +147,10 @@ export default function RbacManager() {
   const [userRoleId, setUserRoleId] = useState<number | null>(null);
   const [userActive, setUserActive] = useState(true);
   const [userPassword, setUserPassword] = useState("");
+  const [showUserPassword, setShowUserPassword] = useState(false);
 
   const resetUserForm = () => {
-    setEditingUserId(null); setUserName(""); setUserEmail(""); setUserRoleId(null); setUserActive(true); setUserPassword("");
+    setEditingUserId(null); setUserName(""); setUserEmail(""); setUserRoleId(null); setUserActive(true); setUserPassword(""); setShowUserPassword(false);
   };
 
   const saveUser = async (e: React.FormEvent) => {
@@ -181,6 +182,16 @@ export default function RbacManager() {
     }
     await fetchAll();
     setLoading(false);
+  };
+
+  /** Ubah hanya peran pengguna dari dropdown di daftar — TANPA menyentuh form,
+   * agar tidak menimpa nama/email/status milik pengguna lain (bug closure state). */
+  const changeUserRole = async (u: RbacUser, roleId: number | null) => {
+    setLoading(true);
+    const { error } = await supabase.from("rbac_users").update({ role_id: roleId }).eq("id", u.id);
+    setLoading(false);
+    if (error) setMessage({ type: "error", text: "Gagal mengubah peran: " + error.message });
+    else fetchAll();
   };
 
   /** Aksi cepat atur/ubah password dari daftar (tanpa lewat form edit). */
@@ -334,16 +345,27 @@ export default function RbacManager() {
             <label className="block text-xs font-bold">Nama<input value={userName} onChange={(e) => setUserName(e.target.value)} placeholder="Nama lengkap" className="w-full border rounded-lg p-2 mt-1 text-xs font-normal" /></label>
             <label className="block text-xs font-bold">Email<input value={userEmail} onChange={(e) => setUserEmail(e.target.value)} placeholder="nama@organisasi.id" className="w-full border rounded-lg p-2 mt-1 text-xs font-normal" /></label>
             <label className="block text-xs font-bold">{editingUserId ? "Password Baru (opsional)" : "Password (min. 6 karakter)"}
-              <input
-                type="password"
-                value={userPassword}
-                onChange={(e) => setUserPassword(e.target.value)}
-                autoComplete="new-password"
-                required={!editingUserId}
-                minLength={6}
-                placeholder={editingUserId ? "Kosongkan bila tidak diganti" : "Kata sandi untuk login di /login"}
-                className="w-full border rounded-lg p-2 mt-1 text-xs font-normal"
-              />
+              <span className="relative block mt-1">
+                <input
+                  type={showUserPassword ? "text" : "password"}
+                  value={userPassword}
+                  onChange={(e) => setUserPassword(e.target.value)}
+                  autoComplete="new-password"
+                  required={!editingUserId}
+                  minLength={6}
+                  placeholder={editingUserId ? "Kosongkan bila tidak diganti" : "Kata sandi untuk login di /login"}
+                  className="w-full border rounded-lg p-2 pr-9 text-xs font-normal"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowUserPassword((v) => !v)}
+                  title={showUserPassword ? "Sembunyikan password" : "Tampilkan password"}
+                  aria-label={showUserPassword ? "Sembunyikan password" : "Tampilkan password"}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 text-xs"
+                >
+                  {showUserPassword ? "🙈" : "👁"}
+                </button>
+              </span>
               <span className="block text-[10px] text-gray-400 font-normal mt-1">
                 {editingUserId
                   ? "Biarkan kosong untuk mempertahankan password lama."
@@ -390,7 +412,7 @@ export default function RbacManager() {
                       <td className="py-2 pr-2 font-medium">{u.name}</td>
                       <td className="py-2 pr-2 text-gray-500">{u.email}</td>
                       <td className="py-2 pr-2">
-                        <select value={u.role_id ?? ""} onChange={(e) => { setEditingUserId(u.id); setUserName(u.name); setUserEmail(u.email); setUserRoleId(e.target.value ? Number(e.target.value) : null); setUserActive(u.is_active !== false); saveUser(e as unknown as React.FormEvent); }} disabled={loading} className="border rounded-lg p-1 text-xs">
+                        <select value={u.role_id ?? ""} onChange={(e) => changeUserRole(u, e.target.value ? Number(e.target.value) : null)} disabled={loading} className="border rounded-lg p-1 text-xs">
                           <option value="">Tanpa peran</option>
                           {roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
                         </select>
@@ -401,6 +423,7 @@ export default function RbacManager() {
                         </button>
                       </td>
                       <td className="py-2 text-right whitespace-nowrap">
+                        <button type="button" onClick={() => quickSetPassword(u)} disabled={loading} title="Ganti password akun ini" className="text-amber-600 text-[11px] hover:underline disabled:text-gray-300 mr-2">Password</button>
                         <button type="button" onClick={() => editUser(u)} disabled={loading} className="text-blue-700 text-[11px] hover:underline disabled:text-gray-300 mr-2">Edit</button>
                         <button type="button" onClick={() => deleteUser(u)} disabled={loading} className="text-red-600 text-[11px] hover:underline disabled:text-gray-300">Hapus</button>
                       </td>

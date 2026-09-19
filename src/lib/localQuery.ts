@@ -87,14 +87,21 @@ export async function runLocalQuery(
         }
       } else {
         const single = (Array.isArray(patch) ? patch[0] : patch) as Row;
-        rows = rows.map((r) => (matchesFilters(r, ops, i) ? { ...r, ...single } : r));
+        // Pola supabase umum: .update(patch).eq("id", x) — filter ditulis
+        // SESUDAH update, jadi cocokkan dengan SEMUA op filter (ops.length),
+        // bukan hanya yang ada sebelum posisi update. Tanpa ini semua baris
+        // ikut ter-patch (pengguna lama jadi sama dengan yang terakhir).
+        rows = rows.map((r) => (matchesFilters(r, ops, ops.length) ? { ...r, ...single } : r));
       }
       saveLocalTable(table, rows);
-      rows = rows.filter((r) => matchesFilters(r, ops, i));
+      rows = rows.filter((r) => matchesFilters(r, ops, ops.length));
     } else if (op.kind === "delete") {
-      const hasFilter = ops.slice(0, i).some((o) => o.kind === "eq" || o.kind === "in");
+      // Sama seperti update: .delete().eq("id", x) menaruh filter setelah
+      // delete. Tanpa filter sama sekali → jangan hapus apa pun (pengaman,
+      // mengikuti PostgREST yang menolak delete tanpa filter).
+      const hasFilter = ops.some((o) => o.kind === "eq" || o.kind === "in" || o.kind === "neq");
       if (hasFilter) {
-        rows = rows.filter((r) => !matchesFilters(r, ops, i));
+        rows = rows.filter((r) => !matchesFilters(r, ops, ops.length));
         saveLocalTable(table, rows);
       }
       rows = [];
