@@ -1,0 +1,112 @@
+[
+  {
+    "id": 40,
+    "name": "Masyarakat Gampong",
+    "created_at": "2026-08-27T17:23:39.555719+00:00"
+  },
+  {
+    "id": 45,
+    "name": "Masyarakat Gampong Dayah",
+    "created_at": "2026-08-27T17:23:40.049572+00:00"
+  },
+  {
+    "id": 8,
+    "name": "masyarakat",
+    "created_at": "2026-08-26T04:57:44.276727+00:00"
+  },
+  {
+    "id": 46,
+    "name": "Ekonomi Lokal",
+    "created_at": "2026-08-27T17:23:40.113213+00:00"
+  },
+  {
+    "id": 29,
+    "name": "Pemulihan Pascabencana",
+    "created_at": "2026-08-27T17:23:38.091443+00:00"
+  },
+  {
+    "id": 17,
+    "name": "pemulihan",
+    "created_at": "2026-08-26T05:51:39.95845+00:00"
+  },
+  {
+    "id": 47,
+    "name": "Penyediaan Fasilitas",
+    "created_at": "2026-08-27T17:23:40.174304+00:00"
+  },
+  {
+    "id": 15,
+    "name": "perempuan",
+    "created_at": "2026-08-26T04:58:02.629371+00:00"
+  },
+  {
+    "id": 25,
+    "name": "Pemulihan Pascabanjir",
+    "created_at": "2026-08-27T17:23:37.832208+00:00"
+  },
+  {
+    "id": 41,
+    "name": "Perempuan Puwoe",
+    "created_at": "2026-08-27T17:23:39.613888+00:00"
+  },
+  {
+    "id": 42,
+    "name": "Ekonomi Masyarakat",
+    "created_at": "2026-08-27T17:23:39.672754+00:00"
+  },
+  {
+    "id": 43,
+    "name": "Pemulihan Ekonomi",
+    "created_at": "2026-08-27T17:23:39.743305+00:00"
+  },
+  {
+    "id": 44,
+    "name": "Pengelolaan Usaha",
+    "created_at": "2026-08-27T17:23:39.804768+00:00"
+  },
+  {
+    "id": 31,
+    "name": "Bencana Bantuan",
+    "created_at": "2026-08-27T17:23:38.445116+00:00"
+  },
+  {
+    "id": 32,
+    "name": "Penyaluran Zakat Mal",
+    "created_at": "2026-08-27T17:23:38.50353+00:00"
+  },
+  {
+    "id": 33,
+    "name": "Lsm Timang",
+    "created_at": "2026-08-27T17:23:38.564934+00:00"
+  },
+  {
+    "id": 34,
+    "name": "Mendukung Masyarakat",
+    "created_at": "2026-08-27T17:23:38.641434+00:00"
+  },
+  {
+    "id": 35,
+    "name": "Terdampak Bencana",
+    "created_at": "2026-08-27T17:23:38.710946+00:00"
+  },
+  {
+    "id": 36,
+    "name": "Proses Pemulihan",
+    "created_at": "2026-08-27T17:23:38.772098+00:00"
+  },
+  {
+    "id": 37,
+    "name": "Lingkungan Masyarakat",
+    "created_at": "2026-08-27T17:23:39.05799+00:00"
+  },
+  {
+    "id": 38,
+    "name": "Upaya Pemulihan",
+    "created_at": "2026-08-27T17:23:39.117348+00:00"
+  },
+  {
+    "id": 39,
+    "name": "Keterlibatan Masyarakat",
+    "created_at": "2026-08-27T17:23:39.173781+00:00"
+  }
+]

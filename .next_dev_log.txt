@@ -1,0 +1,45 @@
+
+> web-organisasi@0.1.0 dev
+> next dev
+
+▲ Next.js 16.3.2 (Turbopack)
+- Local:         http://localhost:3000
+- Network:       http://192.168.1.6:3000
+- Environments: .env.local
+✓ Ready in 949ms
+✓ Running next.config.ts took 140ms
+
+ GET / 200 in 1185ms (next.js: 463ms, application-code: 723ms)
+ GET /admin 200 in 147ms (next.js: 104ms, application-code: 43ms)
+[browser] Next.js detected. `immediatelyRender` defaults to false to avoid hydration mismatches. Pass `immediatelyRender: true` explicitly if you are rendering the editor only on the client. (src/components/admin/RichTextEditor.tsx:120:3)
+[browser] Next.js detected. `immediatelyRender` defaults to false to avoid hydration mismatches. Pass `immediatelyRender: true` explicitly if you are rendering the editor only on the client. (src/components/admin/RichTextEditor.tsx:120:3)
+[browser] Detected `scroll-behavior: smooth` on the `<html>` element. To disable smooth scrolling during route transitions, add `data-scroll-behavior="smooth"` to your <html> element. Learn more: https://nextjs.org/docs/messages/missing-data-scroll-behavior
+[browser] [tiptap warn]: Duplicate extension names found: ['link']. This can lead to issues.
+ GET / 200 in 87ms (next.js: 6ms, application-code: 81ms)
+ GET / 200 in 77ms (next.js: 5ms, application-code: 72ms)
+ GET / 200 in 83ms (next.js: 5ms, application-code: 78ms)
+ GET / 200 in 78ms (next.js: 4ms, application-code: 74ms)
+ GET / 200 in 66ms (next.js: 5ms, application-code: 61ms)
+ GET /program 200 in 61ms (next.js: 27ms, application-code: 34ms)
+[browser] Detected `scroll-behavior: smooth` on the `<html>` element. To disable smooth scrolling during route transitions, add `data-scroll-behavior="smooth"` to your <html> element. Learn more: https://nextjs.org/docs/messages/missing-data-scroll-behavior
+ GET / 200 in 72ms (next.js: 3ms, application-code: 69ms)
+ GET /berita 200 in 63ms (next.js: 28ms, application-code: 34ms)
+ GET / 200 in 73ms (next.js: 5ms, application-code: 68ms)
+ GET /admin 200 in 34ms (next.js: 5ms, application-code: 29ms)
+[browser] Next.js detected. `immediatelyRender` defaults to false to avoid hydration mismatches. Pass `immediatelyRender: true` explicitly if you are rendering the editor only on the client. (src/components/admin/RichTextEditor.tsx:120:3)
+[browser] Next.js detected. `immediatelyRender` defaults to false to avoid hydration mismatches. Pass `immediatelyRender: true` explicitly if you are rendering the editor only on the client. (src/components/admin/RichTextEditor.tsx:120:3)
+[browser] [tiptap warn]: Duplicate extension names found: ['link']. This can lead to issues.
+SSR detected. `immediatelyRender` has been set to false to avoid hydration mismatches
+ GET /admin 200 in 239ms (next.js: 3ms, application-code: 236ms)
+[browser] Next.js detected. `immediatelyRender` defaults to false to avoid hydration mismatches. Pass `immediatelyRender: true` explicitly if you are rendering the editor only on the client. (src/components/admin/RichTextEditor.tsx:120:3)
+[browser] Next.js detected. `immediatelyRender` defaults to false to avoid hydration mismatches. Pass `immediatelyRender: true` explicitly if you are rendering the editor only on the client. (src/components/admin/RichTextEditor.tsx:120:3)
+[browser] [tiptap warn]: Duplicate extension names found: ['link']. This can lead to issues.
+ GET /berita 200 in 44ms (next.js: 6ms, application-code: 38ms)
+[browser] Detected `scroll-behavior: smooth` on the `<html>` element. To disable smooth scrolling during route transitions, add `data-scroll-behavior="smooth"` to your <html> element. Learn more: https://nextjs.org/docs/messages/missing-data-scroll-behavior
+SSR detected. `immediatelyRender` has been set to false to avoid hydration mismatches
+ GET /admin 200 in 97ms (next.js: 7ms, application-code: 90ms)
+[browser] Next.js detected. `immediatelyRender` defaults to false to avoid hydration mismatches. Pass `immediatelyRender: true` explicitly if you are rendering the editor only on the client. (src/components/admin/RichTextEditor.tsx:120:3)
+[browser] Next.js detected. `immediatelyRender` defaults to false to avoid hydration mismatches. Pass `immediatelyRender: true` explicitly if you are rendering the editor only on the client. (src/components/admin/RichTextEditor.tsx:120:3)
+[browser] [tiptap warn]: Duplicate extension names found: ['link']. This can lead to issues.
+ GET / 200 in 41ms (next.js: 6ms, application-code: 35ms)
+ GET / 200 in 90ms (next.js: 5ms, application-code: 85ms)

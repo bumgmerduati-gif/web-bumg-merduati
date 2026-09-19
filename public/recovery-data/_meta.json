@@ -1,0 +1,133 @@
+{
+  "source": "/home/imunandar/.config/Code/Partitions/vscode-browser/Cache/Cache_Data",
+  "label": "vscode",
+  "tables": {
+    "post_tags": {
+      "rows": 28,
+      "file": "post_tags.json",
+      "merged": true
+    },
+    "tags": {
+      "rows": 22,
+      "file": "tags.json",
+      "source": "relasi post_tags"
+    },
+    "stats": {
+      "rows": 1,
+      "file": "stats.json",
+      "query": "ttps://yagfjztcgeqoamfypeag.supabase.co/rest/v1/stats?select=*&limit=1"
+    },
+    "team_members": {
+      "rows": 6,
+      "file": "team_members.json",
+      "query": "peag.supabase.co/rest/v1/team_members?select=*&order=display_order.asc"
+    },
+    "hero_slides": {
+      "rows": 5,
+      "file": "hero_slides.json",
+      "query": "upabase.co/rest/v1/hero_slides?select=*&order=display_order.asc,id.asc"
+    },
+    "company_info": {
+      "rows": 1,
+      "file": "company_info.json",
+      "query": "yagfjztcgeqoamfypeag.supabase.co/rest/v1/company_info?select=*&id=eq.1"
+    },
+    "programs": {
+      "rows": 1,
+      "file": "programs.json",
+      "query": "upabase.co/rest/v1/programs?select=*&is_active=eq.true&order=title.asc"
+    },
+    "posts": {
+      "rows": 4,
+      "file": "posts.json",
+      "query": "ypeag.supabase.co/rest/v1/posts?select=*&order=created_at.desc&limit=4"
+    },
+    "approach_items": {
+      "rows": 4,
+      "file": "approach_items.json",
+      "query": "base.co/rest/v1/approach_items?select=*&order=display_order.asc,id.asc"
+    },
+    "about_content": {
+      "rows": 1,
+      "file": "about_content.json",
+      "query": "out_content?select=*&is_active=eq.true&order=display_order.asc&limit=1"
+    },
+    "partners": {
+      "rows": 4,
+      "file": "partners.json",
+      "query": "agfjztcgeqoamfypeag.supabase.co/rest/v1/partners?select=*&order=id.asc"
+    },
+    "site_settings": {
+      "rows": 3,
+      "file": "site_settings.json",
+      "query": "t/v1/site_settings?select=*&key=in.%28logo_symbol,logo_font,tagline%29"
+    }
+  },
+  "media": {
+    "/storage/v1/object/public/media/1788251573899_Untitled.jpeg": {
+      "file": "1788251573899_Untitled.jpeg",
+      "bytes": 22027
+    },
+    "/storage/v1/object/public/media/1787626121882_kyeema.png": {
+      "file": "1787626121882_kyeema.png",
+      "bytes": 86791
+    },
+    "/storage/v1/object/public/media/1788268056351_proses1_(3).jpeg": {
+      "file": "1788268056351_proses1_(3).jpeg",
+      "bytes": 236317
+    },
+    "/storage/v1/object/public/media/1787524403202_leuser.jpg": {
+      "file": "1787524403202_leuser.jpg",
+      "bytes": 12186
+    },
+    "/storage/v1/object/public/media/1788251645728_Untitled.jpeg": {
+      "file": "1788251645728_Untitled.jpeg",
+      "bytes": 168812
+    },
+    "/storage/v1/object/public/media/1788267754683_proses1_(2).jpeg": {
+      "file": "1788267754683_proses1_(2).jpeg",
+      "bytes": 1941609
+    },
+    "/storage/v1/object/public/media/1788266173814_e02b8830-6339-490f-943b-7cbed69315a8.jpeg": {
+      "file": "1788266173814_e02b8830-6339-490f-943b-7cbed69315a8.jpeg",
+      "bytes": 200453
+    },
+    "/storage/v1/object/public/media/1788268317437_proses1_(7).jpeg": {
+      "file": "1788268317437_proses1_(7).jpeg",
+      "bytes": 261790
+    },
+    "/storage/v1/object/public/media/1787585270875_Kamaruddin_rimba.jpeg": {
+      "file": "1787585270875_Kamaruddin_rimba.jpeg",
+      "bytes": 13583
+    },
+    "/storage/v1/object/public/media/1788062555781_WhatsApp_Image_2026-08-29_at_08.34.20.jpeg": {
+      "file": "1788062555781_WhatsApp_Image_2026-08-29_at_08.34.20.jpeg",
+      "bytes": 120934
+    },
+    "/storage/v1/object/public/media/1788266965163_proses.jpeg": {
+      "file": "1788266965163_proses.jpeg",
+      "bytes": 245047
+    },
+    "/storage/v1/object/public/media/1787585593230_IM.jpeg": {
+      "file": "1787585593230_IM.jpeg",
+      "bytes": 14727
+    },
+    "/storage/v1/object/public/media/1787524358570_iom.png": {
+      "file": "1787524358570_iom.png",
+      "bytes": 9613
+    },
+    "/storage/v1/object/public/media/1788265971082_WhatsApp_Image_2026-03-04_at_20.32.25_(2).jpeg": {
+      "file": "1788265971082_WhatsApp_Image_2026-03-04_at_20.32.25_(2).jpeg",
+      "bytes": 366064
+    },
+    "/storage/v1/object/public/media/1787585367897_teuku_budi.jpg": {
+      "file": "1787585367897_teuku_budi.jpg",
+      "bytes": 6978
+    },
+    "/storage/v1/object/public/media/1787524377066_hakalo.png": {
+      "file": "1787524377066_hakalo.png",
+      "bytes": 596753
+    }
+  },
+  "skipped": []
+}

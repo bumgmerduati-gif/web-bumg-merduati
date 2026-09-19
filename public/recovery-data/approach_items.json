@@ -1,0 +1,62 @@
+[
+  {
+    "id": 1,
+    "title_id": "Kolaboratif dan Kemitraan",
+    "title_en": "Collaborative and Partnership",
+    "desc_id": "Bekerja sama dengan masyarakat, pemerintah, dan berbagai pemangku kepentingan untuk memastikan adanya respons dan program yang terkoordinasi guna memenuhi kebutuhan lokal.",
+    "desc_en": "Work with communities, governments, and various stakeholders to ensure a coordinated response and program to meet local needs.",
+    "icon": "hands",
+    "color": "from-blue-400 to-blue-500",
+    "bg": "bg-blue-50",
+    "display_order": 1,
+    "created_at": "2026-08-28T02:22:03.639292+00:00",
+    "updated_at": "2026-08-28T15:29:07.208+00:00",
+    "icon_type": "builtin",
+    "icon_url": ""
+  },
+  {
+    "id": 2,
+    "title_id": "Keberlanjutan & Ketahanan Lingkungan",
+    "title_en": "Sustainability & Environmental Resilience",
+    "desc_id": "Mendorong solusi jangka panjang yang memperkuat ketahanan masyarakat dan lingkungan, dengan memanfaatkan potensi lokal serta memperhatikan aspek sosial, ekologis, dan kapasitas masyarakat.",
+    "desc_en": "Encourage long-term solutions that strengthen community and environmental resilience, by utilizing local potential and paying attention to social, ecological, and community capacities.",
+    "icon": "leaf",
+    "color": "from-emerald-400 to-emerald-500",
+    "bg": "bg-emerald-50",
+    "display_order": 2,
+    "created_at": "2026-08-28T02:22:03.639292+00:00",
+    "updated_at": "2026-08-28T15:37:48.169+00:00",
+    "icon_type": "builtin",
+    "icon_url": ""
+  },
+  {
+    "id": 3,
+    "title_id": "Pendekatan Partisipatif & Inklusif",
+    "title_en": "Participatory & Inclusive Approaches",
+    "desc_id": "Memastikan keterlibatan kelompok rentan—termasuk perempuan, kaum muda, dan komunitas yang terpinggirkan—dalam perencanaan, pelaksanaan, dan manfaat program.",
+    "desc_en": "Ensure the involvement of vulnerable groups —including women, young people, and marginalized communities —in program planning, implementation, and benefits.",
+    "icon": "users",
+    "color": "from-purple-400 to-purple-500",
+    "bg": "bg-purple-50",
+    "display_order": 3,
+    "created_at": "2026-08-28T02:22:03.639292+00:00",
+    "updated_at": "2026-08-28T15:31:32.072+00:00",
+    "icon_type": "builtin",
+    "icon_url": ""
+  },
+  {
+    "id": 4,
+    "title_id": "Berbasis Bukti & Pengetahuan",
+    "title_en": "Evidence & Knowledge Based",
+    "desc_id": "Mengembangkan inisiatif berdasarkan data, pengetahuan lokal, pengalaman masyarakat, dan pembelajaran dari lapangan untuk menghasilkan solusi yang relevan dan berkelanjutan.",
+    "desc_en": "Develop initiatives based on data, local knowledge, community experience, and learning from the field to produce relevant and sustainable solutions.",
+    "icon": "book",
+    "color": "from-amber-400 to-amber-500",
+    "bg": "bg-amber-50",
+    "display_order": 4,
+    "created_at": "2026-08-28T02:22:03.639292+00:00",
+    "updated_at": "2026-08-28T15:36:26.56+00:00",
+    "icon_type": "builtin",
+    "icon_url": ""
+  }
+]

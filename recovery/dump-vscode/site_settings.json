@@ -1,0 +1,20 @@
+[
+  {
+    "id": 4,
+    "key": "tagline",
+    "value": "Kolaborasi - Berkelanjutan - Inklusi - Resiliensi",
+    "updated_at": "2026-08-24T08:28:19.652612+00:00"
+  },
+  {
+    "id": 5,
+    "key": "logo_symbol",
+    "value": "/timangsimbol.png",
+    "updated_at": "2026-08-24T08:32:48.908451+00:00"
+  },
+  {
+    "id": 6,
+    "key": "logo_font",
+    "value": "/timangfont.png",
+    "updated_at": "2026-08-24T08:32:48.908451+00:00"
+  }
+]

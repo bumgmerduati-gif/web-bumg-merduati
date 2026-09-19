@@ -1,0 +1,125 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --primary: #1d4e89;
+    --primary-hover: #153a66;
+    --secondary: #c05c46;
+    --accent: #7ea0c7;
+    --bg-light: #f8f9fa;
+    --text-main: #1f2937;
+  }
+
+  body {
+    background-color: var(--bg-light);
+    color: var(--text-main);
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  @keyframes fadeInUp {
+    from {
+      opacity: 0;
+      transform: translateY(40px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .animate-fade-in-up {
+    animation: fadeInUp 1s ease-out forwards;
+  }
+
+  @keyframes heroImageIn {
+    from { opacity: 0; transform: scale(1.02); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  .animate-hero-image {
+    animation: heroImageIn 700ms ease-out;
+  }
+
+  .section-hover {
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .section-hover:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.15);
+  }
+
+  .fade-in-section {
+    opacity: 0;
+    transform: translateY(40px);
+    transition: opacity 0.8s ease-out, transform 0.8s ease-out;
+  }
+
+  .fade-in-section.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .btn-lang-active {
+    background-color: #1d4e89;
+    color: white;
+  }
+
+  .hover-scale {
+    transition: transform 0.3s ease;
+  }
+
+  .hover-scale:hover {
+    transform: scale(1.03);
+  }
+
+  .shadow-glow {
+    box-shadow: 0 0 30px -5px rgba(29, 78, 137, 0.1);
+  }
+
+  .shadow-glow:hover {
+    box-shadow: 0 0 40px -5px rgba(29, 78, 137, 0.2);
+  }
+
+  @keyframes teamMarquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(calc(-50% - 0.75rem)); }
+  }
+
+  @keyframes partnerMarquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(calc(-50% - 1rem)); }
+  }
+
+  .team-marquee-track {
+    animation: teamMarquee 35s linear infinite;
+  }
+
+  .partner-marquee-track {
+    animation: partnerMarquee 30s linear infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .team-marquee-track,
+    .partner-marquee-track {
+      animation: none;
+    }
+  }
+
+  /* ===== TAMBAHAN: Dukungan untuk Gambar & Video Responsif ===== */
+  img,
+  video {
+    max-width: 100%;
+    height: auto;
+    display: block; /* hilangkan spasi bawah */
+  }
+
+  /* Opsional: gaya tambahan untuk video agar lebih rapi */
+  video {
+    background-color: #000; /* latar hitam jika video belum dimuat */
+  }
+}
