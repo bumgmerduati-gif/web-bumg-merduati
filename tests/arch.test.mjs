@@ -10,6 +10,8 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const src = (p) => readFileSync(join(ROOT, p), "utf8");
+/** Baca berkas bila ada — untuk berkas yang di-gitignore (mis. .env.local di CI). */
+const srcIfExists = (p) => (existsSync(join(ROOT, p)) ? src(p) : null);
 
 test("arsitektur: static export tanpa route /api yang mati", () => {
   const nextConfig = src("next.config.ts");
@@ -133,8 +135,11 @@ test("mode lokal hanya dari env; bekas saklar per-browser dibersihkan", () => {
     /removeItem\(LEGACY_BROWSER_FLAG\)/,
     "bekas nilai timang-force-local tidak dibersihkan"
   );
+  // `.env.local` dan `.env.production` di-gitignore (memuat kredensial), jadi di
+  // CI berkas itu memang tidak ada — hanya berkas yang ada yang diperiksa.
   for (const file of [".env.local", ".env.example", ".env.production"]) {
-    const text = src(file);
+    const text = srcIfExists(file);
+    if (text === null) continue;
     assert.ok(
       !/localStorage\.setItem\("timang-force-local"/.test(text),
       `${file} masih menyuruh menyalakan saklar lama`
