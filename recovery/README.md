@@ -1,18 +1,32 @@
 # Pemulihan Data — LSM Timang (`web-organisasi`)
 
+> **Status terbaru (26 Sep 2026) — koneksi cloud SUDAH PULIH.** Anon key baru
+> diterima project `yagfjztcgeqoamfypeag` (`.env.local` + `.env.production`,
+> `NEXT_PUBLIC_FORCE_LOCAL=0`), jadi situs kembali membaca data & media dari
+> Supabase (posts 7 baris, gallery 67, about_content 10, dst.) dan fallback
+> lokal hanya jadi jaring pengaman. Verifikasi kapan pun:
+> `npm run check:supabase`. Isi §1–§2 di bawah tetap berguna sebagai catatan
+> insiden dan inventaris data hasil pemulihan.
+
 ## 1. Akar masalah kenapa website jadi kosong
 
 | Bukti | Hasil |
 | --- | --- |
-| `.env.local` → `NEXT_PUBLIC_SUPABASE_URL=https://yagfjztcgeqoamfypeag.supabase.co` | **NXDOMAIN** (dicek lewat `dns.google` & `cloudflare-dns` → `Status: 3`) |
-| Uji REST `https://yagfjztcgeqoamfypeag.supabase.co/rest/v1/` | tidak ada respons (`000`) |
-| Histori `.env.local` (snapshot VS Code 22 Agu, 26 Agu) | URL + key **identik** dengan sekarang → bukan salah ketik |
+| DNS `yagfjztcgeqoamfypeag.supabase.co` | **resolve normal** → `104.18.38.10` (Cloudflare) |
+| Uji REST `https://yagfjztcgeqoamfypeag.supabase.co/rest/v1/` (dengan anon key di `.env.local`) | `401` `{"message":"Invalid API key"}` → **project hidup, tapi key anon tidak valid** |
+| Histori `.env.local` (snapshot VS Code 22–26 Agu) | URL + key **identik** dengan sekarang → key lama memang sudah tidak dipakai lagi |
 | `https://api.supabase.com/` (kontrol) | resolve normal → jaringan Anda **tidak** bermasalah |
 
-**Kesimpulan:** project Supabase yang dulu menyimpan materi **sudah tidak ada lagi**
-(deleted/paused, sehingga DNS-nya hilang). Karena semua konten (hero slides, program,
-berita, tim, partner, tentang, statistik, pengaturan) disimpan di Supabase, website
-tampil kosong dan log browser menampilkan `TypeError: Failed to fetch` di setiap query.
+**Kesimpulan:** project Supabase **masih hidup** (bukan deleted/paused — DNS & REST
+merespons). Akar masalahnya adalah **key anon `NEXT_PUBLIC_SUPABASE_ANON_KEY` di
+`.env.local` sudah dicabut/diarahkan ulang (revoked/rotated)**, sehingga setiap request
+klien kembali `401 Invalid API key` yang supabase-js laikkan sebagai `TypeError:
+Failed to fetch` → aktivasi fallback lokal.
+
+Untuk kembali ke data remote: ganti `NEXT_PUBLIC_SUPABASE_ANON_KEY` dengan key anon
+**valid yang baru** (key yang Anda miliki saat ini). Jika isi DB sudah kosong (project
+pernah dihapus lalu dibuat kembali dengan ref yang sama), jalankan `recovery/seed.sql`
+lewat SQL Editor + `recovery/upload-media.js` untuk mengisi ulang.
 
 Menghapus folder `.next` **tidak** menghilangkan data — `.next` hanya cache build.
 Bukti: materi Anda masih bisa direkonstruksi dari cache browser (bagian di bawah).
@@ -60,9 +74,9 @@ donation_info, intervention_areas, initiatives, capaian_stats
 
 ## 3. Website sekarang TAMPIL dari data lokal (perbaikan darurat sudah aktif)
 
-Karena project Supabase lama mati, situs ini sekarang memakai **fallback lokal
-otomatis**: setiap query Supabase yang gagal (`Failed to fetch`) langsung dilayani
-dari salinan data pemulihan yang dibundel di aplikasi — tanpa perlu mengubah satu
+Karena key anon di `.env.local` tidak valid (lihat tabel di §1), setiap query Supabase
+klien kembali `401`/`Failed to fetch` dan langsung dilayani oleh **fallback lokal
+otentikasi**: data pemulihan yang dibundel di aplikasi — tanpa perlu mengubah satu
 pun halaman. Mekanismenya (di `src/lib/`):
 
 | File | Peran |
@@ -71,7 +85,7 @@ pun halaman. Mekanismenya (di `src/lib/`):
 | `clientBase.ts` | Klien Supabase asli + `isDeadRemote()` (deteksi host lama NXDOMAIN → remote dilewati, tanpa menunggu timeout) |
 | `clientBuilder.ts` | Query builder: remote dulu, otomatis fallback lokal bila remote gagal/kosong |
 | `clientStorage.ts` | Storage hybrid: URL host mati ditulis ulang ke `/recovery-media/...` |
-| `clientFlags.ts` | `NEXT_PUBLIC_FORCE_LOCAL=1` atau `localStorage timang-force-local=1` → paksa lokal |
+| `clientFlags.ts` | Saklar mode lokal: `NEXT_PUBLIC_FORCE_LOCAL=1` (atau env Supabase kosong) → paksa lokal. Saklar lama per-browser `timang-force-local` tidak dipakai lagi dan sisa nilainya dibersihkan otomatis. |
 | `localFallback.ts` | Pemuatan JSON + penulisan ulang URL media + override `localStorage` |
 | `localQuery.ts` | Mesin query lokal (`select/eq/in/order/limit/range/single`, join `post_tags→tags`, `insert/update/upsert/delete` tersimpan di `localStorage`) |
 
@@ -86,37 +100,23 @@ galeri (`gallery`), `stories`, `reports`, `donation_info`, `intervention_areas`,
 `initiatives`, `capaian_stats`, `gallery_categories`, `contact_messages`.
 Halaman `/admin` tetap bisa dipakai menambah/mengubah data (mode lokal).
 
-**Untuk kembali permanen ke Supabase baru** (opsional, bila ingin data tersentral):
+**Untuk kembali ke data remote** (project `yagfjztcgeqoamfypeag` sudah hidup,
+tidak perlu buat project baru):
 
-1. **Buat project Supabase baru** di <https://supabase.com/dashboard>.
-2. **Isi `.env.local`** dengan kredensial project baru:
+1. **Ganti key anon yang tidak valid** → tempelkan key anon **valid** Anda ke
+   `NEXT_PUBLIC_SUPABASE_ANON_KEY` di `.env.local` (host URL tidak perlu diubah).
+2. **Jika isi DB masih ada** → cukup *restart dev server* (`npm run dev`); situs akan
+   membaca data remote langsung dan fallback otomatis tidak lagi dipakai.
+3. **Jika isi DB kosong** (project pernah dihapus/dibuat ulang dengan ref yang sama)
+   → isi ulang:
+   - `node recovery/build-seed.js https://yagfjztcgeqoamfypeag.supabase.co`
+   - Supabase Dashboard → SQL Editor → tempel `recovery/seed.sql` → **Run**
+     (idempoten: `create if not exists` + `on conflict do nothing`).
+   - `node recovery/upload-media.js` (unggah 16 file ke bucket `media`, nama sama persis).
+   - *Restart dev server* lalu buka <http://localhost:3000>.
 
-   ```dotenv
-   NEXT_PUBLIC_SUPABASE_URL=https://<ref-baru>.supabase.co
-   NEXT_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_xxxxxxxxx
-   ```
-
-3. **Buat `recovery/seed.sql` untuk host baru** (mengganti `{{SUPABASE_URL}}`):
-
-   ```bash
-   node recovery/build-seed.js https://<ref-baru>.supabase.co
-   ```
-
-4. **Jalankan SQL** itu: Supabase Dashboard → SQL Editor → tempel isi
-   `recovery/seed.sql` → **Run**. Skrip ini bersifat *idempoten*: membuat tabel,
-   mengaktifkan RLS + policy anon, membuat bucket `media`/`reports`, mengisi data,
-   dan menyinkronkan sequence `id`.
-   > Jalankan juga skrip tambahan di `supabase/*.sql` bila Anda butuh tabel lain
+   > Jalankan juga skrip di `supabase/*.sql` bila butuh tabel tambahan
    > (`gallery`, `stories`, `reports`, `initiatives`, `approach`, dll.).
-5. **Upload media**:
-
-   ```bash
-   node recovery/upload-media.js
-   ```
-
-   (atau manual: unggah semua isi `recovery/media-vscode/` ke bucket `media`,
-   nama file **harus sama persis**).
-6. **Restart dev server** lalu buka <http://localhost:3000>.
 
 ---
 

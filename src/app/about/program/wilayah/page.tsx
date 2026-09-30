@@ -1,3 +1,12 @@
+import type { Metadata } from "next";
+import { staticPageMetadata } from "@/lib/seo";
+
+export const metadata: Metadata = staticPageMetadata(
+  "Wilayah Kerja Program",
+  "Sebaran program dan wilayah intervensi LSM Timang di berbagai kabupaten di Aceh.",
+  "/about/program/wilayah/"
+);
+
 export default function WilayahPage() {
   return (
     <main className="min-h-screen bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">

@@ -32,9 +32,18 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+# ...kecuali berkas contoh tanpa rahasia, agar konfigurasi tetap terdokumentasi:
+!.env.example
 
 # vercel
 .vercel
+
+# supabase lokal (artefak CLI — sebagian memuat kredensial mesin lokal)
+/supabase/.temp/
+/supabase/.branches/
+
+# worktree alat (Kilo Code) — berisi repo git terpisah, jangan ikut ter-commit
+/.kilo/
 
 # typescript
 *.tsbuildinfo

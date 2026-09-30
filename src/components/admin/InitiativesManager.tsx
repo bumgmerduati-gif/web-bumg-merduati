@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
+import { optimizeImage } from "@/lib/optimizeImage";
 import type { Initiative } from "@/types";
 
 export default function InitiativesManager() {
@@ -30,8 +31,11 @@ export default function InitiativesManager() {
 
   const reset = () => { setForm({ title: "", description: "", credit: "", is_active: true }); setFile(null); setEditing(null); };
   const upload = async (f: File) => {
-    const name = `${Date.now()}_${f.name.replace(/\s+/g, "_")}`;
-    const { error } = await supabase.storage.from("media").upload(name, f);
+    // Kompresi di klien sebelum upload; nama file memakai hasil optimasi
+    // agar ekstensi selalu cocok dengan isi file.
+    const file = await optimizeImage(f);
+    const name = `${Date.now()}_${file.name.replace(/\s+/g, "_")}`;
+    const { error } = await supabase.storage.from("media").upload(name, file);
     if (error) throw error;
     return supabase.storage.from("media").getPublicUrl(name).data.publicUrl;
   };

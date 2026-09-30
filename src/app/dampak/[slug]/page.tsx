@@ -1,4 +1,73 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+
+// Catatan: "wilayah-intervensi" (rute lama, folder page.tsx-nya sudah dihapus)
+// sengaja TIDAK didaftarkan. `redirect()` tidak didukung pada `output: export`
+// sehingga rute itu dulu ter-export sebagai halaman error `__next_error__`
+// berstatus 200. Rute penggantinya `/dampak/wilayah-kerja` punya halaman sendiri.
+export async function generateStaticParams() {
+  return [
+    { slug: "cerita" },
+    { slug: "laporan" },
+    { slug: "dokumentasi" },
+    { slug: "laporan-tahunan" },
+    { slug: "wilayah-kerja" },
+  ];
+}
+
+export const dynamicParams = false;
+
+type DampakContent = { title_id: string; title_en: string; description_id: string; description_en: string };
+
+const content: Record<string, DampakContent> = {
+  cerita: {
+    title_id: "Cerita dari Masyarakat",
+    title_en: "Community Stories",
+    description_id: "Kisah-kisah inspiratif dari masyarakat yang telah merasakan dampak program LSM Timang.",
+    description_en: "Inspiring stories from communities that have experienced the impact of LSM Timang programs.",
+  },
+  laporan: {
+    title_id: "Laporan & Publikasi",
+    title_en: "Reports & Publications",
+    description_id: "Kumpulan laporan dan publikasi tentang kegiatan dan dampak LSM Timang.",
+    description_en: "Collection of reports and publications on LSM Timang activities and impact.",
+  },
+  dokumentasi: {
+    title_id: "Dokumentasi",
+    title_en: "Documentation",
+    description_id: "Dokumentasi foto dan video kegiatan LSM Timang di berbagai wilayah.",
+    description_en: "Photo and video documentation of LSM Timang activities in various regions.",
+  },
+  "laporan-tahunan": {
+    title_id: "Laporan Tahunan",
+    title_en: "Annual Reports",
+    description_id: "Laporan tahunan LSM Timang yang memuat ringkasan kegiatan dan capaian setiap tahun.",
+    description_en: "Annual reports of LSM Timang summarizing activities and achievements each year.",
+  },
+};
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const data = content[slug];
+  if (!data) return { title: "Halaman Tidak Ditemukan" };
+  const path = `/dampak/${slug}/`;
+  return {
+    title: data.title_id,
+    description: data.description_id,
+    alternates: { canonical: path },
+    openGraph: {
+      type: "website",
+      url: path,
+      title: data.title_id,
+      description: data.description_id,
+    },
+    twitter: { card: "summary", title: data.title_id, description: data.description_id },
+  };
+}
 
 interface PageProps {
   params: { slug: string };
@@ -6,33 +75,6 @@ interface PageProps {
 
 export default async function DampakSlugPage({ params }: PageProps) {
   const { slug } = await params;
-
-  const content: Record<string, { title_id: string; title_en: string; description_id: string; description_en: string }> = {
-    cerita: {
-      title_id: "Cerita dari Masyarakat",
-      title_en: "Community Stories",
-      description_id: "Kisah-kisah inspiratif dari masyarakat yang telah merasakan dampak program LSM Timang.",
-      description_en: "Inspiring stories from communities that have experienced the impact of LSM Timang programs.",
-    },
-    laporan: {
-      title_id: "Laporan & Publikasi",
-      title_en: "Reports & Publications",
-      description_id: "Kumpulan laporan dan publikasi tentang kegiatan dan dampak LSM Timang.",
-      description_en: "Collection of reports and publications on LSM Timang activities and impact.",
-    },
-    dokumentasi: {
-      title_id: "Dokumentasi",
-      title_en: "Documentation",
-      description_id: "Dokumentasi foto dan video kegiatan LSM Timang di berbagai wilayah.",
-      description_en: "Photo and video documentation of LSM Timang activities in various regions.",
-    },
-    "laporan-tahunan": {
-      title_id: "Laporan Tahunan",
-      title_en: "Annual Reports",
-      description_id: "Laporan tahunan LSM Timang yang memuat ringkasan kegiatan dan capaian setiap tahun.",
-      description_en: "Annual reports of LSM Timang summarizing activities and achievements each year.",
-    },
-  };
 
   const data = content[slug];
   if (!data) return notFound();

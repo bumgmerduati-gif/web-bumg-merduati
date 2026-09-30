@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabaseClient";
+import { translateText } from "@/lib/translate";
 import RichTextEditor from "./RichTextEditor";
 
 interface AboutItem {
@@ -19,6 +20,7 @@ interface AboutItem {
 export default function AboutManager() {
   const [items, setItems] = useState<AboutItem[]>([]);
   const [loading, setLoading] = useState(false);
+  const [translating, setTranslating] = useState<"id2en" | "en2id" | "id2en_title" | "en2id_title" | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [formData, setFormData] = useState({
     key: "",
@@ -31,13 +33,55 @@ export default function AboutManager() {
   });
   const [message, setMessage] = useState<{ type: 'success' | 'error' | 'info'; text: string } | null>(null);
 
+  const handleTranslateTitle = async (direction: "id2en" | "en2id") => {
+    const sourceText = direction === "id2en" ? formData.title_id : formData.title_en;
+    if (!sourceText.trim()) return;
+    setTranslating(direction);
+    try {
+      const translated = await translateText(sourceText, direction === "id2en" ? "en" : "id");
+      setFormData(prev => ({
+        ...prev,
+        [direction === "id2en" ? "title_en" : "title_id"]: translated
+      }));
+      setMessage({ type: 'success', text: 'Judul berhasil diterjemahkan!' });
+    } catch (error: any) {
+      setMessage({ type: 'error', text: error.message });
+    } finally {
+      setTranslating(null);
+    }
+  };
+
+  const handleTranslateContent = async (direction: "id2en" | "en2id") => {
+    const sourceText = direction === "id2en" ? formData.content_id : formData.content_en;
+    if (!sourceText.trim()) return;
+    setTranslating(direction);
+    try {
+      const translated = await translateText(sourceText, direction === "id2en" ? "en" : "id");
+      setFormData(prev => ({
+        ...prev,
+        [direction === "id2en" ? "content_en" : "content_id"]: translated
+      }));
+      setMessage({ type: 'success', text: 'Konten berhasil diterjemahkan!' });
+    } catch (error: any) {
+      setMessage({ type: 'error', text: error.message });
+    } finally {
+      setTranslating(null);
+    }
+  };
+
   const keyGuide = [
-    { key: "tentang", label_id: "Profil Timang", label_en: "Timang Profile" },
-    { key: "sejarah", label_id: "Sejarah", label_en: "History" },
+    { key: "tentang", label_id: "Tentang Timang", label_en: "About Timang" },
     { key: "visi_misi", label_id: "Visi & Misi", label_en: "Vision & Mission" },
-    { key: "nilai", label_id: "Nilai-Nilai Kami", label_en: "Our Values" },
-    { key: "struktur", label_id: "Struktur Organisasi", label_en: "Organizational Structure" },
-    { key: "penghargaan", label_id: "Penghargaan & Pengakuan", label_en: "Awards & Recognition" },
+    { key: "legal_status", label_id: "Status Hukum & Tata Kelola", label_en: "Legal Status & Governance" },
+    { key: "nilai", label_id: "Empat Prinsip Panduan Kami", label_en: "Our Four Guiding Principles" },
+    { key: "geography", label_id: "Wilayah Kerja", label_en: "Geographic Areas of Work" },
+    { key: "summary", label_id: "Ringkasan Pengalaman Lapangan", label_en: "Summary of Field Experience" },
+    { key: "experiences", label_id: "Pengalaman Terpilih", label_en: "Selected Experience" },
+    { key: "leadership", label_id: "Kepemimpinan & Kapasitas Teknis", label_en: "Leadership & Technical Capacity" },
+    { key: "partnership", label_id: "Kemitraan Lokal Kami", label_en: "Our Local Partnerships" },
+    { key: "direction", label_id: "Arah Strategis Kami", label_en: "Our Strategic Direction" },
+    { key: "relevance", label_id: "Mengapa Timang Relevan", label_en: "Why Timang Is Relevant" },
+    { key: "contact", label_id: "Kontak & Referensi", label_en: "Contact & References" },
   ];
 
   const generateKey = (title: string) => {
@@ -303,6 +347,24 @@ export default function AboutManager() {
               className="w-full border rounded-lg p-2 text-sm"
               placeholder="Sejarah Kami"
             />
+            <div className="mt-1 flex gap-2">
+              <button
+                type="button"
+                onClick={() => handleTranslateTitle("id2en")}
+                disabled={translating === "id2en" || translating === "id2en_title" || !formData.title_id.trim()}
+                className="text-xs px-3 py-1 bg-green-100 text-green-700 rounded hover:bg-green-200 disabled:opacity-50 transition"
+              >
+                {translating === "id2en" ? "Menerjemahkan..." : "🇮🇩 → 🇺🇸 Terjemahkan ke EN"}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleTranslateTitle("en2id")}
+                disabled={translating === "en2id" || translating === "en2id_title" || !formData.title_en.trim()}
+                className="text-xs px-3 py-1 bg-blue-100 text-blue-700 rounded hover:bg-blue-200 disabled:opacity-50 transition"
+              >
+                {translating === "en2id" ? "Menerjemahkan..." : "🇺🇸 → 🇮🇩 Terjemahkan ke ID"}
+              </button>
+            </div>
           </div>
           <div>
             <label className="block text-xs font-bold text-gray-700 mb-1">Judul (Inggris)</label>
@@ -326,6 +388,24 @@ export default function AboutManager() {
               placeholder="Tulis konten dalam bahasa Indonesia..."
               height={250}
             />
+            <div className="mt-1 flex gap-2">
+              <button
+                type="button"
+                onClick={() => handleTranslateContent("id2en")}
+                disabled={translating === "id2en" || !formData.content_id.trim()}
+                className="text-xs px-3 py-1 bg-green-100 text-green-700 rounded hover:bg-green-200 disabled:opacity-50 transition"
+              >
+                {translating === "id2en" ? "Menerjemahkan..." : "🇮🇩 → 🇺🇸 Terjemahkan ke EN"}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleTranslateContent("en2id")}
+                disabled={translating === "en2id" || !formData.content_en.trim()}
+                className="text-xs px-3 py-1 bg-blue-100 text-blue-700 rounded hover:bg-blue-200 disabled:opacity-50 transition"
+              >
+                {translating === "en2id" ? "Menerjemahkan..." : "🇺🇸 → 🇮🇩 Terjemahkan ke ID"}
+              </button>
+            </div>
           </div>
           <div>
             <label className="block text-xs font-bold text-gray-700 mb-1">Konten (Inggris)</label>
@@ -426,8 +506,8 @@ export default function AboutManager() {
         <ul className="text-xs text-gray-500 space-y-1 list-disc pl-4">
           <li>Setiap konten membutuhkan <strong>Key</strong> yang unik sebagai identifier.</li>
           <li>Key digunakan untuk menentukan halaman mana yang akan menampilkan konten tersebut.</li>
-          <li>Untuk menu &ldquo;Tentang Kami&rdquo; di navbar, gunakan key: <strong>tentang, sejarah, visi_misi, nilai, struktur, penghargaan</strong>.</li>
-          <li>Konten akan muncul di halaman <code>/about/[key]</code> (contoh: <code>/about/sejarah</code>).</li>
+          <li>Untuk menu &ldquo;Profil Timang&rdquo; di halaman /tentang, gunakan key: <strong>tentang, visi_misi, legal_status, nilai, geography, summary, experiences, leadership, partnership, direction, relevance, contact</strong>.</li>
+          <li>Konten akan muncul di halaman <code>/about/[key]</code> (contoh: <code>/about/visi_misi</code>).</li>
           <li>Konten yang <strong>Aktif</strong> akan muncul di halaman depan dan menu tentang.</li>
           <li>Urutan tampil menentukan posisi tab di halaman tentang.</li>
           <li>📝 <strong>Rich Text Editor</strong> mendukung bold, italic, heading, list, link, image, dan lainnya.</li>

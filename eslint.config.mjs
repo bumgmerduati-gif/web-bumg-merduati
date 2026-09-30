@@ -15,6 +15,8 @@ const eslintConfig = defineConfig([
     // Skrip pemulihan sekali-pakai (CommonJS, dijalankan dengan `node`),
     // bukan bagian dari aplikasi Next.js.
     "recovery/**",
+    // Worktree git sisa (duplikat repo, bukan kode yang dirawat).
+    ".kilo/**",
   ]),
   {
     rules: {

@@ -123,3 +123,65 @@
     background-color: #000; /* latar hitam jika video belum dimuat */
   }
 }
+
+/* ===== Button: Outline Slide Fill ===== */
+.btn-outline-slide-fill {
+  position: relative;
+  overflow: hidden;
+  background: transparent;
+  border: 2px solid #1d4e89;
+  color: #1d4e89;
+  transition: color 0.4s ease;
+  z-index: 2;
+}
+
+.btn-outline-slide-fill::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: #1d4e89;
+  transition: left 0.4s ease;
+  z-index: -1;
+}
+
+.btn-outline-slide-fill:hover {
+  color: white;
+}
+
+.btn-outline-slide-fill:hover::before {
+  left: 0;
+}
+
+/* ===== Button: Outline Slide Fill (Amber variant) ===== */
+.btn-outline-slide-fill-amber {
+  position: relative;
+  overflow: hidden;
+  background: transparent;
+  border: 2px solid #d97706;
+  color: #d97706;
+  transition: color 0.4s ease;
+  z-index: 2;
+}
+
+.btn-outline-slide-fill-amber::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: #d97706;
+  transition: left 0.4s ease;
+  z-index: -1;
+}
+
+.btn-outline-slide-fill-amber:hover {
+  color: white;
+}
+
+.btn-outline-slide-fill-amber:hover::before {
+  left: 0;
+}

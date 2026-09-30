@@ -119,6 +119,8 @@ export default function ProgramsSection() {
                   src={program.image_url}
                   alt={program.title}
                   className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
+                  loading="lazy"
+                  decoding="async"
                 />
               ) : (
                 <div className="w-full h-full bg-gradient-to-br from-[#1d4e89]/10 to-[#153a66]/10 flex items-center justify-center text-[#1d4e89] text-4xl font-black">

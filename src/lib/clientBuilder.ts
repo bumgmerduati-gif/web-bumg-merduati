@@ -30,39 +30,62 @@ export function makeHybridBuilder(table: string) {
               const plain = ops.map((o) => ({ kind: o.kind as string, args: o.args }));
               return m.runLocalQuery(table, plain);
             };
-            const finishRemote = (res: unknown) => {
+            const run = async (): Promise<unknown> => {
+              // Gerbang RBAC: mutasi (insert/update/upsert/delete) wajib lolos
+              // cek izin peran sebelum dieksekusi di remote maupun lokal.
+              // Penolakan dikembalikan sebagai error standar supabase-js agar
+              // pola `if (error) ...` di seluruh komponen tetap bekerja.
+              const mutationOp = ops.find(
+                (o) => o.kind === "insert" || o.kind === "update" || o.kind === "upsert" || o.kind === "delete"
+              );
+              if (mutationOp) {
+                const guard = await import("./rbacGuard");
+                const denial = await guard.checkMutation(
+                  table,
+                  mutationOp.kind as "insert" | "update" | "upsert" | "delete"
+                );
+                if (denial) {
+                  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                  return { data: null, error: { message: denial } } as any;
+                }
+              }
+              let res: unknown;
+              try {
+                res = await runRemote();
+              } catch {
+                return runLocal();
+              }
               const r = res as { data?: unknown; error?: { message?: string } | null };
               const msg = r?.error ? String(r.error?.message ?? r.error) : "";
               const empty = r?.data === null || (Array.isArray(r?.data) && r.data.length === 0);
               const dead = !!r?.error && /failed to fetch|fetch failed|network|timeout/i.test(msg);
               if (dead || empty) {
-                runLocal().then(
-                  (local) => {
-                    const ld = (local as { data?: unknown })?.data;
-                    const le = ld === null || (Array.isArray(ld) && ld.length === 0);
-                    resolve(le ? res : local);
-                  },
-                  () => resolve(res)
-                );
-                return;
+                try {
+                  const local = await runLocal();
+                  const ld = (local as { data?: unknown; error?: { message?: string } | null })?.data;
+                  const le = (local as { data?: unknown; error?: { message?: string } | null })?.error;
+                  // If local query succeeded (no error), return local result even if empty.
+                  // Only fall back to remote if local also errored.
+                  if (!le) return local;
+                  return res;
+                } catch {
+                  return res;
+                }
               }
-              import("./localFallback").then(
-                (lf) => {
-                  try {
-                    if (r && typeof r === "object" && "data" in r) {
-                      (r as { data: unknown }).data = lf.rewriteRowMedia(
-                        (r as { data: unknown }).data
-                      );
-                    }
-                  } catch { /* abaikan */ }
-                  resolve(r);
-                },
-                () => resolve(r)
-              );
+              try {
+                const lf = await import("./localFallback");
+                if (r && typeof r === "object" && "data" in r) {
+                  // Data dari remote: URL media pada host Supabase yang sedang
+                  // aktif dibiarkan apa adanya oleh rewriteRowMedia (cloud hidup);
+                  // hanya URL host lama/mati yang dialihkan ke /recovery-media.
+                  (r as { data: unknown }).data = lf.rewriteRowMedia(
+                    (r as { data: unknown }).data
+                  );
+                }
+              } catch { /* abaikan */ }
+              return r;
             };
-            runRemote().then(finishRemote, () => {
-              runLocal().then(resolve, reject);
-            });
+            run().then(resolve, reject);
             return undefined as unknown as Promise<unknown>;
           };
         }

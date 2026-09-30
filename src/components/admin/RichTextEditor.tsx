@@ -4,7 +4,6 @@ import React, { useState, useEffect } from "react";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Image from "@tiptap/extension-image";
-import Link from "@tiptap/extension-link";
 
 interface RichTextEditorProps {
   value: string;
@@ -123,9 +122,14 @@ export default function RichTextEditor({
         heading: {
           levels: [1, 2, 3, 4, 5, 6],
         },
+        // StarterKit v3 sudah membawa `link` — jangan tambah extension Link
+        // lagi (dulu memicu "[tiptap] Duplicate extension names found").
+        link: {
+          openOnClick: false,
+          autolink: true,
+        },
       }),
       Image,
-      Link,
     ],
     content: value,
     onUpdate: ({ editor }) => {

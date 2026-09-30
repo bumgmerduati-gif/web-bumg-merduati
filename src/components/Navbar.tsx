@@ -36,15 +36,11 @@ export default function Navbar() {
 
   // Menu structure
   const menuData: { id: MenuGroup[]; en: MenuGroup[] } = {
-    id: [
+     id: [
       {
-        label: "Seramoe' Timang",
-        href: "/",
-      },
-      {
-        label: "Tentang Kami",
+        label: "Seuramô",
         submenu: [
-          { label: "Profil Timang", href: "/about/tentang" },
+          { label: "Profil Timang", href: "/tentang" },
         ],
       },
       {
@@ -62,7 +58,7 @@ export default function Navbar() {
           { label: "Laporan & Publikasi", href: "/dampak/laporan" },
           { label: "Dokumentasi", href: "/dampak/dokumentasi" },
           { label: "Laporan Tahunan", href: "/dampak/laporan-tahunan" },
-          { label: "Wilayah Intervensi", href: "/dampak/wilayah-intervensi" },
+          { label: "Wilayah Kerja", href: "/dampak/wilayah-kerja" },
         ],
       },
       {
@@ -78,19 +74,15 @@ export default function Navbar() {
         href: "/kontak",
       },
     ],
-    en: [
+     en: [
       {
-        label: "Seramoe' Timang",
-        href: "/",
-      },
-      {
-        label: "About Us",
+        label: "Seuramô",
         submenu: [
-          { label: "Timang Profile", href: "/about/tentang" },
+          { label: "Timang Profile", href: "/tentang" },
         ],
       },
       {
-        label: "Programs & Initiatives",
+         label: "Programs & Initiatives",
         submenu: [
           { label: "Programs", href: "/program" },
           { label: "Initiatives", href: "/inisiatif" },
@@ -287,37 +279,41 @@ export default function Navbar() {
   return (
     <nav className="bg-white shadow-md border-b border-[#1d4e89]/10 sticky top-0 z-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center min-h-16 py-2">
-          {/* Logo Section */}
-          <Link href="/" className="flex items-center gap-1.5 flex-shrink-0 mr-3">
-            <div className="flex items-center gap-1">
-              <img
-                src={timestamp ? `${logoSimbol}?t=${timestamp}` : logoSimbol}
-                alt="Logo Simbol"
-                className="h-8 w-auto object-contain"
-                onError={(e) => {
-                  (e.target as HTMLImageElement).src = "/timangsimbol.png";
-                }}
-              />
-              <img
-                src={timestamp ? `${logoFont}?t=${timestamp}` : logoFont}
-                alt="Logo Font"
-                className="h-8 w-auto object-contain"
-                onError={(e) => {
-                  (e.target as HTMLImageElement).src = "/timangfont.png";
-                }}
-              />
-            </div>
-            <div className="hidden sm:block border-l border-gray-300 pl-2">
-              <p className="text-[8px] font-medium text-[#1d4e89] italic leading-tight max-w-[135px]">
-                {tagline}
-              </p>
-            </div>
-          </Link>
+         <div className="flex justify-between items-center min-h-16 py-2">
+           {/* Logo Section */}
+            <div className="flex flex-col flex-shrink-0 mr-3">
+              <Link href="/" className="flex items-center gap-1">
+               <img
+                 src={timestamp ? `${logoSimbol}?t=${timestamp}` : logoSimbol}
+                 alt="Logo Simbol"
+                 className="h-8 w-auto object-contain"
+                 onError={(e) => {
+                   (e.target as HTMLImageElement).src = "/timangsimbol.png";
+                 }}
+               />
+               <img
+                 src={timestamp ? `${logoFont}?t=${timestamp}` : logoFont}
+                 alt="Logo Font"
+                 className="h-8 w-auto object-contain"
+                 onError={(e) => {
+                   (e.target as HTMLImageElement).src = "/timangfont.png";
+                 }}
+               />
+             </Link>
+             <p className="text-[8px] font-medium text-[#1d4e89] italic leading-tight mt-0.5">
+               {tagline}
+             </p>
+           </div>
 
-          {/* Desktop Menu */}
+           {/* Desktop Menu */}
           <div className="hidden lg:flex min-w-0 flex-1 items-center justify-end gap-2 xl:gap-3" ref={dropdownRef}>
             {currentMenu.map((item, index) => renderMenuItem(item, index, false))}
+            <Link
+              href="/donasi"
+              className="ml-3 flex-shrink-0 btn-outline-slide-fill font-medium py-2 px-4 rounded-full text-xs xl:text-sm"
+            >
+              Donasi Sekarang
+            </Link>
             <div className="flex flex-shrink-0 items-center gap-1 ml-1">
               <button
                 onClick={() => setLanguage("id")}
@@ -361,6 +357,13 @@ export default function Navbar() {
         {isMenuOpen && (
           <div className="lg:hidden py-4 border-t border-gray-100 space-y-3">
             {currentMenu.map((item, index) => renderMenuItem(item, index, true))}
+            <Link
+              href="/donasi"
+              className="block w-full text-center btn-outline-slide-fill font-medium py-2.5 px-4 rounded-full text-xs xl:text-sm mb-3"
+              onClick={() => setIsMenuOpen(false)}
+            >
+              Donasi Sekarang
+            </Link>
             <div className="flex items-center gap-2 pt-2 border-t border-gray-100">
               <button
                 onClick={() => {

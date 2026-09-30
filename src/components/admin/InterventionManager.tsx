@@ -121,7 +121,7 @@ export default function InterventionManager({
             </select>
           </div>
         </div>
-        <button type="submit" disabled={loading} className={`font-bold text-xs px-4 py-2.5 rounded-lg w-full text-white transition-colors mt-2 ${editingAreaId ? "bg-amber-600 hover:bg-amber-700" : "bg-[#1d4e89] hover:bg-[#153a66]"}`}>
+        <button type="submit" disabled={loading} className={`font-bold text-xs px-4 py-2.5 rounded-lg w-full transition-colors mt-2 relative z-[2] ${editingAreaId ? "btn-outline-slide-fill-amber" : "btn-outline-slide-fill"}`}>
           {loading ? "Menyimpan..." : editingAreaId ? "Update Wilayah Intervensi" : "Tambah Titik Intervensi"}
         </button>
       </form>

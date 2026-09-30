@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import dynamic from "next/dynamic";
+import { fetchJsonOptional } from "@/lib/fetchJson";
 
 const AdminInterventionMapCanvas = dynamic(() => import("./AdminInterventionMapCanvas"), {
   ssr: false,
@@ -23,11 +24,15 @@ export default function AdminInterventionMap({ lat, lng, onLocationChange }: Pro
 
     setSearching(true);
     try {
-      const response = await fetch(
+      // fetchJsonOptional: Nominatim kadang menjawab HTML error (rate limit /
+      // diblokir tanpa User-Agent) — jangan biarkan SyntaxError JSON.parse
+      // mentah lolos ke console.
+      const data = await fetchJsonOptional<
+        { lat: string; lon: string; display_name: string }[]
+      >(
         `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(searchQuery)}&limit=1`
       );
-      const data = await response.json();
-      if (data.length > 0) {
+      if (data && data.length > 0) {
         const newLat = parseFloat(data[0].lat);
         const newLng = parseFloat(data[0].lon);
         onLocationChange(newLat, newLng);
@@ -64,12 +69,12 @@ export default function AdminInterventionMap({ lat, lng, onLocationChange }: Pro
           type="button"
           onClick={searchLocation}
           disabled={searching}
-          className="bg-blue-600 text-white px-2 py-2 rounded-lg text-xs font-bold disabled:opacity-50 whitespace-nowrap"
+          className="btn-outline-slide-fill text-xs font-bold px-3 py-1.5 rounded-lg disabled:opacity-50 whitespace-nowrap"
         >
           {searching ? "..." : "Cari"}
         </button>
       </div>
-      <div className="relative z-0 h-[200px] w-full overflow-hidden rounded-lg border bg-white shadow-md">
+      <div className="relative z-[1] h-[200px] w-full overflow-hidden rounded-lg border bg-white shadow-md">
         <AdminInterventionMapCanvas
           lat={lat}
           lng={lng}

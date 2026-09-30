@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabaseClient";
+import { optimizeImage } from "@/lib/optimizeImage";
 
 interface MainProgram {
   id: number;
@@ -90,8 +91,10 @@ export default function ProgramManager() {
 
     try {
       if (imageFile) {
-        const fileName = makeMediaFileName(imageFile);
-        const { error: uploadError } = await supabase.storage.from("media").upload(fileName, imageFile);
+        // Kompresi di klien sebelum upload (foto bisa ratusan KB–MB).
+        const optimizedImage = await optimizeImage(imageFile);
+        const fileName = makeMediaFileName(optimizedImage);
+        const { error: uploadError } = await supabase.storage.from("media").upload(fileName, optimizedImage);
         if (uploadError) throw uploadError;
         payload.image_url = supabase.storage.from("media").getPublicUrl(fileName).data.publicUrl;
       } else if (editingId) {

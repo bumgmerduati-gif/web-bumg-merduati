@@ -1,12 +1,13 @@
-"use client";
+import type { Metadata } from "next";
+import { staticPageMetadata } from "@/lib/seo";
+import ExperiencePageClient from "./ExperiencePageClient";
 
-import React from "react";
-import SelectedExperience from "@/components/SelectedExperience";
+export const metadata: Metadata = staticPageMetadata(
+  "Pengalaman Kami",
+  "Pengalaman terpilih LSM Timang dalam pendampingan pasca bencana dan pemberdayaan masyarakat di Aceh.",
+  "/experience/"
+);
 
 export default function ExperiencePage() {
-  return (
-    <main className="min-h-screen py-8">
-      <SelectedExperience />
-    </main>
-  );
+  return <ExperiencePageClient />;
 }

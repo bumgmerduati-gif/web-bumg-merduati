@@ -77,6 +77,8 @@ export default function TeamSection() {
                   src={member.image_url}
                   alt={member.name}
                   className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-500"
+                  loading="lazy"
+                  decoding="async"
                 />
               ) : (
                 <div className="w-full h-48 bg-gradient-to-br from-purple-100 to-pink-100 flex items-center justify-center text-purple-600 text-6xl font-black">

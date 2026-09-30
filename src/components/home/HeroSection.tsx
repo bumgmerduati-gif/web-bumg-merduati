@@ -136,6 +136,8 @@ export default function HeroSection() {
             key={slide.id}
             src={slide.image_url}
             alt={title}
+            fetchPriority="high"
+            decoding="async"
             className="h-full w-full object-cover animate-hero-image"
             onError={() => setImageFailed(true)}
           />

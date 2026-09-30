@@ -1,56 +1,38 @@
-"use client";
+import type { Metadata } from "next";
+import NewsDetailClient from "./NewsDetailClient";
+import { collectColumnValues } from "@/lib/staticParams";
+import { buildRowMetadata } from "@/lib/seo";
 
-import React, { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
-import { supabase } from "@/lib/supabaseClient";
-import Link from "next/link";
-
-interface Post {
-  id: number;
-  title: string;
-  content: string;
-  image_url: string;
-  created_at: string;
+// Remote + salinan lokal (src/lib/staticParams.ts) agar tautan /news/<id> dari
+// halaman daftar tidak 404 saat situs berjalan dari data lokal.
+export async function generateStaticParams() {
+  const ids = await collectColumnValues("posts");
+  return ids.map((id) => ({ id }));
 }
 
-export default function NewsDetailPage() {
-  const { id } = useParams();
-  const [post, setPost] = useState<Post | null>(null);
-  const [loading, setLoading] = useState(true);
+export const dynamicParams = false;
 
-  useEffect(() => {
-    async function fetchPost() {
-      if (!id) return;
-      const { data } = await supabase.from("posts").select("*").eq("id", id).single();
-      if (data) setPost(data);
-      setLoading(false);
-    }
-    fetchPost();
-  }, [id]);
+// Metadata per-artikel (rute kembar /berita; keduanya diindeks mandiri).
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  return buildRowMetadata({
+    table: "posts",
+    column: "id",
+    value: id,
+    path: `/news/${id}/`,
+    titleFields: ["title"],
+    descriptionFields: ["content"],
+    imageField: "image_url",
+    fallbackTitle: "Berita Tidak Ditemukan",
+  });
+}
 
-  if (loading) return <div className="min-h-screen flex items-center justify-center text-xs text-gray-500">Memuat artikel...</div>;
-  if (!post) return <div className="min-h-screen flex items-center justify-center text-xs text-gray-500">Berita tidak ditemukan.</div>;
 
-  return (
-    <main className="min-h-screen bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-3xl mx-auto bg-white rounded-2xl p-6 sm:p-10 border border-gray-200 shadow-sm space-y-6">
-        <Link href="/news" className="text-xs font-bold text-[#1d4e89] hover:underline inline-block">&larr; Kembali ke Kabar & Kegiatan</Link>
-        
-        <div className="space-y-2">
-          <span className="text-xs text-[#ff5722] font-bold">
-            {new Date(post.created_at).toLocaleDateString("id-ID", { day: 'numeric', month: 'long', year: 'numeric' })}
-          </span>
-          <h1 className="text-2xl sm:text-3xl font-black text-gray-900 leading-tight">{post.title}</h1>
-        </div>
-
-        {post.image_url && (
-          <img src={post.image_url} alt={post.title} className="w-full h-80 object-cover rounded-xl" />
-        )}
-
-        <div className="prose max-w-none text-sm text-gray-700 leading-relaxed whitespace-pre-line border-t pt-6">
-          {post.content}
-        </div>
-      </div>
-    </main>
-  );
+export default async function NewsDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const resolvedParams = await params;
+  return <NewsDetailClient id={resolvedParams.id} />;
 }

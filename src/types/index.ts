@@ -210,6 +210,10 @@ export interface RbacUser {
   is_active?: boolean;
   created_at?: string;
   role?: RbacRole | null;
-  /** Hex SHA-256 dari password (client-side auth). */
+  /**
+   * Hash password warisan (hash lama tanpa salt). Hanya dipakai sebagai jalur
+   * kompatibilitas pada MODE LOKAL; setelah login pertama, kredensial dipindah
+   * ke tabel `rbac_credentials` (bersalt) — lihat supabase/rbac_hardening.sql.
+   */
   password_hash?: string | null;
 }

@@ -1,12 +1,13 @@
-"use client";
+import type { Metadata } from "next";
+import { staticPageMetadata } from "@/lib/seo";
+import MapPageClient from "./MapPageClient";
 
-import React from "react";
-import Map from "@/components/Map";
+export const metadata: Metadata = staticPageMetadata(
+  "Peta Interaktif",
+  "Peta interaktif sebaran wilayah intervensi dan program LSM Timang di Aceh.",
+  "/map/"
+);
 
 export default function MapPage() {
-  return (
-    <main className="min-h-screen py-8">
-      <Map />
-    </main>
-  );
+  return <MapPageClient />;
 }

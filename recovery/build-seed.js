@@ -43,6 +43,7 @@ function isIsoDate(s) {
 function inferType(samples) {
   const vals = samples.filter((v) => v !== null && v !== undefined);
   if (!vals.length) return "text";
+  if (vals.every((v) => Array.isArray(v))) return "text[]";
   if (vals.every((v) => typeof v === "boolean")) return "boolean";
   if (vals.every((v) => typeof v === "number")) {
     return vals.every((v) => Number.isInteger(v)) ? "bigint" : "numeric";
@@ -58,6 +59,7 @@ function quote(s) {
 
 function literal(v) {
   if (v === null || v === undefined) return "null";
+  if (Array.isArray(v)) return `ARRAY[${v.map((x) => literal(x)).join(", ")}]::text[]`;
   if (typeof v === "boolean") return v ? "true" : "false";
   if (typeof v === "number") return String(v);
   if (typeof v === "object") return `${quote(JSON.stringify(v))}::jsonb`;

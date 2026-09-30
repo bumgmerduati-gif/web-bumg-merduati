@@ -85,7 +85,7 @@ export default function PendekatanSection() {
                   className={`inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br ${item.color} text-white text-3xl mb-4 group-hover:scale-110 transition-transform duration-300 shadow-sm overflow-hidden`}
                 >
                   {isCustom ? (
-                    <img src={item.icon_url} alt={itemTitle} className="w-8 h-8 object-contain" />
+                    <img src={item.icon_url} alt={itemTitle} className="w-8 h-8 object-contain" loading="lazy" decoding="async" />
                   ) : (
                     <Icon />
                   )}

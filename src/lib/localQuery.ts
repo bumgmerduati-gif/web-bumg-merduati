@@ -176,9 +176,22 @@ export async function runLocalStorageUpload(
         blob = new Blob([await file.arrayBuffer()]);
       }
       if (blob) {
+        // Store blob URL in sessionStorage (same-tab, for immediate use)
         const objectUrl = URL.createObjectURL(blob);
         try {
           sessionStorage.setItem(`timang-upload:${bucket}:${fileName}`, objectUrl);
+        } catch {
+          /* abaikan */
+        }
+        // Also store base64 content in localStorage (cross-tab persistence)
+        const reader = new FileReader();
+        const base64Promise = new Promise<string>((resolve) => {
+          reader.onload = () => resolve(reader.result as string);
+          reader.readAsDataURL(blob);
+        });
+        const base64Data = await base64Promise;
+        try {
+          localStorage.setItem(`timang-upload:${bucket}:${fileName}`, base64Data);
         } catch {
           /* abaikan */
         }
@@ -189,6 +202,18 @@ export async function runLocalStorageUpload(
     /* jatuh ke null */
   }
   return { publicUrl: null };
+}
+
+export async function runLocalStorageRemove(
+  fileName: string
+): Promise<{ data: unknown; error: { message?: string } | null }> {
+  try {
+    sessionStorage.removeItem(`timang-upload:media:${fileName}`);
+    localStorage.removeItem(`timang-upload:media:${fileName}`);
+  } catch {
+    return { data: null, error: { message: "Gagal menghapus file lokal" } };
+  }
+  return { data: { path: fileName }, error: null };
 }
 
 

@@ -80,6 +80,8 @@ export default function PartnersSection() {
               src={partner.logo_url}
               alt={partner.name}
               className="max-w-full max-h-full object-contain filter grayscale group-hover:grayscale-0 transition-all duration-500 group-hover:scale-105"
+              loading="lazy"
+              decoding="async"
             />
           </div>
         ))}

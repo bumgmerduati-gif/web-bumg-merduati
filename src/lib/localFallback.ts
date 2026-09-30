@@ -4,11 +4,18 @@
  * + gambar di /public/recovery-media.
  *
  * Dipakai otomatis oleh supabaseClient: query yang gagal di remote
- * (project Supabase mati -> TypeError: Failed to fetch) dilayani
+ * (project Supabase mati / anon key dicabut -> TypeError: Failed to fetch)
+ * dilayani dari sini, jadi situs tidak pernah kosong.
+ *
+ * Catatan koneksi: sejak host `yagfjztcgeqoamfypeag.supabase.co` hidup lagi
+ * (anon key baru di .env.local/.env.production), data & media dilayani remote
+ * dan berkas ini hanya jadi jaring pengaman. URL media pada host yang sedang
+ * aktif TIDAK ditulis ulang ke /recovery-media (lihat rewriteMediaUrl).
  */
 "use client";
 
 import { buildRbacSeed } from "./rbac";
+import { fetchJsonOptional } from "./fetchJson";
 
 export const RECOVERY_HOST = "https://yagfjztcgeqoamfypeag.supabase.co";
 
@@ -18,12 +25,22 @@ const LS_KEY = "timang-local-fallback-v1";
 const LS_EMPTY_KEY = "timang-local-fallback-emptied-v1";
 
 /** Tabel yang sengaja dikosongkan user (semua baris dihapus) — jangan di-seed ulang. */
+function parseJsonObject<T>(raw: string | null): T | null {
+  // Guard: nilai localStorage korup (mis. keisi HTML oleh extension / crash
+  // saat tulis) TIDAK boleh meledak jadi SyntaxError JSON.parse mentah.
+  if (!raw || !raw.trim()) return null;
+  try {
+    const parsed = JSON.parse(raw) as T;
+    return parsed && typeof parsed === "object" ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
 function lsEmptied(table: string): boolean {
   try {
     if (typeof window === "undefined" || !window.localStorage) return false;
-    const raw = window.localStorage.getItem(LS_EMPTY_KEY);
-    if (!raw) return false;
-    const all = JSON.parse(raw) as Record<string, boolean>;
+    const all = parseJsonObject<Record<string, boolean>>(window.localStorage.getItem(LS_EMPTY_KEY));
     return all?.[table] === true;
   } catch {
     return false;
@@ -33,8 +50,7 @@ function lsEmptied(table: string): boolean {
 function lsSetEmptied(table: string, emptied: boolean) {
   try {
     if (typeof window === "undefined" || !window.localStorage) return;
-    const raw = window.localStorage.getItem(LS_EMPTY_KEY);
-    const all = raw ? (JSON.parse(raw) as Record<string, boolean>) : {};
+    const all = parseJsonObject<Record<string, boolean>>(window.localStorage.getItem(LS_EMPTY_KEY)) ?? {};
     if (emptied) all[table] = true;
     else delete all[table];
     window.localStorage.setItem(LS_EMPTY_KEY, JSON.stringify(all));
@@ -46,9 +62,7 @@ function lsSetEmptied(table: string, emptied: boolean) {
 function lsGet(table: string): Row[] | null {
   try {
     if (typeof window === "undefined" || !window.localStorage) return null;
-    const raw = window.localStorage.getItem(LS_KEY);
-    if (!raw) return null;
-    const all = JSON.parse(raw) as Record<string, Row[]>;
+    const all = parseJsonObject<Record<string, Row[]>>(window.localStorage.getItem(LS_KEY));
     const rows = all?.[table];
     return Array.isArray(rows) ? rows : null;
   } catch {
@@ -59,8 +73,7 @@ function lsGet(table: string): Row[] | null {
 function lsSet(table: string, rows: Row[]) {
   try {
     if (typeof window === "undefined" || !window.localStorage) return;
-    const raw = window.localStorage.getItem(LS_KEY);
-    const all = raw ? (JSON.parse(raw) as Record<string, Row[]>) : {};
+    const all = parseJsonObject<Record<string, Row[]>>(window.localStorage.getItem(LS_KEY)) ?? {};
     all[table] = rows;
     window.localStorage.setItem(LS_KEY, JSON.stringify(all));
   } catch {
@@ -87,16 +100,45 @@ const LOCAL_SEEDS: Record<string, Row[]> = {
   gallery: [],
   rbac_roles: (buildRbacSeed(new Date(0).toISOString()).roles as unknown as Row[]),
   rbac_permissions: (buildRbacSeed(new Date(0).toISOString()).permissions as unknown as Row[]),
+  // Layer & batas peta (dikelola admin/MapLayersManager). Bawaan kosong;
+  // hasil upload admin tersimpan di localStorage (timang-ls:map_layers),
+  // dan berkas GeoJSON-nya di timang-upload:media:<file_name>.
+  map_layers: [],
   rbac_users: (buildRbacSeed(new Date(0).toISOString()).users as unknown as Row[]),
+  // Tabel pendukung login mode lokal (padanan supabase/rbac_hardening.sql):
+  // kredensial bersalt + token sesi. Dibiarkan kosong — terisi saat login.
+  rbac_credentials: [],
+  rbac_sessions: [],
+  // Statistik homepage
+  stats: [
+    {
+      id: 1,
+      total_desa: 150,
+      desa_aktif: 87,
+      total_kelompok: 42,
+      penerima_manfaat: 3250,
+      created_at: new Date(0).toISOString(),
+      updated_at: new Date(0).toISOString(),
+    },
+  ],
+  capaian_stats: [
+    { id: 1, number: "150+", label: "Desa Terlayani", lokasi: "Seluruh Aceh", tampilkan: true, display_order: 1 },
+    { id: 2, number: "3.200+", label: "Penerima Manfaat", lokasi: "Perempuan & Anak", tampilkan: true, display_order: 2 },
+    { id: 3, number: "42", label: "Kelompok Masyarakat", lokasi: "Terbentuk & Mendiri", tampilkan: true, display_order: 3 },
+    { id: 4, number: "12", label: "Kabupaten/Kota", lokasi: "Cakupan Intervensi", tampilkan: true, display_order: 4 },
+  ],
 };
 
 async function loadManifest(): Promise<Record<string, { file: string }>> {
   if (manifest) return manifest;
   try {
-    const res = await fetch("/recovery-data/_meta.json", { cache: "force-cache" });
-    if (!res.ok) throw new Error(`meta ${res.status}`);
-    const meta = (await res.json()) as { tables?: Record<string, { file: string }> };
-    manifest = meta.tables ?? {};
+    // fetchJsonOptional: bila _meta.json hilang/berupa HTML (SPA fallback),
+    // kembalikan {} alih-alih melempar SyntaxError JSON.parse.
+    const meta = await fetchJsonOptional<{ tables?: Record<string, { file: string }> }>(
+      "/recovery-data/_meta.json",
+      { cache: "force-cache" }
+    );
+    manifest = meta?.tables ?? {};
   } catch {
     manifest = {};
   }
@@ -130,17 +172,15 @@ export async function loadLocalTable(table: string): Promise<Row[]> {
   const entry = map[table];
   const files: string[] = entry?.file ? [entry.file] : [`${table}.json`];
   for (const file of files) {
-    try {
-      const res = await fetch(`/recovery-data/${file}`, { cache: "force-cache" });
-      if (!res.ok) continue;
-      const json = (await res.json()) as Row[] | Row | null;
-      if (json === null || json === undefined) continue;
-      const rows = Array.isArray(json) ? json : [json];
-      cache[table] = rows;
-      return rows;
-    } catch {
-      continue;
-    }
+    // fetchJsonOptional mengembalikan null bila file hilang atau berupa HTML
+    // (SPA fallback) — loop lanjut ke kandidat berikut tanpa SyntaxError.
+    const json = await fetchJsonOptional<Row[] | Row | null>(`/recovery-data/${file}`, {
+      cache: "force-cache",
+    });
+    if (json === null || json === undefined) continue;
+    const rows = Array.isArray(json) ? json : [json];
+    cache[table] = rows;
+    return rows;
   }
   cache[table] = [];
   return [];
@@ -178,9 +218,33 @@ export function compareRows(a: unknown, b: unknown): number {
   return compareValues(a, b);
 }
 
-/** Tulis ulang URL storage lama (project mati) ke /recovery-media/<file>. */
+/**
+ * Origin Supabase yang aktif pada build/dev ini ("" bila env belum diisi).
+ * Media di origin ini HIDUP → jangan ditulis ulang ke salinan lokal.
+ */
+function liveSupabaseOrigin(): string {
+  try {
+    const url = (process.env.NEXT_PUBLIC_SUPABASE_URL || "").trim();
+    if (!url) return "";
+    return new URL(url).origin;
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * Tulis ulang URL storage host mati/lama ke salinan lokal /recovery-media/<file>.
+ *
+ * Sejak project cloud `yagfjztcgeqoamfypeag` hidup lagi (anon key baru), URL
+ * media yang menunjuk ke host yang SEDANG dikonfigurasi dibiarkan apa adanya —
+ * dulu semuanya ditulis ulang ke /recovery-media/<file>, jadi gambar dari cloud
+ * tak pernah dipakai dan berkas tanpa salinan lokal (mis. 1787702796466_RO.jpg)
+ * malah 404.
+ */
 export function rewriteMediaUrl(value: unknown): unknown {
   if (typeof value !== "string") return value;
+  const live = liveSupabaseOrigin();
+  if (live && value.startsWith(live)) return value;
   if (!value.includes(RECOVERY_HOST)) return value;
   const m = value.match(/\/storage\/v1\/object\/(?:public|sign)\/[^/]+\/(.+?)(?:[?#].*)?$/);
   if (!m) return value;

@@ -53,6 +53,8 @@ export default function LogoManager() {
     }, 200);
 
     try {
+      // Logo sengaja TIDAK lewat optimizeImage: jaga ketajaman teks/logo
+      // merek (dan file logo biasanya kecil sehingga tidak jadi beban).
       const { error } = await supabase.storage.from("media").upload(fileName, file);
       clearInterval(progressInterval);
       

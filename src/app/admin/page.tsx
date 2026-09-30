@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
 import { autoTagPost } from "@/lib/autoTag";
+import { optimizeImage } from "@/lib/optimizeImage";
 import type { DonationInfo } from "@/types";
 
 import HeroSlidesManager from "@/components/admin/HeroSlidesManager";
@@ -23,11 +24,15 @@ import PartnersManager from "@/components/admin/PartnersManager";
 import StatsManager from "@/components/admin/StatsManager";
 import CapaianManager from "@/components/admin/CapaianManager";
 import AboutManager from "@/components/admin/AboutManager";
+import WorkAreaHighlightsManager from "@/components/admin/WorkAreaHighlightsManager";
+import MapLayersManager from "@/components/admin/MapLayersManager";
 import LogoManager from "@/components/admin/LogoManager";
 import ProgramManager from "@/components/admin/ProgramManager";
 import InitiativesManager from "@/components/admin/InitiativesManager";
 import TagManager from "@/components/admin/TagManager";
-import { clearSession, validateSession, type AdminSession } from "@/lib/auth";
+import { logout, validateSession, type AdminSession } from "@/lib/auth";
+import { canDo } from "@/lib/rbac";
+import { loadRbacContext, type RbacCtx } from "@/lib/rbacGuard";
 import RbacManager from "@/components/admin/RbacManager";
 
 interface Slide {
@@ -157,6 +162,8 @@ type TabKey =
   | "statistik"
   | "capaian"
   | "about"
+  | "work_area_highlights"
+  | "map_layers"
   | "logo"
   | "programs_list"
   | "initiatives"
@@ -175,7 +182,7 @@ interface MenuGroup {
 
 export default function AdminPage() {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<TabKey>("slides");
+  const [activeTab, setActiveTab] = useState<TabKey>("about");
   const [loading, setLoading] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
 
@@ -191,10 +198,27 @@ export default function AdminPage() {
     });
     return () => { alive = false; };
   }, []);
-  const handleLogout = () => {
-    clearSession();
+  const handleLogout = async () => {
+    // Cabut token sesi di server lebih dulu (bila ada), lalu bersihkan sesi lokal.
+    await logout();
     setSessionState(null);
     router.replace("/login");
+  };
+
+  // ===== Konteks RBAC: peran + izin utk filter menu & gerbang konten =====
+  const [rbacCtx, setRbacCtx] = useState<RbacCtx | null>(null);
+  useEffect(() => {
+    let alive = true;
+    loadRbacContext().then((ctx) => {
+      if (alive) setRbacCtx(ctx);
+    });
+    return () => { alive = false; };
+  }, [session?.role_id]);
+
+  /** Boleh lihat modul? (Super Admin is_system selalu lolos — lihat canDo) */
+  const canViewModule = (module: string): boolean => {
+    if (!session || !rbacCtx) return false;
+    return canDo(rbacCtx.roles, rbacCtx.permissions, session.role_id, module, "view");
   };
 
   // ===== State untuk Slides =====
@@ -317,58 +341,74 @@ export default function AdminPage() {
   // ===== Menu Groups =====
   const menuGroups: MenuGroup[] = [
     {
-      label: "Konten Utama",
+      label: "1. Tentang Kami",
       items: [
-        { key: "slides", label: "Hero Slideshow", icon: "🖼️", count: slides.length },
-        { key: "programs", label: "Konten Program", icon: "📋", count: programs.length },
-        { key: "gallery", label: "Galeri", icon: "🖼️", count: gallery.length },
-        { key: "posts", label: "Berita", icon: "📰", count: posts.length },
+        { key: "about", label: "Tentang Kami", icon: "ℹ️" },
+        { key: "logo", label: "Logo & Branding", icon: "🎨" },
       ],
     },
     {
-      label: "Dampak & Publikasi",
+      label: "2. Program & Inisiatif",
       items: [
+        { key: "programs_list", label: "Program", icon: "🎯", count: programs.length },
+        { key: "initiatives", label: "Inisiatif", icon: "💡" },
+        { key: "pendekatan", label: "Pendekatan Kami", icon: "🧭" },
+        { key: "tags", label: "Tag", icon: "🏷️" },
+      ],
+    },
+    {
+      label: "3. Dampak & Publikasi",
+      items: [
+        { key: "work_area_highlights", label: "Highlight Wilayah Kerja", icon: "📍" },
+        { key: "intervention", label: "Wilayah Intervensi", icon: "🗺️", count: areas.length },
+        { key: "map_layers", label: "Layer & Batas Peta", icon: "🗺️" },
         { key: "reports", label: "Laporan & Publikasi", icon: "📄", count: reports.length },
         { key: "stories", label: "Cerita Masyarakat", icon: "💬" },
         { key: "documentation", label: "Dokumentasi", icon: "📷" },
-        { key: "pendekatan", label: "Pendekatan Kami", icon: "🧭" },
-        { key: "intervention", label: "Wilayah Intervensi", icon: "🗺️", count: areas.length },
-      ],
-    },
-    {
-      label: "Data & Statistik",
-      items: [
-        { key: "statistik", label: "Statistik", icon: "📊" },
         { key: "capaian", label: "Capaian", icon: "🏆" },
+        { key: "statistik", label: "Statistik", icon: "📊" },
       ],
     },
     {
-      label: "Organisasi",
+      label: "4. Berita & Galeri",
       items: [
-        { key: "profil", label: "Profil Anggota", icon: "👥", count: team.length },
+        { key: "posts", label: "Berita", icon: "📰", count: posts.length },
+        { key: "gallery", label: "Galeri", icon: "🖼️", count: gallery.length },
+        { key: "slides", label: "Hero Slideshow", icon: "🖼️", count: slides.length },
+      ],
+    },
+    {
+      label: "5. Organisasi & Mitra",
+      items: [
+        { key: "profil", label: "Profil Tim / Anggota", icon: "👥", count: team.length },
         { key: "partners", label: "Mitra / Partners", icon: "🤝", count: partners.length },
       ],
     },
     {
-      label: "Pengaturan Konten",
+      label: "6. Pengaturan Umum",
       items: [
-        { key: "programs_list", label: "Program", icon: "🎯", count: programs.length },
-        { key: "initiatives", label: "Inisiatif", icon: "💡" },
-        { key: "tags", label: "Tag", icon: "🏷️" },
-        { key: "about", label: "Tentang Kami", icon: "ℹ️" },
-        { key: "logo", label: "Logo & Branding", icon: "🎨" },
         { key: "info", label: "Pengaturan Kontak", icon: "📞" },
         { key: "donation", label: "Pengaturan Donasi & QRIS", icon: "💰" },
-      ],
-    },
-    {
-      label: "Lainnya",
-      items: [
         { key: "messages", label: "Pesan Masuk", icon: "✉️", count: messages.length },
         { key: "rbac", label: "Pengguna & Hak Akses", icon: "🔐" },
       ],
     },
   ];
+
+  // ===== Filter menu per peran (RBAC): hanya modul dengan izin "view" =====
+  const visibleMenuGroups: MenuGroup[] = menuGroups
+    .map((group) => ({ label: group.label, items: group.items.filter((i) => canViewModule(i.key)) }))
+    .filter((group) => group.items.length > 0);
+
+  // Jika tab aktif tidak diizinkan, pindah otomatis ke tab pertama yang diizinkan.
+  useEffect(() => {
+    if (!rbacCtx || !session) return;
+    const allowed = menuGroups.flatMap((g) => g.items).filter((i) => canViewModule(i.key));
+    if (allowed.length > 0 && !allowed.some((i) => i.key === activeTab)) {
+      setActiveTab(allowed[0].key);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rbacCtx, session, activeTab]);
 
   // ===== FETCH FUNCTIONS =====
   const fetchSlides = async () => {
@@ -519,9 +559,12 @@ export default function AdminPage() {
   }, []);
 
   // ===== UPLOAD MEDIA =====
-  const uploadMedia = async (file: File) => {
-    const fileName = `${Date.now()}_${file.name.replace(/\s+/g, "_")}`;
-    const { error } = await supabase.storage.from("media").upload(fileName, file);
+  // Kompresi/resize di klien dulu (foto lapangan bisa 500 KB–beberapa MB);
+  // optimize=false dipakai untuk berkas yang tidak boleh kehilangan ketajaman.
+  const uploadMedia = async (file: File, optimize: boolean = true) => {
+    const uploadFile = optimize ? await optimizeImage(file) : file;
+    const fileName = `${Date.now()}_${uploadFile.name.replace(/\s+/g, "_")}`;
+    const { error } = await supabase.storage.from("media").upload(fileName, uploadFile);
     if (error) throw error;
     const { data } = supabase.storage.from("media").getPublicUrl(fileName);
     return data.publicUrl;
@@ -1022,7 +1065,8 @@ export default function AdminPage() {
     try {
       let qrisUrl = donation.qris_image_url;
       if (qrisFile) {
-        qrisUrl = await uploadMedia(qrisFile);
+        // QRIS tanpa kompresi: re-encoding bisa membuat sulit dipindai.
+        qrisUrl = await uploadMedia(qrisFile, false);
       }
       await supabase
         .from("donation_info")
@@ -1521,6 +1565,10 @@ export default function AdminPage() {
         return <CapaianManager />;
       case "about":
         return <AboutManager />;
+      case "work_area_highlights":
+        return <WorkAreaHighlightsManager />;
+      case "map_layers":
+        return <MapLayersManager />;
       case "logo":
         return <LogoManager />;
       case "programs_list":
@@ -1593,7 +1641,7 @@ export default function AdminPage() {
           </div>
 
           <nav className="p-3 space-y-4">
-            {menuGroups.map((group, idx) => (
+            {visibleMenuGroups.map((group, idx) => (
               <div key={idx}>
                 <div className="text-[10px] font-bold text-white/40 uppercase tracking-wider px-3 py-1">
                   {group.label}
@@ -1634,13 +1682,20 @@ export default function AdminPage() {
 
         <div className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8">
           <div className="max-w-6xl mx-auto">
-            <div className="flex items-center justify-between mb-4 md:hidden">
-              <h2 className="text-lg font-bold text-gray-800">
-                {menuGroups.flatMap((g) => g.items).find((i) => i.key === activeTab)?.label || "Dashboard"}
-              </h2>
-            </div>
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-lg font-bold text-gray-800">
+                  {menuGroups.flatMap((g) => g.items).find((i) => i.key === activeTab)?.label || "Dashboard"}
+                </h2>
+                <button
+                  onClick={handleLogout}
+                  className="inline-flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white font-bold text-sm px-4 py-2 rounded-lg shadow transition-colors"
+                  aria-label="Keluar dari panel admin"
+                >
+                  ⎋ Keluar (Logout)
+                </button>
+              </div>
 
-            {renderContent()}
+              {renderContent()}
           </div>
         </div>
       </div>

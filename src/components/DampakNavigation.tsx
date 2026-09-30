@@ -12,7 +12,6 @@ const dampakPages = [
   { href: "/dampak/laporan", label_id: "Laporan & Publikasi", label_en: "Reports & Publications", icon: "📄" },
   { href: "/dampak/laporan-tahunan", label_id: "Laporan Tahunan", label_en: "Annual Reports", icon: "📋" },
   { href: "/dampak/wilayah-kerja", label_id: "Wilayah Kerja", label_en: "Work Areas", icon: "🗺️" },
-  { href: "/dampak/wilayah-intervensi", label_id: "Wilayah Intervensi", label_en: "Intervention Areas", icon: "📍" },
 ];
 
 export default function DampakNavigation() {

@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import type { RbacPermission, RbacRole, RbacUser } from "@/types";
 import { RBAC_MODULES, buildRbacSeed } from "@/lib/rbac";
-import { sha256Hex } from "@/lib/auth";
+import { getSession } from "@/lib/auth";
 
 type SubTab = "roles" | "users" | "guide";
 
@@ -153,6 +153,24 @@ export default function RbacManager() {
     setEditingUserId(null); setUserName(""); setUserEmail(""); setUserRoleId(null); setUserActive(true); setUserPassword(""); setShowUserPassword(false);
   };
 
+  /**
+   * Semua operasi pengguna lewat RPC yang diperiksa DI SERVER memakai token sesi
+   * (`supabase/rbac_hardening.sql`). Mengembalikan pesan error, atau null bila sukses.
+   */
+  const callRbacRpc = async (name: string, args: Record<string, unknown>): Promise<string | null> => {
+    const token = getSession()?.token ?? null;
+    if (!token) return "Sesi tidak ditemukan. Silakan masuk ulang lewat /login.";
+    const { data, error } = await supabase.rpc(name, { p_token: token, ...args });
+    if (error) {
+      const message = error.message || "Gagal menjalankan operasi RBAC.";
+      if (/tidak tersedia|not available/i.test(message)) {
+        return `${message} Jalankan migration supabase/rbac_hardening.sql di Supabase SQL Editor.`;
+      }
+      return message;
+    }
+    return typeof data === "string" && data ? data : null;
+  };
+
   const saveUser = async (e: React.FormEvent) => {
     e.preventDefault();
     const name = userName.trim();
@@ -169,28 +187,33 @@ export default function RbacManager() {
       setMessage({ type: "error", text: "Password wajib diisi untuk pengguna baru (min. 6 karakter)." }); return;
     }
     setLoading(true);
-    const payload: Record<string, unknown> = { name, email, role_id: userRoleId, is_active: userActive };
-    if (userPassword) payload.password_hash = await sha256Hex(userPassword);
-    if (editingUserId) {
-      const { error } = await supabase.from("rbac_users").update(payload).eq("id", editingUserId);
-      if (error) setMessage({ type: "error", text: "Gagal menyimpan: " + error.message });
-      else { setMessage({ type: "success", text: "Pengguna diperbarui." }); resetUserForm(); }
-    } else {
-      const { error } = await supabase.from("rbac_users").insert([payload]);
-      if (error) setMessage({ type: "error", text: "Gagal menambah: " + error.message });
-      else { setMessage({ type: "success", text: "Pengguna ditambahkan — bisa login di /login dengan email & password tadi." }); resetUserForm(); }
-    }
-    await fetchAll();
+    const problem = await callRbacRpc("admin_upsert_user", {
+      p_user_id: editingUserId ?? null,
+      p_name: name,
+      p_email: email,
+      p_role_id: userRoleId,
+      p_is_active: userActive,
+      p_password: userPassword,
+    });
     setLoading(false);
+    if (problem) { setMessage({ type: "error", text: "Gagal menyimpan: " + problem }); return; }
+    setMessage({
+      type: "success",
+      text: editingUserId
+        ? "Pengguna diperbarui."
+        : "Pengguna ditambahkan — bisa login di /login dengan email & password tadi.",
+    });
+    resetUserForm();
+    await fetchAll();
   };
 
   /** Ubah hanya peran pengguna dari dropdown di daftar — TANPA menyentuh form,
    * agar tidak menimpa nama/email/status milik pengguna lain (bug closure state). */
   const changeUserRole = async (u: RbacUser, roleId: number | null) => {
     setLoading(true);
-    const { error } = await supabase.from("rbac_users").update({ role_id: roleId }).eq("id", u.id);
+    const problem = await callRbacRpc("admin_set_user_role", { p_user_id: u.id, p_role_id: roleId });
     setLoading(false);
-    if (error) setMessage({ type: "error", text: "Gagal mengubah peran: " + error.message });
+    if (problem) setMessage({ type: "error", text: "Gagal mengubah peran: " + problem });
     else fetchAll();
   };
 
@@ -200,10 +223,9 @@ export default function RbacManager() {
     if (pw === null) return;
     if (pw.trim().length < 6) { alert("Password minimal 6 karakter."); return; }
     setLoading(true);
-    const hash = await sha256Hex(pw);
-    const { error } = await supabase.from("rbac_users").update({ password_hash: hash }).eq("id", u.id);
+    const problem = await callRbacRpc("admin_set_password", { p_user_id: u.id, p_new_password: pw });
     setLoading(false);
-    if (error) alert("Gagal mengatur password: " + error.message);
+    if (problem) alert("Gagal mengatur password: " + problem);
     else { fetchAll(); setMessage({ type: "success", text: "Password " + u.email + " diperbarui." }); }
   };
 
@@ -214,14 +236,22 @@ export default function RbacManager() {
 
   const deleteUser = async (u: RbacUser) => {
     if (!confirm("Hapus pengguna " + u.name + " (" + u.email + ")?")) return;
-    const { error } = await supabase.from("rbac_users").delete().eq("id", u.id);
-    if (error) alert("Gagal menghapus: " + error.message);
+    const problem = await callRbacRpc("admin_delete_user", { p_user_id: u.id });
+    if (problem) alert("Gagal menghapus: " + problem);
     else { if (editingUserId === u.id) resetUserForm(); fetchAll(); }
   };
 
   const toggleUserActive = async (u: RbacUser) => {
-    await supabase.from("rbac_users").update({ is_active: !(u.is_active !== false) }).eq("id", u.id);
-    fetchAll();
+    const problem = await callRbacRpc("admin_upsert_user", {
+      p_user_id: u.id,
+      p_name: u.name,
+      p_email: u.email,
+      p_role_id: u.role_id,
+      p_is_active: !(u.is_active !== false),
+      p_password: "",
+    });
+    if (problem) alert(problem);
+    else fetchAll();
   };
 
   const cellFor = (module: string, field: "can_view" | "can_create" | "can_edit" | "can_delete") =>
