@@ -1,0 +1,20 @@
+{
+  // Konfigurasi deploy Cloudflare Workers (static assets).
+  //
+  // Situs ini di-export statis oleh Next.js (`output: "export"` di
+  // next.config.ts) sehingga hasil build ada di `out/` — bukan Worker script.
+  // Berkas ini memberitahu `wrangler deploy` (dipakai Workers Builds saat
+  // build dari Git, maupun deploy manual) bahwa:
+  //   - seluruh isi `out/` diunggah sebagai aset statis;
+  //   - permintaan tanpa berkas cocok dilayani `out/404.html` (status 404);
+  //   - html_handling "auto-trailing-slash" melayani `/berita/` dari
+  //     `out/berita/index.html` dan mengalihkan `/berita` → `/berita/`,
+  //     sejalan dengan `trailingSlash: true` di next.config.ts.
+  "name": "web-organisasi-timang",
+  "compatibility_date": "2026-09-30",
+  "assets": {
+    "directory": "./out",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}

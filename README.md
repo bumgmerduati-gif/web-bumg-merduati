@@ -39,26 +39,36 @@ sudah benar sebelum build.
 | `npm run check:supabase` | Verifikasi koneksi, tabel, RPC RBAC, bucket media |
 | `npm run check:image-transform` | Cek transformasi gambar dari storage |
 
-## Deploy ke Cloudflare Pages
+## Deploy ke Cloudflare (Workers Static Assets)
 
-1. Push repo ini ke GitHub/GitLab.
-2. Cloudflare Dashboard → **Workers & Pages** → **Create** → **Pages** → **Connect to Git** → pilih repo.
-3. Isi konfigurasi build:
-   - **Build command**: `npm run build`
-   - **Build output directory**: `out`
-   - **Node version**: dari `.nvmrc` (22) — bisa juga set variabel `NODE_VERSION=22`
-4. Set environment variable (Production **dan** Preview):
+Repo ini sudah menyertakan `wrangler.jsonc` yang menunjuk hasil export Next.js:
+
+```jsonc
+"assets": { "directory": "./out", "html_handling": "auto-trailing-slash", "not_found_handling": "404-page" }
+```
+
+Artinya situs statis diunggah sebagai aset Worker (tanpa Worker script), `/berita/`
+dilayani dari `out/berita/index.html`, dan request tak cocok dijawab `out/404.html`.
+
+1. Cloudflare Dashboard → **Workers & Pages** → **Create** → **Import a repository** → pilih repo.
+2. **Build command**: `npm run build` · **Deploy command**: `npx wrangler deploy`
+   (Preview command biarkan default; *Enable Preview builds* dan *Cloudflare Access* boleh dibiarkan mati).
+3. **Environment variables** (Settings → Environment variables) — isi sebelum build:
    `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_FORCE_LOCAL=0`
-5. Deploy pertama → uji di `https://<project>.pages.dev`.
-6. **Custom domains** → *Set up a domain* → `timang.or.id` (dan `www`). Karena zona DNS
-   `timang.or.id` sudah di Cloudflare, CNAME dibuat otomatis; hapus record lama (mis. Google Sites).
-7. Bila kanonik dipilih `timang.or.id`, arahkan `www` → apex lewat **Rules → Redirect Rules**.
+   Nilai `NEXT_PUBLIC_*` disematkan saat build; kalau diisi belakangan, ubah lalu redeploy.
+4. Deploy pertama → uji di `https://web-organisasi-timang.<subdomain>.workers.dev`.
+5. **Settings → Domains & Routes → Add → Custom Domain** → `timang.or.id` (lalu `www`).
+   Karena zona DNS `timang.or.id` sudah di Cloudflare, record dibuat otomatis; hapus record lama (Google Sites).
+6. Bila kanonik `timang.or.id`, arahkan `www` → apex lewat **Rules → Redirect Rules**.
 
-### Tanpa Git (unggah artefak langsung)
+`public/_headers` (nosniff, `X-Frame-Options: DENY`, referrer policy) tetap dihormati
+karena ikut ter-export ke `out/_headers`.
+
+### Tanpa Git (deploy dari laptop)
 
 ```bash
 npm run build
-npx wrangler pages deploy out --project-name timang
+npx wrangler deploy     # membaca wrangler.jsonc → mengunggah isi out/
 ```
 
 Cara ini tidak butuh env var di dashboard (nilainya sudah tersemat saat build lokal),
@@ -69,11 +79,14 @@ tetapi setiap perubahan konten harus di-build & unggah ulang manual.
 `dynamicParams = false` (static export): halaman detail `/berita/<id>/`, `/program/<id>/`,
 `/team/<id>/` hanya dibuat untuk id yang ada **saat build**. Jadi setelah menambah atau
 mengubah artikel lewat `/admin`, jalankan ulang deploy lewat **Deploy Hook**
-(*Settings → Builds → Add deploy hook*) agar halaman detail baru ikut tercetak:
+(*Settings → Builds → Deploy Hooks*) agar halaman detail baru ikut tercetak:
 
 ```bash
-curl -X POST "https://api.cloudflare.com/client/v4/pages/webhooks/deploy_hooks/<token>"
+curl -X POST "<url-deploy-hook>"
 ```
+
+URL Deploy Hook sudah cukup sebagai kredensial (tanpa header Authorization), jadi
+perlakukan seperti rahasia: simpan di tempat aman, jangan ditulis di kode repo.
 
 Situs tetap membaca data terbaru dari Supabase di sisi klien, sehingga daftar berita
 langsung berubah; hanya halaman detail artikel baru yang butuh build ulang.
