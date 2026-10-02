@@ -17,6 +17,7 @@ import {
   FaClock,
   FaGlobe,
 } from "react-icons/fa";
+import { linkedInUrl } from "@/lib/socialLinks";
 
 // Dynamic import untuk LeafletMap (tanpa SSR)
 const LeafletMap = dynamic(
@@ -89,7 +90,7 @@ export default function KontakPage() {
     { key: "facebook", icon: FaFacebook, label: "Facebook", color: "#1877F2", url: info?.facebook ? `https://facebook.com/${info.facebook}` : null },
     { key: "instagram", icon: FaInstagram, label: "Instagram", color: "#E4405F", url: info?.instagram ? `https://instagram.com/${info.instagram.replace('@', '')}` : null },
     { key: "youtube", icon: FaYoutube, label: "YouTube", color: "#FF0000", url: info?.youtube ? `https://youtube.com/@${info.youtube}` : null },
-    { key: "linkedin", icon: FaLinkedin, label: "LinkedIn", color: "#0A66C2", url: info?.linkedin ? `https://linkedin.com/in/${info.linkedin}` : null },
+    { key: "linkedin", icon: FaLinkedin, label: "LinkedIn", color: "#0A66C2", url: linkedInUrl(info?.linkedin) },
     { key: "twitter", icon: FaTwitter, label: "Twitter/X", color: "#1DA1F2", url: info?.twitter ? `https://twitter.com/${info.twitter.replace('@', '')}` : null },
     { key: "whatsapp", icon: FaWhatsapp, label: "WhatsApp", color: "#25D366", url: info?.whatsapp ? `https://wa.me/${info.whatsapp.replace(/[^0-9+]/g, '')}` : null },
   ];

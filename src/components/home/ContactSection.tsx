@@ -15,6 +15,7 @@ import {
   FaTwitter,
   FaWhatsapp,
 } from "react-icons/fa";
+import { linkedInUrl } from "@/lib/socialLinks";
 
 interface CompanyInfo {
   address: string;
@@ -39,7 +40,7 @@ const DEFAULT_INFO: CompanyInfo = {
   facebook: "lsmtimang",
   instagram: "@lsmtimang",
   youtube: "lsmtimang",
-  linkedin: "lsmtimang",
+  linkedin: "timang",
   twitter: "@lsmtimang",
   whatsapp: "+6281234567890",
 };
@@ -91,7 +92,7 @@ export default function ContactSection() {
     { key: "facebook", icon: FaFacebook, label: "Facebook", color: "#1877F2", url: data.facebook ? `https://facebook.com/${data.facebook}` : null },
     { key: "instagram", icon: FaInstagram, label: "Instagram", color: "#E4405F", url: data.instagram ? `https://instagram.com/${data.instagram.replace('@', '')}` : null },
     { key: "youtube", icon: FaYoutube, label: "YouTube", color: "#FF0000", url: data.youtube ? `https://youtube.com/@${data.youtube}` : null },
-    { key: "linkedin", icon: FaLinkedin, label: "LinkedIn", color: "#0A66C2", url: data.linkedin ? `https://linkedin.com/in/${data.linkedin}` : null },
+    { key: "linkedin", icon: FaLinkedin, label: "LinkedIn", color: "#0A66C2", url: linkedInUrl(data.linkedin) },
     { key: "twitter", icon: FaTwitter, label: "Twitter/X", color: "#1DA1F2", url: data.twitter ? `https://twitter.com/${data.twitter.replace('@', '')}` : null },
     { key: "whatsapp", icon: FaWhatsapp, label: "WhatsApp", color: "#25D366", url: data.whatsapp ? `https://wa.me/${data.whatsapp.replace(/[^0-9+]/g, '')}` : null },
   ];

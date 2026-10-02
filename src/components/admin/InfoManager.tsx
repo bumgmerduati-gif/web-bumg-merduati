@@ -101,14 +101,18 @@ export default function InfoManager({
             />
           </div>
           <div>
-            <label className="block text-xs font-bold text-gray-700 mb-1">LinkedIn (username)</label>
+            <label className="block text-xs font-bold text-gray-700 mb-1">LinkedIn (nama halaman perusahaan)</label>
             <input
               type="text"
               value={info.linkedin || ""}
               onChange={(e) => setInfo({ ...info, linkedin: e.target.value })}
               className="w-full border rounded-lg p-2 text-sm"
-              placeholder="lsmtimang"
+              placeholder="timang"
             />
+            <p className="text-[10px] text-gray-400 mt-1">
+              Isi nama halaman perusahaannya saja (mis. <span className="font-mono">timang</span>) —
+              otomatis menjadi https://www.linkedin.com/company/timang/. URL lengkap juga boleh ditempel.
+            </p>
           </div>
           <div>
             <label className="block text-xs font-bold text-gray-700 mb-1">Twitter/X (@username)</label>

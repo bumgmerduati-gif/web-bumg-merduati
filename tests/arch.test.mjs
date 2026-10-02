@@ -326,4 +326,25 @@ test("upload gambar admin dikompres di klien sebelum masuk storage", () => {
   );
 });
 
+test("tautan LinkedIn menuju halaman perusahaan, bukan awalan /in/ yang dipaku", () => {
+  const helper = src("src/lib/socialLinks.ts");
+  assert.match(helper, /export function linkedInUrl/, "helper linkedInUrl hilang");
+  assert.match(
+    helper,
+    /linkedin\.com\/company\//,
+    "helper tidak membentuk URL /company/ untuk halaman perusahaan"
+  );
+  for (const file of [
+    "src/components/home/ContactSection.tsx",
+    "src/app/kontak/KontakPageClient.tsx",
+  ]) {
+    const code = src(file);
+    assert.match(code, /linkedInUrl\(/, `${file} tidak memakai helper linkedInUrl`);
+    assert.ok(
+      !/linkedin\.com\/in\//.test(code),
+      `${file} masih memaku awalan /in/ sehingga nilai 'company/…' jadi tautan salah`
+    );
+  }
+});
+
 
