@@ -8,6 +8,10 @@ Hasil build adalah folder `out/` — tanpa server — sehingga ditayangkan di Cl
 - Project Supabase: `https://yagfjztcgeqoamfypeag.supabase.co`
 - Mode fallback: bila Supabase tidak dipasang, situs jalan dari `public/recovery-data/*.json` + `localStorage`
 
+> 📘 **Mau mengubah/memperbaiki situs yang sudah publish?** Ikuti
+> **[`docs/ALUR-UPDATE.md`](docs/ALUR-UPDATE.md)** — SOP langkah demi langkah
+> (uji lokal → pratinjau build → push → rollback bila perlu).
+
 ## Menjalankan di lokal
 
 ```bash
