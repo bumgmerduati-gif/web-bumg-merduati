@@ -48,7 +48,7 @@ export default function AboutPage() {
     return (
       <section className="py-12 bg-white min-h-[60vh]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="bg-[#f8f9fa] p-8 rounded-2xl animate-pulse">
+          <div className="bg-[#F8FAFC] p-8 rounded-2xl animate-pulse">
             <div className="h-10 w-64 bg-gray-200 rounded mb-6"></div>
             <div className="space-y-3">
               <div className="h-4 bg-gray-200 rounded w-full"></div>

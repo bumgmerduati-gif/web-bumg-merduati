@@ -82,7 +82,7 @@ export default function BeritaPage() {
 
   return (
     <section className="py-12 px-4 max-w-6xl mx-auto">
-      <h1 className="text-3xl font-bold text-center mb-8 text-[#1d4e89]">
+      <h1 className="text-3xl font-bold text-center mb-8 text-[#026FA8]">
         {language === "id" ? "Berita Terbaru" : "Latest News"}
       </h1>
 
@@ -97,7 +97,7 @@ export default function BeritaPage() {
             const initial = post.title ? post.title.charAt(0).toUpperCase() : "?";
             const imageSrc = imageUrl ? imageUrl : null;
             return (
-              <Link href={`/berita/${post.id}`} key={post.id}>
+              <Link href={`/berita/detail/?id=${post.id}`} key={post.id}>
                 <div className="bg-white rounded-2xl shadow-md overflow-hidden hover:shadow-xl transition-all duration-300 hover:-translate-y-2 border border-gray-100 group cursor-pointer h-full flex flex-col">
                   <div className="relative w-full overflow-hidden bg-gray-100" style={{ aspectRatio: "16/9" }}>
                     {imageSrc ? (
@@ -111,27 +111,27 @@ export default function BeritaPage() {
                           const parent = (e.target as HTMLImageElement).parentNode as HTMLElement;
                           const fallback = document.createElement("div");
                           fallback.className =
-                            "w-full h-full flex items-center justify-center bg-gradient-to-br from-blue-100 to-blue-200 text-blue-600 text-4xl font-bold";
+                            "w-full h-full flex items-center justify-center bg-gradient-to-br from-[#E6F2FB] to-[#E6F2FB] text-[#026FA8] text-4xl font-bold";
                           fallback.textContent = initial;
                           parent.appendChild(fallback);
                         }}
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-blue-100 to-blue-200 text-blue-600 text-4xl font-bold">
+                      <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#E6F2FB] to-[#E6F2FB] text-[#026FA8] text-4xl font-bold">
                         {initial}
                       </div>
                     )}
                   </div>
                   <div className="p-4 flex-1 flex flex-col">
-                    <span className="text-xs text-gray-400">
+                    <span className="text-xs text-gray-500">
                       {new Date(post.created_at).toLocaleDateString("id-ID")}
                     </span>
-                    <h3 className="text-lg font-bold mt-1 line-clamp-2 group-hover:text-[#1d4e89] transition-colors">
+                    <h3 className="text-lg font-bold mt-1 line-clamp-2 group-hover:text-[#026FA8] transition-colors">
                       <TranslatedText text={post.title} />
                     </h3>
                     <p className="text-sm text-gray-600 mt-1 line-clamp-3 flex-1">{stripHtmlTags(post.content)}</p>
                     
-                    <span className="inline-block mt-3 text-[#1d4e89] font-medium text-sm group-hover:translate-x-1 transition-transform duration-300">
+                    <span className="inline-block mt-3 text-[#026FA8] font-medium text-sm group-hover:translate-x-1 transition-transform duration-300">
                       {language === "id" ? "Baca selengkapnya →" : "Read more →"}
                     </span>
                   </div>

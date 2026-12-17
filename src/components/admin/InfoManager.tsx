@@ -28,7 +28,7 @@ export default function InfoManager({
             value={info.address || ""}
             onChange={(e) => setInfo({ ...info, address: e.target.value })}
             className="w-full border rounded-lg p-2 text-sm"
-            placeholder="Jl. Contoh No. 123, Banda Aceh"
+            placeholder="Nama jalan, gampong, kecamatan, kabupaten"
           />
         </div>
 
@@ -39,7 +39,7 @@ export default function InfoManager({
             value={info.email || ""}
             onChange={(e) => setInfo({ ...info, email: e.target.value })}
             className="w-full border rounded-lg p-2 text-sm"
-            placeholder="info@lsmtimang.org"
+            placeholder="info@bumgmerduati.com"
           />
         </div>
 
@@ -50,7 +50,7 @@ export default function InfoManager({
             value={info.phone || ""}
             onChange={(e) => setInfo({ ...info, phone: e.target.value })}
             className="w-full border rounded-lg p-2 text-sm"
-            placeholder="+62 812-3456-7890"
+            placeholder="+62 8xx xxxx xxxx"
           />
         </div>
 
@@ -61,14 +61,14 @@ export default function InfoManager({
             value={info.hours || ""}
             onChange={(e) => setInfo({ ...info, hours: e.target.value })}
             className="w-full border rounded-lg p-2 text-sm"
-            placeholder="Senin – Jumat, 08.00 – 17.00 WIB"
+            placeholder="Senin – Jumat, 08.00 – 16.00 WITA"
           />
         </div>
       </div>
 
       <div className="border-t border-gray-200 pt-4">
         <h3 className="text-sm font-bold text-gray-700 mb-3">Media Sosial</h3>
-        <p className="text-xs text-gray-400 mb-3">Masukkan username atau URL dari akun media sosial Anda.</p>
+        <p className="text-xs text-gray-500 mb-3">Masukkan username atau URL dari akun media sosial Anda.</p>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className="block text-xs font-bold text-gray-700 mb-1">Facebook (username)</label>
@@ -77,7 +77,7 @@ export default function InfoManager({
               value={info.facebook || ""}
               onChange={(e) => setInfo({ ...info, facebook: e.target.value })}
               className="w-full border rounded-lg p-2 text-sm"
-              placeholder="lsmtimang"
+              placeholder="bumgmerduati"
             />
           </div>
           <div>
@@ -87,7 +87,7 @@ export default function InfoManager({
               value={info.instagram || ""}
               onChange={(e) => setInfo({ ...info, instagram: e.target.value })}
               className="w-full border rounded-lg p-2 text-sm"
-              placeholder="@lsmtimang"
+              placeholder="@bumgmerduati"
             />
           </div>
           <div>
@@ -97,7 +97,7 @@ export default function InfoManager({
               value={info.youtube || ""}
               onChange={(e) => setInfo({ ...info, youtube: e.target.value })}
               className="w-full border rounded-lg p-2 text-sm"
-              placeholder="lsmtimang"
+              placeholder="bumgmerduati"
             />
           </div>
           <div>
@@ -107,11 +107,11 @@ export default function InfoManager({
               value={info.linkedin || ""}
               onChange={(e) => setInfo({ ...info, linkedin: e.target.value })}
               className="w-full border rounded-lg p-2 text-sm"
-              placeholder="timang"
+              placeholder="bumgmerduati"
             />
-            <p className="text-[10px] text-gray-400 mt-1">
-              Isi nama halaman perusahaannya saja (mis. <span className="font-mono">timang</span>) —
-              otomatis menjadi https://www.linkedin.com/company/timang/. URL lengkap juga boleh ditempel.
+            <p className="text-[10px] text-gray-500 mt-1">
+              Isi nama halaman perusahaannya saja (mis. <span className="font-mono">bumgmerduati</span>) —
+              otomatis menjadi https://www.linkedin.com/company/bumgmerduati/. URL lengkap juga boleh ditempel.
             </p>
           </div>
           <div>
@@ -121,7 +121,7 @@ export default function InfoManager({
               value={info.twitter || ""}
               onChange={(e) => setInfo({ ...info, twitter: e.target.value })}
               className="w-full border rounded-lg p-2 text-sm"
-              placeholder="@lsmtimang"
+              placeholder="@bumgmerduati"
             />
           </div>
           <div>
@@ -131,7 +131,7 @@ export default function InfoManager({
               value={info.whatsapp || ""}
               onChange={(e) => setInfo({ ...info, whatsapp: e.target.value })}
               className="w-full border rounded-lg p-2 text-sm"
-              placeholder="+6281234567890"
+              placeholder="+62 8xx xxxx xxxx"
             />
           </div>
         </div>
@@ -139,7 +139,7 @@ export default function InfoManager({
 
       <div className="border-t border-gray-200 pt-4">
         <h3 className="text-sm font-bold text-gray-700 mb-3">Lokasi Map (Koordinat)</h3>
-        <p className="text-xs text-gray-400 mb-3">Dapatkan koordinat dari Google Maps (klik kanan pada lokasi → &ldquo;What&apos;s here?&rdquo;).</p>
+        <p className="text-xs text-gray-500 mb-3">Dapatkan koordinat dari Google Maps (klik kanan pada lokasi → &ldquo;What&apos;s here?&rdquo;).</p>
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label className="block text-xs font-bold text-gray-700 mb-1">Latitude</label>
@@ -169,7 +169,7 @@ export default function InfoManager({
       <button
         type="submit"
         disabled={loading}
-        className="bg-[#1d4e89] text-white font-bold text-sm px-6 py-2 rounded-lg hover:bg-[#153a66] disabled:opacity-50 transition-colors w-full md:w-auto"
+        className="bg-[#1565C0] text-white font-bold text-sm px-6 py-2 rounded-lg hover:bg-[#142D4E] disabled:opacity-50 transition-colors w-full md:w-auto"
       >
         {loading ? "Menyimpan..." : "Simpan Informasi Kontak"}
       </button>

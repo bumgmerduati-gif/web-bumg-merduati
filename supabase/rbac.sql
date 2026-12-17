@@ -120,13 +120,33 @@ from public.rbac_roles where name = 'Admin Konten'
 on conflict (role_id, module) do update
 set can_view = true, can_create = false, can_edit = false, can_delete = false;
 
--- 1 pengguna super admin default. Password: admin123 (hash di bawah).
--- !! WAJIB ganti password lewat panel (RBAC -> Pengguna -> Password) setelah login pertama.
-insert into public.rbac_users (name, email, role_id, is_active, password_hash)
-select 'Super Admin', 'admin@timang.local', id, true,
-       '240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9'
-from public.rbac_roles where name = 'Super Admin'
-on conflict (email) do nothing;
+-- 1 pengguna super admin default (hash password default — JANGAN dipakai di
+-- produksi). Ganti password lewat panel (RBAC -> Pengguna -> Password) setelah
+-- login pertama. Jika repo ini publik, anggap hash default sudah bocor.
+--
+-- Catatan: setelah `rbac_hardening.sql`, kolom `password_hash` sudah dihapus.
+-- Blok ini memeriksa keberadaan kolom agar berkas tetap bisa dijalankan pada
+-- database yang sudah di-hardening (tanpa menimpa password yang sudah diganti).
+do $$
+begin
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'rbac_users'
+      and column_name = 'password_hash'
+  ) then
+    insert into public.rbac_users (name, email, role_id, is_active, password_hash)
+    select 'Super Admin', 'admin@bumgmerduati.local', id, true,
+           '240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9'
+    from public.rbac_roles where name = 'Super Admin'
+    on conflict (email) do nothing;
+  else
+    insert into public.rbac_users (name, email, role_id, is_active)
+    select 'Super Admin', 'admin@bumgmerduati.local', id, true
+    from public.rbac_roles where name = 'Super Admin'
+    on conflict (email) do nothing;
+  end if;
+end $$;
 
 alter table public.rbac_roles enable row level security;
 alter table public.rbac_permissions enable row level security;

@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabaseClient";
+import { AdminTable, type AdminTableColumn } from "@/components/admin/AdminTable";
 
 interface Tag {
   id: number;
@@ -125,7 +126,7 @@ export default function TagManager() {
       <h2 className="text-sm font-bold text-gray-900 border-b pb-2">Kelola Tag</h2>
 
       {message && (
-        <div className={`p-3 rounded-lg text-sm ${message.type === 'success' ? 'bg-green-100 text-green-700' : message.type === 'error' ? 'bg-red-100 text-red-700' : 'bg-blue-100 text-blue-700'}`}>
+        <div className={`p-3 rounded-lg text-sm ${message.type === 'success' ? 'bg-[#DBEAFE] text-[#1565C0]' : message.type === 'error' ? 'bg-red-100 text-red-700' : 'bg-[#DBEAFE] text-[#1565C0]'}`}>
           {message.text}
         </div>
       )}
@@ -145,6 +146,7 @@ export default function TagManager() {
         <div>
           <label className="block text-xs font-bold text-gray-700 mb-1">Nama Tag</label>
           <input
+            id="tag-name-input"
             type="text"
             required
             value={formData.name}
@@ -158,7 +160,7 @@ export default function TagManager() {
           type="submit"
           disabled={loading}
           className={`font-bold text-sm px-6 py-2 rounded-lg transition-colors ${
-            editingId ? "bg-amber-600 hover:bg-amber-700" : "bg-[#1d4e89] hover:bg-[#153a66]"
+            editingId ? "bg-[#1565C0] hover:bg-[#142D4E]" : "bg-[#1565C0] hover:bg-[#142D4E]"
           } text-white disabled:opacity-50`}
         >
           {loading ? "Menyimpan..." : editingId ? "Update Tag" : "Tambah Tag"}
@@ -167,38 +169,38 @@ export default function TagManager() {
 
       <div>
         <h3 className="text-sm font-bold text-gray-700 mb-2">Daftar Tag</h3>
-        {tags.length === 0 ? (
-          <p className="text-gray-500 text-sm">Belum ada tag.</p>
-        ) : (
-          <div className="flex flex-wrap gap-2">
-            {tags.map((item) => (
-              <span
-                key={item.id}
-                className="inline-flex items-center gap-1 bg-gray-100 text-gray-700 text-xs px-2 py-1 rounded-full"
-              >
-                {item.name}
-                <button
-                  type="button"
-                  onClick={() => handleEdit(item)}
-                  className="text-amber-600 hover:text-amber-800 ml-1"
-                >
-                  ✎
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleDelete(item.id)}
-                  className="text-red-500 hover:text-red-700"
-                >
-                  ×
-                </button>
-              </span>
-            ))}
-          </div>
-        )}
+        <AdminTable
+          rows={tags}
+          columns={[
+            { key: "name", label: "Nama Tag", sortable: true },
+            {
+              key: "created_at",
+              label: "Dibuat",
+              sortable: true,
+              render: (item) => item.created_at ? new Date(item.created_at).toLocaleDateString("id-ID") : "—",
+            },
+          ] satisfies AdminTableColumn<Tag>[]}
+          getId={(item) => item.id}
+          loading={loading && tags.length === 0}
+          emptyTitle="Belum ada tag"
+          emptyDescription="Tambahkan tag pertama untuk melabeli berita."
+          addLabel="Tambah Tag"
+          onAdd={() => {
+            resetForm();
+            window.requestAnimationFrame(() => document.getElementById("tag-name-input")?.focus());
+          }}
+          onEdit={handleEdit}
+          onDelete={(item) => handleDelete(item.id)}
+          confirmBeforeDelete={false}
+          renderDetail={(item) => (
+            <pre className="max-w-full overflow-auto rounded-lg bg-white p-3 text-xs">{JSON.stringify(item, null, 2)}</pre>
+          )}
+          exportFileName="data-tag"
+        />
       </div>
 
       <div className="border-t border-gray-200 pt-4">
-        <p className="text-xs text-gray-400">
+        <p className="text-xs text-gray-500">
           💡 Tag digunakan untuk menandai berita dan akan ditampilkan pada halaman berita.
         </p>
       </div>

@@ -1,6 +1,8 @@
 "use client";
+
 import React from "react";
 import type { Message } from "@/types";
+import { AdminTable } from "@/components/admin/AdminTable";
 
 interface Props {
   messages: Message[];
@@ -10,28 +12,33 @@ interface Props {
 
 export default function MessagesManager({ messages, handleDelete, fetchMessages }: Props) {
   return (
-    <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm space-y-4">
-      <h2 className="text-sm font-bold text-gray-900 border-b pb-2">Pesan Masuk Pengunjung Website</h2>
-      {messages.length === 0 ? (
-        <p className="text-xs text-gray-400 py-4 text-center">Belum ada pesan masuk.</p>
-      ) : (
-        <div className="divide-y space-y-4">
-          {messages.map((msg) => (
-            <div key={msg.id} className="pt-4 flex justify-between items-start gap-4">
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <h3 className="text-xs font-bold text-gray-800">{msg.sender_name}</h3>
-                  <span className="text-[10px] text-gray-400">({msg.email})</span>
-                </div>
-                <p className="text-xs font-bold text-[#1d4e89]">{msg.subject}</p>
-                <p className="text-xs text-gray-600 pt-1">{msg.message}</p>
-                <p className="text-[10px] text-gray-400">{new Date(msg.created_at).toLocaleString("id-ID")}</p>
-              </div>
-              <button onClick={() => handleDelete("contact_messages", msg.id, fetchMessages)} className="text-red-600 text-xs font-bold hover:underline">Hapus</button>
-            </div>
-          ))}
-        </div>
-      )}
+    <div className="admin-card space-y-4 p-5">
+      <h2 className="border-b border-slate-200 pb-3 text-sm font-bold text-gray-900">Pesan Masuk Pengunjung Website</h2>
+      <AdminTable
+        rows={messages}
+        columns={[
+          { key: "sender_name", label: "Pengirim", sortable: true },
+          { key: "email", label: "Email", sortable: true },
+          { key: "subject", label: "Subjek", sortable: true },
+          {
+            key: "created_at",
+            label: "Waktu",
+            sortable: true,
+            render: (msg) => new Date(msg.created_at).toLocaleString("id-ID"),
+          },
+        ]}
+        getId={(msg) => msg.id}
+        emptyTitle="Belum ada pesan masuk"
+        emptyDescription="Pesan dari formulir kontak akan tampil di sini."
+        onDelete={(msg) => handleDelete("contact_messages", msg.id, fetchMessages)}
+        renderDetail={(msg) => (
+          <div className="max-w-3xl space-y-2 p-2">
+            <p className="text-xs font-bold text-[#1565C0]">{msg.subject}</p>
+            <p className="whitespace-pre-wrap text-xs text-gray-600">{msg.message}</p>
+          </div>
+        )}
+        exportFileName="pesan-masuk"
+      />
     </div>
   );
 }

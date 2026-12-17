@@ -5,6 +5,7 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { supabase } from "@/lib/supabaseClient";
 import type { InterventionArea } from "@/types";
+import { GAMPONG_MERDUATI_CENTER, GAMPONG_MERDUATI_ZOOM } from "@/lib/mapCenter";
 
 // Perbaikan icon default Leaflet
 delete (L.Icon.Default.prototype as any)._getIconUrl;
@@ -44,15 +45,13 @@ export default function MapSection() {
     );
   }
 
-  const center: [number, number] =
-    areas.length > 0
-      ? [areas[0].latitude, areas[0].longitude]
-      : [5.0, 97.0];
+  // Tampilan default peta fokus ke Gampong Merduati (bukan area pertama).
+  const center: [number, number] = GAMPONG_MERDUATI_CENTER;
 
   return (
     <MapContainer
       center={center}
-      zoom={areas.length > 0 ? 8 : 7}
+      zoom={GAMPONG_MERDUATI_ZOOM}
       style={{ height: "420px", width: "100%" }}
       className="rounded-2xl"
     >
@@ -64,7 +63,7 @@ export default function MapSection() {
         <Marker key={area.id} position={[area.latitude, area.longitude]}>
           <Popup>
             <div className="text-sm">
-              <strong>{area.desa || "Desa"}</strong>
+              <strong>{area.desa || "Jurong"}</strong>
               <br />
               {area.kecamatan && `${area.kecamatan}, `}
               {area.kabupaten}

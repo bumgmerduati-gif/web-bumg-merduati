@@ -4,7 +4,7 @@ import ExperiencePageClient from "./ExperiencePageClient";
 
 export const metadata: Metadata = staticPageMetadata(
   "Pengalaman Kami",
-  "Pengalaman terpilih LSM Timang dalam pendampingan pasca bencana dan pemberdayaan masyarakat di Aceh.",
+  "Pengalaman terpilih BUMG Taman Siswa Merduati dalam pendampingan pasca bencana dan pemberdayaan masyarakat di Aceh.",
   "/experience/"
 );
 

@@ -4,7 +4,7 @@ import DampakWilayahKerjaPageClient from "./DampakWilayahKerjaPageClient";
 
 export const metadata: Metadata = staticPageMetadata(
   "Wilayah Kerja",
-  "Sebaran wilayah kerja dan intervensi LSM Timang di berbagai kabupaten di Aceh.",
+  "Sebaran wilayah kerja dan intervensi BUMG Taman Siswa Merduati di 5 Jurong.",
   "/dampak/wilayah-kerja/"
 );
 

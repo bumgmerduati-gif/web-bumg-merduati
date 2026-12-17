@@ -4,7 +4,7 @@ import VisionPageClient from "./VisionPageClient";
 
 export const metadata: Metadata = staticPageMetadata(
   "Visi & Misi",
-  "Visi dan misi Yayasan Timang Aceh: masyarakat tangguh, mandiri, inklusif, dan berkeadilan melalui kolaborasi berkelanjutan.",
+  "Visi dan misi BUMG Taman Siswa Merduati Aceh: masyarakat tangguh, mandiri, inklusif, dan berkeadilan melalui kolaborasi berkelanjutan.",
   "/vision/"
 );
 

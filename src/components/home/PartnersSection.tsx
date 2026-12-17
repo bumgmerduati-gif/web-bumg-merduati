@@ -36,7 +36,7 @@ export default function PartnersSection() {
 
   if (loading) {
     return (
-      <section className="py-20 px-4 max-w-6xl mx-auto bg-gray-50/50">
+      <section className="py-16 sm:py-24 px-4 max-w-6xl mx-auto bg-gray-50/50">
         <div className="flex flex-wrap justify-center gap-8">
           {[1, 2, 3, 4, 5].map((i) => (
             <div key={i} className="w-32 h-20 bg-gray-200 rounded-lg animate-pulse" />
@@ -50,11 +50,11 @@ export default function PartnersSection() {
     return (
       <section className="py-20 px-4 max-w-6xl mx-auto text-center bg-gradient-to-br from-gray-50/80 via-white to-gray-100/50">
         <div className="flex items-center gap-3 mb-4 justify-center">
-          <div className="w-12 h-1 bg-[#1d4e89]/60 rounded-full"></div>
-          <span className="text-xs font-bold text-[#1d4e89] uppercase tracking-wider">Kemitraan</span>
-          <div className="w-12 h-1 bg-[#1d4e89]/60 rounded-full"></div>
+          <div className="w-12 h-1 bg-[#0284C7]/60 rounded-full"></div>
+          <span className="text-xs font-bold text-[#0284C7] uppercase tracking-wider">Kemitraan</span>
+          <div className="w-12 h-1 bg-[#0284C7]/60 rounded-full"></div>
         </div>
-        <h2 className="text-3xl md:text-4xl font-bold text-[#1d4e89]">Mitra Kami</h2>
+        <h2 className="text-3xl md:text-4xl font-bold text-[#0284C7]">Mitra Kami</h2>
         <p className="text-gray-500 mt-4">Belum ada mitra yang terdaftar.</p>
       </section>
     );
@@ -63,11 +63,11 @@ export default function PartnersSection() {
   return (
     <section className="py-20 px-4 max-w-6xl mx-auto bg-gradient-to-br from-gray-50/80 via-white to-gray-100/50">
       <div className="flex items-center gap-3 mb-4 justify-center">
-        <div className="w-12 h-1 bg-[#1d4e89]/60 rounded-full"></div>
-        <span className="text-xs font-bold text-[#1d4e89] uppercase tracking-wider">Kemitraan</span>
-        <div className="w-12 h-1 bg-[#1d4e89]/60 rounded-full"></div>
+        <div className="w-12 h-1 bg-[#0284C7]/60 rounded-full"></div>
+        <span className="text-xs font-bold text-[#0284C7] uppercase tracking-wider">Kemitraan</span>
+        <div className="w-12 h-1 bg-[#0284C7]/60 rounded-full"></div>
       </div>
-      <h2 className="text-3xl md:text-4xl font-bold text-center text-[#1d4e89] mb-12">Mitra Kami</h2>
+      <h2 className="text-3xl md:text-4xl font-bold text-center text-[#0284C7] mb-12">Mitra Kami</h2>
 
       <div className="relative overflow-hidden -mx-4 px-4">
         <div className="partner-marquee-track flex w-max items-center gap-8 hover:[animation-play-state:paused]">

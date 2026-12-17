@@ -4,7 +4,7 @@ import InisiatifPageClient from "./InisiatifPageClient";
 
 export const metadata: Metadata = staticPageMetadata(
   "Inisiatif Kami",
-  "Daftar inisiatif dan program pemberdayaan masyarakat yang dijalankan LSM Timang di Aceh.",
+  "Daftar inisiatif dan program pemberdayaan masyarakat yang dijalankan BUMG Taman Siswa Merduati di Aceh.",
   "/inisiatif/"
 );
 

@@ -4,7 +4,7 @@ import DampakDokumentasiPageClient from "./DampakDokumentasiPageClient";
 
 export const metadata: Metadata = staticPageMetadata(
   "Dokumentasi Kegiatan",
-  "Dokumentasi foto dan video kegiatan LSM Timang di berbagai wilayah kerja.",
+  "Dokumentasi foto dan video kegiatan BUMG Taman Siswa Merduati di berbagai wilayah kerja.",
   "/dampak/dokumentasi/"
 );
 

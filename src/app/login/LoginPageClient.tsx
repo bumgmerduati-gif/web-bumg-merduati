@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FaSignInAlt } from "react-icons/fa";
-import { getSession, loginWithCredentials, type LoginResult } from "@/lib/auth";
+import { getSession, loginWithCredentials, validateSession, type LoginResult } from "@/lib/auth";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -13,40 +13,54 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<LoginResult | null>(null);
 
-  // Sudah login? Langsung ke panel.
+  // Sudah login? Langsung ke panel — tetapi validasi token dulu agar sesi
+  // kedaluwarsa tidak memantul bolak-balik /admin ↔ /login.
   useEffect(() => {
-    if (getSession()) router.replace("/admin");
+    let active = true;
+    (async () => {
+      if (!getSession()) return;
+      const valid = await validateSession();
+      if (active && valid) router.replace("/admin");
+    })();
+    return () => {
+      active = false;
+    };
   }, [router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
     setResult(null);
-    const res = await loginWithCredentials(email, password);
-    if (res.ok) {
-      router.replace("/admin");
-      return;
+    try {
+      const res = await loginWithCredentials(email, password);
+      if (res.ok) {
+        router.replace("/admin");
+        return;
+      }
+      setResult(res);
+    } catch (err) {
+      setResult({
+        ok: false,
+        error: "Gagal masuk: " + (err instanceof Error ? err.message : "jaringan bermasalah"),
+      });
+    } finally {
+      setBusy(false);
     }
-    setResult(res);
-    setBusy(false);
   };
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-[#1a2940] via-[#1d4e89] to-[#2a5fa8] flex items-center justify-center p-4">
+    <div className="min-h-screen bg-gradient-to-br from-[#0D3B66] via-[#026FA8] to-[#026FA8] flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         <div className="bg-white rounded-3xl shadow-2xl p-8 space-y-6">
           <div className="text-center space-y-1">
-            <div className="w-14 h-14 mx-auto rounded-2xl bg-white flex items-center justify-center p-1 shadow">
+            <div className="w-20 h-20 mx-auto flex items-center justify-center drop-shadow-sm">
               <img
-                src="/timangsimbol.png"
-                alt="Logo Timang"
+                src="/bumg-merduati-logo.png"
+                alt="Logo BUMG Taman Siswa Merduati"
                 className="w-full h-full object-contain"
-                onError={(e) => {
-                  (e.target as HTMLImageElement).src = "/logo-timang.png";
-                }}
               />
             </div>
-            <h1 className="text-xl font-black text-gray-900 mt-3">LSM TIMANG</h1>
+            <h1 className="text-xl font-black text-gray-900 mt-3">BUMG GAMPONG MERDUATI</h1>
             <p className="text-xs text-gray-500">Masuk ke Panel Admin</p>
           </div>
 
@@ -65,8 +79,8 @@ export default function LoginPage() {
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1d4e89]/40"
-                placeholder="nama@timang.local"
+                className="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#026FA8]/40"
+                placeholder="nama@bumgmerduati.local"
               />
             </label>
             <label className="block">
@@ -78,7 +92,7 @@ export default function LoginPage() {
                   autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full border border-gray-300 rounded-lg p-2.5 pr-16 text-sm focus:outline-none focus:ring-2 focus:ring-[#1d4e89]/40"
+                  className="w-full border border-gray-300 rounded-lg p-2.5 pr-16 text-sm focus:outline-none focus:ring-2 focus:ring-[#026FA8]/40"
                   placeholder="••••••••"
                 />
                 <button
@@ -93,7 +107,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={busy}
-              className="w-full bg-[#1d4e89] hover:bg-[#153a66] text-white font-bold text-sm px-4 py-3 rounded-lg disabled:opacity-50 flex items-center justify-center gap-2"
+              className="w-full bg-[#026FA8] hover:bg-[#0D3B66] text-white font-bold text-sm px-4 py-3 rounded-lg disabled:opacity-50 flex items-center justify-center gap-2"
             >
               <FaSignInAlt />
               {busy ? "Memeriksa…" : "Masuk"}
@@ -104,6 +118,6 @@ export default function LoginPage() {
           Akses panel dilindungi sesi lokal. Kelola peran &amp; izin di menu RBAC.
         </p>
       </div>
-    </main>
+    </div>
   );
 }

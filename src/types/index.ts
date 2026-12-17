@@ -64,6 +64,8 @@ export interface Post {
   credit?: string;
   category_id?: number;
   program_id?: number;
+  /** Daftar media multi-file (gambar + video) hasil kolom `posts.media`. */
+  media?: { type: "image" | "video"; url: string }[];
 }
 
 export interface Report {
@@ -175,11 +177,48 @@ export interface PostTag {
 // ===== RBAC (Role-Based Access Control) =====
 /** Daftar modul admin yang bisa diberi izin (1:1 dengan TabKey di admin/page.tsx). */
 export type RbacModule =
-  | "slides" | "programs" | "gallery" | "posts"
-  | "reports" | "stories" | "documentation" | "pendekatan" | "intervention"
-  | "statistik" | "capaian" | "profil" | "partners"
-  | "programs_list" | "initiatives" | "tags" | "about" | "logo"
-  | "info" | "donation" | "messages" | "rbac";
+  | "slides"
+  | "programs"
+  | "gallery"
+  | "posts"
+  | "reports"
+  | "stories"
+  | "documentation"
+  | "pendekatan"
+  | "intervention"
+  | "statistik"
+  | "capaian"
+  | "profil"
+  | "partners"
+  | "programs_list"
+  | "initiatives"
+  | "tags"
+  | "about"
+  | "logo"
+  | "info"
+  | "donation"
+  | "messages"
+  | "rbac"
+  | "bumg_dashboard"
+  | "bumg_profile"
+  | "bumg_management"
+  | "bumg_announcements"
+  | "bumg_documents"
+  | "bumg_audit"
+  | "bumg_units"
+  | "bumg_finance"
+  | "bumg_assets"
+  | "bumg_customers"
+  | "bumg_service_requests"
+  | "bumg_complaints"
+  | "bumg_umkm"
+  | "bumg_waste_customers"
+  | "bumg_waste_officers"
+  | "bumg_waste_schedules"
+  | "bumg_waste_payments"
+  | "bumg_waste_bank"
+  | "bumg_donations"
+  | "bumg_performance";
 
 /** Aksi CRUD per modul. */
 export type RbacAction = "view" | "create" | "edit" | "delete";

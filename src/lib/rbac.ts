@@ -36,18 +36,40 @@ export const RBAC_MODULES: RbacModuleDef[] = [
   { key: "donation", label: "Donasi & QRIS", group: "Pengaturan Konten", description: "Rekening & QRIS" },
   { key: "messages", label: "Pesan Masuk", group: "Lainnya", description: "Inbox formulir kontak" },
   { key: "rbac", label: "Pengguna & Hak Akses", group: "Lainnya", description: "Kelola role & izin" },
+  { key: "bumg_dashboard", label: "Dashboard BUMG", group: "BUMG Digital", description: "Ringkasan dashboard enterprise" },
+  { key: "bumg_profile", label: "Profil BUMG", group: "BUMG Digital", description: "Identitas, visi, misi, dan legalitas" },
+  { key: "bumg_management", label: "Pengurus BUMG", group: "BUMG Digital", description: "Struktur organisasi dan masa jabatan" },
+  { key: "bumg_announcements", label: "Pengumuman BUMG", group: "BUMG Digital", description: "Informasi dan agenda" },
+  { key: "bumg_documents", label: "Dokumen Kelembagaan", group: "BUMG Digital", description: "SK, AD/ART, RKA, dan arsip" },
+  { key: "bumg_audit", label: "Audit Log", group: "BUMG Digital", description: "Riwayat aktivitas administrasi" },
+  { key: "bumg_customers", label: "Pelanggan Masyarakat", group: "BUMG Pelayanan", description: "Data pelanggan dan penduduk" },
+  { key: "bumg_service_requests", label: "Permohonan Layanan", group: "BUMG Pelayanan", description: "Pengajuan dan status layanan" },
+  { key: "bumg_complaints", label: "Pengaduan Masyarakat", group: "BUMG Pelayanan", description: "Pengaduan dan tanggapan" },
+  { key: "bumg_umkm", label: "Database UMKM", group: "BUMG UMKM", description: "Data usaha mikro kecil dan menengah" },
+  { key: "bumg_units", label: "Unit Usaha", group: "BUMG Operasional", description: "Profil dan dashboard unit usaha" },
+  { key: "bumg_finance", label: "Keuangan BUMG", group: "BUMG Operasional", description: "Kas, transaksi, kategori, dan laporan keuangan" },
+  { key: "bumg_assets", label: "Aset & Inventaris", group: "BUMG Operasional", description: "Registrasi aset dan riwayat pemeliharaan" },
+  { key: "bumg_waste_customers", label: "Pelanggan Sampah", group: "BUMG Sampah", description: "Data rumah tangga pengguna layanan sampah" },
+  { key: "bumg_waste_officers", label: "Petugas Sampah", group: "BUMG Sampah", description: "Petugas pengangkut dan wilayahnya" },
+  { key: "bumg_waste_schedules", label: "Jadwal & Rute", group: "BUMG Sampah", description: "Jadwal dan rute pengangkutan sampah" },
+  { key: "bumg_waste_payments", label: "Iuran Sampah", group: "BUMG Sampah", description: "Pencatatan iuran dan status pembayaran" },
+  { key: "bumg_waste_bank", label: "Bank Sampah", group: "BUMG Sampah", description: "Sampah masuk, terpilah, dan penjualan" },
+  { key: "bumg_donations", label: "Donatur & Sumbangan", group: "BUMG Dana", description: "Registrasi donatur, setoran, dan alokasi dana" },
+  { key: "bumg_performance", label: "Monitoring & Evaluasi", group: "BUMG M&E", description: "Indikator kinerja, target vs realisasi, evaluasi tahunan" },
 ];
 
 export const RBAC_MODULE_KEYS = RBAC_MODULES.map((m) => m.key);
 
 /**
- * Hash password admin default: sha256("admin123").
- * Dipakai seed rbac_users + fallback login untuk seed lama tanpa kolom password.
- * WAJIB ganti password setelah login pertama (menu Pengguna & Hak Akses).
+ * Hash password admin default untuk seed lokal (sha256("admin123")).
+ * HANYA dipakai mode lokal/offline; password plaintext sengaja TIDAK disimpan
+ * di source. Wajib diganti lewat menu Pengguna & Hak Akses setelah login.
+ *
+ * Catatan keamanan: SHA-256 bersalt bukan pengganti Argon2id/bcrypt untuk
+ * produksi. Migrasi ke Supabase Auth + Argon2id direkomendasikan.
  */
 export const DEFAULT_ADMIN_PASSWORD_HASH = "240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9";
-export const DEFAULT_ADMIN_EMAIL = "admin@timang.local";
-export const DEFAULT_ADMIN_PASSWORD = "admin123";
+export const DEFAULT_ADMIN_EMAIL = "admin@bumgmerduati.local";
 
 
 export interface RbacRolePreset {
@@ -67,16 +89,11 @@ export const RBAC_ROLE_PRESETS: RbacRolePreset[] = [
   {
     name: "Admin Konten",
     description: "Mengelola seluruh konten tanpa akses pengaturan sistem & RBAC.",
-    grants: [
-      ...RBAC_MODULE_KEYS.filter((k) => k !== "rbac" && k !== "info" && k !== "donation" && k !== "logo" && k !== "messages").map((module) => ({
-        module, view: true, create: true, edit: true, del: true,
-      })),
-      { module: "messages" as RbacModule, view: true, create: false, edit: false, del: false },
-    ],
+    grants: RBAC_MODULE_KEYS.filter((k) => k !== "rbac" && k !== "info" && k !== "donation" && k !== "logo" && k !== "messages" && k !== "bumg_audit").map((module) => ({ module, view: true, create: true, edit: true, del: true })),
   },
   {
     name: "Editor",
-    description: "Menulis & menyunting berita, cerita, dokumentasi, galeri. Tanpa hapus & pengaturan.",
+    description: "Menulis & menyunting berita, cerita, dokumentasi, galeri.",
     grants: [
       { module: "posts", view: true, create: true, edit: true, del: false },
       { module: "stories", view: true, create: true, edit: true, del: false },
@@ -90,6 +107,83 @@ export const RBAC_ROLE_PRESETS: RbacRolePreset[] = [
     name: "Viewer",
     description: "Hanya melihat isi panel (monitoring/evaluasi). Tanpa ubah data.",
     grants: RBAC_MODULE_KEYS.map((module) => ({ module, view: true, create: false, edit: false, del: false })),
+  },
+  // ===== Peran target BUMG MERDUATI DIGITAL (paritas dengan seed SQL) =====
+  {
+    name: "Direktur BUMG",
+    description: "Melihat dan mengelola seluruh kegiatan BUMG, tanpa konfigurasi RBAC.",
+    grants: RBAC_MODULE_KEYS.filter((k) => k !== "rbac").map((module) => ({ module, view: true, create: true, edit: true, del: true })),
+  },
+  {
+    name: "Bendahara",
+    description: "Mengelola transaksi, unit usaha, aset, dan laporan keuangan.",
+    grants: [
+      { module: "bumg_dashboard", view: true, create: false, edit: false, del: false },
+      { module: "bumg_finance", view: true, create: true, edit: true, del: true },
+      { module: "bumg_units", view: true, create: true, edit: true, del: false },
+      { module: "bumg_assets", view: true, create: true, edit: true, del: false },
+      { module: "bumg_documents", view: true, create: true, edit: true, del: false },
+      { module: "bumg_waste_payments", view: true, create: true, edit: true, del: false },
+      { module: "bumg_waste_bank", view: true, create: true, edit: true, del: false },
+      { module: "bumg_donations", view: true, create: true, edit: true, del: false },
+      { module: "bumg_performance", view: true, create: false, edit: false, del: false },
+      { module: "reports", view: true, create: true, edit: true, del: false },
+      { module: "bumg_profile", view: true, create: false, edit: false, del: false },
+    ],
+  },
+  {
+    name: "Kepala Unit Usaha",
+    description: "Mengelola unit usaha masing-masing beserta transaksi dan asetnya.",
+    grants: [
+      { module: "bumg_dashboard", view: true, create: false, edit: false, del: false },
+      { module: "bumg_units", view: true, create: false, edit: true, del: false },
+      { module: "bumg_finance", view: true, create: true, edit: true, del: false },
+      { module: "bumg_assets", view: true, create: true, edit: true, del: false },
+      { module: "bumg_customers", view: true, create: true, edit: true, del: false },
+      { module: "bumg_umkm", view: true, create: true, edit: true, del: false },
+      { module: "bumg_waste_customers", view: true, create: true, edit: true, del: false },
+      { module: "bumg_waste_schedules", view: true, create: false, edit: true, del: false },
+      { module: "bumg_waste_payments", view: true, create: true, edit: true, del: false },
+      { module: "bumg_performance", view: true, create: false, edit: false, del: false },
+      { module: "posts", view: true, create: true, edit: true, del: false },
+    ],
+  },
+  {
+    name: "Operator",
+    description: "Input dan pembaruan data operasional sesuai kewenangan.",
+    grants: RBAC_MODULE_KEYS.filter((k) => k !== "rbac" && k !== "bumg_audit").map((module) => ({ module, view: true, create: true, edit: true, del: false })),
+  },
+  {
+    name: "Keuchik",
+    description: "Monitoring dan laporan BUMG tingkat gampong (hanya lihat).",
+    grants: [
+      "bumg_dashboard", "bumg_profile", "bumg_management", "bumg_announcements",
+      "bumg_documents", "bumg_units", "bumg_finance", "bumg_assets",
+      "bumg_customers", "bumg_service_requests", "bumg_complaints", "bumg_umkm",
+      "bumg_waste_customers", "bumg_waste_officers", "bumg_waste_schedules",
+      "bumg_waste_payments", "bumg_waste_bank",
+      "bumg_donations", "bumg_performance",
+      "reports", "posts", "statistik",
+    ].map((module) => ({ module: module as RbacModule, view: true, create: false, edit: false, del: false })),
+  },
+  {
+    name: "Pengawas",
+    description: "Mengakses laporan, audit log, dan melakukan pemeriksaan.",
+    grants: [
+      "bumg_dashboard", "bumg_profile", "bumg_documents", "bumg_audit",
+      "bumg_units", "bumg_finance", "bumg_assets", "bumg_umkm",
+      "bumg_service_requests", "bumg_complaints", "reports",
+      "bumg_waste_customers", "bumg_waste_officers", "bumg_waste_schedules",
+      "bumg_waste_payments", "bumg_waste_bank",
+      "bumg_donations", "bumg_performance",
+    ].map((module) => ({ module: module as RbacModule, view: true, create: false, edit: false, del: false })),
+  },
+  {
+    name: "Masyarakat",
+    description: "Akses informasi publik dan layanan masyarakat (hanya lihat).",
+    grants: [
+      "bumg_profile", "bumg_announcements", "bumg_documents", "bumg_units", "bumg_umkm",
+    ].map((module) => ({ module: module as RbacModule, view: true, create: false, edit: false, del: false })),
   },
 ];
 

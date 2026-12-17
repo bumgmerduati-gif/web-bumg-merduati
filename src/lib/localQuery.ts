@@ -47,10 +47,39 @@ function nextId(rows: Row[]): number {
     }, 0) + 1
   );
 }
+export interface LocalQueryResult {
+  data: unknown;
+  error: { message?: string; code?: string; details?: string; hint?: string } | null;
+  count?: number | null;
+}
+
+function singleError(kind: "single" | "maybeSingle", total: number) {
+  return {
+    code: "PGRST116",
+    message:
+      kind === "single"
+        ? `Hasil query harus tepat 1 baris, ditemukan ${total}.`
+        : `Hasil query lebih dari 1 baris (${total}); gunakan .limit(1) atau filter tambahan.`,
+  };
+}
+
+function upsertConflictColumns(op: LocalOp, list: Row[]): string[] {
+  const opts = (op.args[1] ?? {}) as { onConflict?: string };
+  if (typeof opts.onConflict === "string" && opts.onConflict.trim()) {
+    return opts.onConflict
+      .split(",")
+      .map((c) => c.trim())
+      .filter(Boolean);
+  }
+  // Default PostgREST adalah primary key (`id`).
+  if (list.every((x) => x.id !== undefined && x.id !== null)) return ["id"];
+  return [];
+}
+
 export async function runLocalQuery(
   table: string,
   ops: LocalOp[]
-): Promise<{ data: unknown; error: null }> {
+): Promise<LocalQueryResult> {
   let rows = (await loadLocalTable(table)).map((r) => ({ ...r }));
   let selectCols: string | null = null;
   let singleMode: "single" | "maybeSingle" | null = null;
@@ -58,11 +87,18 @@ export async function runLocalQuery(
   let limitN: number | null = null;
   let rangeFrom: number | null = null;
   let rangeTo: number | null = null;
+  let head = false;
+  let wantCount = false;
+  let insertedRows: Row[] | null = null;
+  let insertIndex = -1;
 
   for (let i = 0; i < ops.length; i++) {
     const op = ops[i];
     if (op.kind === "select") {
       selectCols = typeof op.args[0] === "string" ? op.args[0] : "*";
+      const opts = (op.args[1] ?? {}) as { head?: boolean; count?: string };
+      if (opts.head === true) head = true;
+      if (opts.count) wantCount = true;
     } else if (op.kind === "insert") {
       const payload = (Array.isArray(op.args[0]) ? op.args[0] : [op.args[0]]) as Row[];
       let next = nextId(rows);
@@ -72,29 +108,57 @@ export async function runLocalQuery(
         if (table === "posts" && !row.created_at) row.created_at = new Date().toISOString();
         return row;
       });
-      const merged = [...rows, ...stamped];
-      saveLocalTable(table, merged);
-      rows = merged.filter((r) => matchesFilters(r, ops, i));
+      rows = [...rows, ...stamped];
+      saveLocalTable(table, rows);
+      insertedRows = stamped;
+      insertIndex = i;
     } else if (op.kind === "update" || op.kind === "upsert") {
       const patch = (op.args[0] ?? {}) as Row;
       const list = (Array.isArray(patch) ? patch : [patch]) as Row[];
-      const byId = op.kind === "upsert" && list.every((x) => x.id !== undefined && x.id !== null);
-      if (byId) {
-        for (const item of list) {
-          const idx = rows.findIndex((r) => String(r.id) === String(item.id));
-          if (idx >= 0) rows[idx] = { ...rows[idx], ...item };
-          else rows.push({ ...item });
+      const conflictCols = op.kind === "upsert" ? upsertConflictColumns(op, list) : [];
+      let next = nextId(rows);
+      for (const item of list) {
+        const target = conflictCols.length
+          ? conflictCols.every((c) => item[c] !== undefined && item[c] !== null)
+            ? conflictCols
+            : []
+          : [];
+        const idx = target.length
+          ? rows.findIndex((r) => target.every((c) => String(r[c]) === String(item[c])))
+          : -1;
+        if (idx >= 0) {
+          rows[idx] = { ...rows[idx], ...item };
+          continue;
         }
-      } else {
+        // Upsert tanpa conflict key: hanya boleh insert baris baru. Update
+        // massal tanpa filter sudah ditolak di jalur `update` di bawah.
+        if (op.kind === "upsert" && !target.length) {
+          const row: Row = { ...item };
+          if (row.id === undefined || row.id === null) row.id = next++;
+          rows.push(row);
+          continue;
+        }
+        if (op.kind === "upsert") {
+          const row: Row = { ...item };
+          if (row.id === undefined || row.id === null) row.id = next++;
+          rows.push(row);
+        }
+      }
+      if (op.kind === "update") {
         const single = (Array.isArray(patch) ? patch[0] : patch) as Row;
         // Pola supabase umum: .update(patch).eq("id", x) — filter ditulis
-        // SESUDAH update, jadi cocokkan dengan SEMUA op filter (ops.length),
-        // bukan hanya yang ada sebelum posisi update. Tanpa ini semua baris
-        // ikut ter-patch (pengguna lama jadi sama dengan yang terakhir).
-        rows = rows.map((r) => (matchesFilters(r, ops, ops.length) ? { ...r, ...single } : r));
+        // SESUDAH update, jadi cocokkan dengan SEMUA op filter (ops.length).
+        // Tanpa filter sama sekali, jangan patch semua baris (pengaman).
+        const hasFilter = ops.some(
+          (o) => o.kind === "eq" || o.kind === "in" || o.kind === "neq"
+        );
+        if (hasFilter) {
+          rows = rows.map((r) =>
+            matchesFilters(r, ops, ops.length) ? { ...r, ...single } : r
+          );
+        }
       }
       saveLocalTable(table, rows);
-      rows = rows.filter((r) => matchesFilters(r, ops, ops.length));
     } else if (op.kind === "delete") {
       // Sama seperti update: .delete().eq("id", x) menaruh filter setelah
       // delete. Tanpa filter sama sekali → jangan hapus apa pun (pengaman,
@@ -121,7 +185,16 @@ export async function runLocalQuery(
     }
   }
 
-  let out = rows.filter((r) => matchesFilters(r, ops, ops.length));
+  // `.insert(...).select()` harus mengembalikan baris yang baru disisipkan,
+  // bukan baris lama yang kebetulan berada di awal tabel.
+  const hasSelectAfterInsert =
+    insertedRows !== null && ops.some((o, i) => i > insertIndex && o.kind === "select");
+  const source = hasSelectAfterInsert ? (insertedRows as Row[]) : rows;
+
+  const matched = source.filter((r) => matchesFilters(r, ops, ops.length));
+  const total = matched.length;
+
+  let out = matched;
   for (let k = orderings.length - 1; k >= 0; k--) {
     const { col, ascending } = orderings[k];
     out = [...out].sort((a, b) =>
@@ -156,10 +229,29 @@ export async function runLocalQuery(
   }
 
   const rewritten = rewriteRowMedia(out);
-  if (singleMode === "single" || singleMode === "maybeSingle") {
-    return { data: rewritten.length > 0 ? rewritten[0] : null, error: null };
+  if (singleMode) {
+    if (rewritten.length === 0) {
+      if (singleMode === "maybeSingle") {
+        return { data: null, error: null, count: wantCount ? total : null };
+      }
+      return { data: null, error: singleError("single", 0), count: wantCount ? total : null };
+    }
+    if (rewritten.length > 1) {
+      return {
+        data: null,
+        error: singleError(singleMode, rewritten.length),
+        count: wantCount ? total : null,
+      };
+    }
+    return { data: rewritten[0], error: null, count: wantCount ? total : null };
   }
-  return { data: rewritten, error: null };
+
+  // PostgREST `head: true` mengembalikan data kosong + count.
+  return {
+    data: head ? [] : rewritten,
+    error: null,
+    count: wantCount ? total : null,
+  };
 }
 
 export async function runLocalStorageUpload(

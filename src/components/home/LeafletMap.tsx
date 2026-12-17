@@ -22,7 +22,7 @@ interface LeafletMapProps {
   title?: string;
 }
 
-export default function LeafletMap({ lat, lng, address, title = "LSM Timang" }: LeafletMapProps) {
+export default function LeafletMap({ lat, lng, address, title = "BUMG Taman Siswa Merduati" }: LeafletMapProps) {
   const [isClient, setIsClient] = useState(false);
 
   useEffect(() => {

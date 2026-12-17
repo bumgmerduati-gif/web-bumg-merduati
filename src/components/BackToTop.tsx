@@ -19,9 +19,12 @@ export default function BackToTop() {
   }, []);
 
   const scrollToTop = () => {
+    const reduceMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     window.scrollTo({
       top: 0,
-      behavior: "smooth",
+      behavior: reduceMotion ? "auto" : "smooth",
     });
   };
 
@@ -29,8 +32,9 @@ export default function BackToTop() {
 
   return (
     <button
+      type="button"
       onClick={scrollToTop}
-      className="fixed bottom-6 right-6 z-50 flex items-center justify-center w-12 h-12 bg-[#1d4e89] hover:bg-[#1f5a99] text-white rounded-full shadow-lg transition-all duration-300 hover:scale-110 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#1d4e89]"
+      className="fixed bottom-20 right-4 z-40 flex h-11 w-11 items-center justify-center rounded-full bg-[#026FA8] text-white shadow-lg transition-all duration-300 hover:scale-110 hover:bg-[#1f5a99] focus:outline-none focus:ring-2 focus:ring-[#026FA8] focus:ring-offset-2 sm:bottom-24 sm:right-6 sm:h-12 sm:w-12"
       aria-label="Kembali ke atas"
     >
       <svg

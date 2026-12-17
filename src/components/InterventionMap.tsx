@@ -15,8 +15,9 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { supabase } from "@/lib/supabaseClient";
 import { fetchJson, parseGeoJsonText } from "@/lib/fetchJson";
+import { GAMPONG_MERDUATI_CENTER, GAMPONG_MERDUATI_ZOOM } from "@/lib/mapCenter";
+import { getProgramColor } from "@/lib/programColors";
 import SearchLocationHandler from "./SearchLocationHandler";
-import LayerToggle from "./LayerToggle";
 import ProgramFilter from "./ProgramFilter";
 import Legend from "./Legend";
 import type { InterventionArea } from "@/types";
@@ -32,17 +33,7 @@ L.Icon.Default.mergeOptions({
     "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png",
 });
 
-// Warna marker berdasarkan fokus program
-const programColors: Record<string, string> = {
-  "Pendampingan Sosial": "#3b82f6",
-  "Edukasi & Pelatihan": "#10b981",
-  "Advokasi Hak": "#f59e0b",
-  "Kesehatan & Gizi": "#ef4444",
-};
 
-const getProgramColor = (programType: string): string => {
-  return programColors[programType] || "#8b5cf6";
-};
 
 // Custom divIcon generator untuk marker berwarna — SVG icon sync dengan legenda
 function createColoredIcon(color: string): L.Icon {
@@ -64,15 +55,30 @@ function createColoredIcon(color: string): L.Icon {
   });
 }
 
+// GeoJSON berasal dari upload admin; properti teksnya tidak boleh dipercaya
+// sebagai HTML. Escape sebelum dimasukkan ke popup Leaflet.
+function escapeHtml(value: unknown): string {
+  return String(value ?? "").replace(/[&<>"']/g, (char) => {
+    switch (char) {
+      case "&": return "&amp;";
+      case "<": return "&lt;";
+      case ">": return "&gt;";
+      case '"': return "&quot;";
+      default: return "&#39;";
+    }
+  });
+}
+
 // GeoJSON Hover & Popup handler
 const onEachGeoJSONFeature = (feature: any, layer: any) => {
-  const namaWilayh =
+  const namaWilayh = escapeHtml(
     feature?.properties?.KAB_KOTA ||
-    feature?.properties?.NAMOBJ ||
-    feature?.properties?.WAKAKD ||
-    feature?.properties?.name ||
-    "Wilayah Aceh";
-  const namaProvinsi = feature?.properties?.PROVINSI || "Aceh";
+      feature?.properties?.NAMOBJ ||
+      feature?.properties?.WAKAKD ||
+      feature?.properties?.name ||
+      "Wilayah Aceh"
+  );
+  const namaProvinsi = escapeHtml(feature?.properties?.PROVINSI || "Aceh");
 
   layer.bindPopup(`
     <div style="font-family: sans-serif;">
@@ -94,7 +100,7 @@ const onEachGeoJSONFeature = (feature: any, layer: any) => {
     mouseout: function (e: any) {
       const l = e.target;
       l.setStyle({
-        color: "#f59e0b",
+        color: "#10B981",
         weight: 2,
         fillOpacity: 0.15,
       });
@@ -103,19 +109,28 @@ const onEachGeoJSONFeature = (feature: any, layer: any) => {
 };
 
 const geoJSONStyle: L.PathOptions = {
-  color: "#f59e0b",
+  color: "#10B981",
   weight: 2,
   opacity: 0.9,
-  fillColor: "#fbbf24",
+  fillColor: "#E6F2FB",
   fillOpacity: 0.15,
+};
+
+// Gampong Merduati boundary style — visible overlay
+const gampongMerduatiStyle: L.PathOptions = {
+  color: "#10B981",
+  weight: 4,
+  opacity: 1,
+  fillColor: "#10B981",
+  fillOpacity: 0.12,
 };
 
 // Kabupaten boundary style — thin, semi-transparent for overlay
 const kabupatenStyle: L.PathOptions = {
-  color: "#1d4e89",
+  color: "#026FA8",
   weight: 1.5,
   opacity: 0.8,
-  fillColor: "#1d4e89",
+  fillColor: "#026FA8",
   fillOpacity: 0.08,
 };
 
@@ -129,23 +144,23 @@ function ZoomControls() {
     <div className="absolute top-4 left-4 z-[400] flex items-center gap-1 pointer-events-auto bg-white/95 rounded-xl shadow-lg border border-gray-200 p-1">
       <button
         onClick={() => map.zoomOut()}
-        className="w-9 h-9 rounded-lg flex items-center justify-center text-gray-700 hover:bg-[#1d4e89] hover:text-white transition-all"
+        className="w-9 h-9 rounded-lg flex items-center justify-center text-gray-700 hover:bg-[#0D3B66] hover:text-white transition-all"
         title="Zoom Out"
       >
         <span className="text-xl">−</span>
       </button>
       <button
         onClick={() => map.zoomIn()}
-        className="w-9 h-9 rounded-lg flex items-center justify-center text-gray-700 hover:bg-[#1d4e89] hover:text-white transition-all"
+        className="w-9 h-9 rounded-lg flex items-center justify-center text-gray-700 hover:bg-[#0D3B66] hover:text-white transition-all"
         title="Zoom In"
       >
         <span className="text-xl">+</span>
       </button>
       <div className="w-px h-8 bg-gray-200 mx-1" />
       <button
-        onClick={() => map.setView([4.6951, 96.7494], 8, { animate: true })}
-        className="w-9 h-9 rounded-lg flex items-center justify-center text-gray-700 hover:bg-[#1d4e89] hover:text-white transition-all"
-        title="Reset View"
+        onClick={() => map.setView(GAMPONG_MERDUATI_CENTER, GAMPONG_MERDUATI_ZOOM, { animate: true })}
+        className="w-9 h-9 rounded-lg flex items-center justify-center text-gray-700 hover:bg-[#0D3B66] hover:text-white transition-all"
+        title="Reset View - Gampong Merduati"
       >
         <span className="text-xs">⌂</span>
       </button>
@@ -179,7 +194,7 @@ function FullscreenControl() {
   return (
     <button
       onClick={toggleFullscreen}
-      className="absolute top-20 left-4 z-[400] w-9 h-9 bg-white/95 rounded-xl shadow-lg border border-gray-200 flex items-center justify-center text-gray-700 hover:bg-[#1d4e89] hover:text-white transition-all pointer-events-auto"
+      className="absolute top-20 left-4 z-[400] w-9 h-9 bg-white/95 rounded-xl shadow-lg border border-gray-200 flex items-center justify-center text-gray-700 hover:bg-[#0D3B66] hover:text-white transition-all pointer-events-auto"
       title={isFullscreen ? "Keluar Fullscreen" : "Fullscreen"}
     >
       {isFullscreen ? "🗕" : "⛶"}
@@ -263,9 +278,7 @@ interface UnifiedPanelProps {
   filteredAreas: InterventionArea[];
   setFilteredAreas: (areas: InterventionArea[]) => void;
   showGeoJSON: boolean;
-  setShowGeoJSON: (v: boolean) => void;
   showKabupaten: boolean;
-  setShowKabupaten: (v: boolean) => void;
 }
 
 function UnifiedPanel({
@@ -273,9 +286,7 @@ function UnifiedPanel({
   filteredAreas,
   setFilteredAreas,
   showGeoJSON,
-  setShowGeoJSON,
   showKabupaten,
-  setShowKabupaten,
 }: UnifiedPanelProps) {
   const map = useMap();
   const [isOpen, setIsOpen] = useState(true);
@@ -381,21 +392,11 @@ function UnifiedPanel({
   };
 
   // Get program types present in filteredAreas (shown on map) for legend
-  const programTypesInMap = Array.from(
-    new Set(filteredAreas.map((a) => a.program_type))
-  ).sort();
-  const allProgramTypes = Array.from(
-    new Set(areas.map((a) => a.program_type))
-  ).sort();
-
-  const isProgramTypeVisible = (type: string) =>
-    filteredAreas.some((a) => a.program_type === type);
-
   return (
-    <div className="absolute bottom-8 right-4 z-[400] pointer-events-auto" style={{ width: "240px" }}>
+    <div className="absolute bottom-8 right-4 z-[400] pointer-events-auto max-w-[calc(100%-2rem)]" style={{ width: "min(240px, calc(100% - 2rem))" }}>
       <div className="bg-white/95 rounded-xl shadow-lg border border-gray-200 overflow-hidden">
         <div
-          className="bg-[#1d4e89] text-white px-3 py-2 flex justify-between items-center cursor-pointer"
+          className="bg-[#026FA8] text-white px-3 py-2 flex justify-between items-center cursor-pointer"
           onClick={() => setIsOpen(!isOpen)}
         >
           <h3 className="text-xs font-bold flex items-center gap-1">
@@ -416,7 +417,7 @@ function UnifiedPanel({
                   onClick={() => setMeasureMode("distance")}
                   className={`flex-1 py-1 text-xs rounded-lg ${
                     measureMode === "distance"
-                      ? "bg-[#1d4e89] text-white"
+                      ? "bg-[#026FA8] text-white"
                       : "bg-gray-100 hover:bg-gray-200 text-gray-700"
                   }`}
                 >
@@ -426,7 +427,7 @@ function UnifiedPanel({
                   onClick={() => setMeasureMode("area")}
                   className={`flex-1 py-1 text-xs rounded-lg ${
                     measureMode === "area"
-                      ? "bg-[#1d4e89] text-white"
+                      ? "bg-[#026FA8] text-white"
                       : "bg-gray-100 hover:bg-gray-200 text-gray-700"
                   }`}
                 >
@@ -450,19 +451,12 @@ function UnifiedPanel({
               </div>
               {measureTotal !== null && measureMode && (
                 <div className="mt-1 p-1.5 bg-gray-50 rounded-lg">
-                  <p className="font-bold text-[#1d4e89] text-center">
+                  <p className="font-bold text-[#026FA8] text-center">
                     {formatMeasure(measureTotal)}
                   </p>
                 </div>
               )}
             </div>
-
-<LayerToggle
-              showGeoJSON={showGeoJSON}
-              setShowGeoJSON={setShowGeoJSON}
-              showKabupaten={showKabupaten}
-              setShowKabupaten={setShowKabupaten}
-            />
 
             <ProgramFilter
               areas={areas}
@@ -491,10 +485,12 @@ function InterventionMapContent() {
   const [filteredAreas, setFilteredAreas] = useState<InterventionArea[]>([]);
   const [uploadedGeoJSON, setUploadedGeoJSON] = useState<any>(null);
   const [kabupatenGeoJSON, setKabupatenGeoJSON] = useState<any>(null);
-  const [showGeoJSON, setShowGeoJSON] = useState(true);
-  const [showKabupaten, setShowKabupaten] = useState(true);
+  const [gampongMerduatiGeoJSON, setGampongMerduatiGeoJSON] = useState<unknown>(null);
+  const [showGeoJSON] = useState(true);
+  const [showKabupaten] = useState(true);
 
-  const acehCenter: [number, number] = [4.6951, 96.7494];
+  // Tampilan default fokus ke Gampong Merduati; bounds tetap meliputi seluruh Aceh.
+  const gampongMerduatiCenter: [number, number] = GAMPONG_MERDUATI_CENTER;
   const acehBounds: [[number, number], [number, number]] = [
     [2.3, 94.5],
     [6.3, 98.5],
@@ -502,6 +498,18 @@ function InterventionMapContent() {
 
   useEffect(() => {
     setIsClient(true);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    async function loadGampongMerduatiBoundary() {
+      try {
+        const boundary = await fetchJson<Record<string, unknown>>("/geojson/gampong-merduati.geojson");
+        if (active) setGampongMerduatiGeoJSON(boundary);
+      } catch (error) { console.warn("Batas Gampong Merduati tidak dapat dimuat:", error); }
+    }
+    void loadGampongMerduatiBoundary();
+    return () => { active = false; };
   }, []);
 
   useEffect(() => {
@@ -752,8 +760,8 @@ function InterventionMapContent() {
             className="w-3 h-3 rounded-full"
             style={{ backgroundColor: markerColor }}
           />
-          <strong className="text-[#1d4e89]">
-            {area.desa || "Desa"}
+          <strong className="text-[#026FA8]">
+            {area.desa || "Jurong"}
           </strong>
         </div>
         <p className="text-xs text-gray-600 mb-1">
@@ -771,7 +779,7 @@ function InterventionMapContent() {
           </div>
           <div>
             <span className="text-gray-500">Penerima</span>
-            <p className="font-bold text-[#1d4e89]">
+            <p className="font-bold text-[#026FA8]">
               {area.beneficiaries_count.toLocaleString()}
             </p>
           </div>
@@ -780,10 +788,10 @@ function InterventionMapContent() {
           <span
             className={`px-2 py-0.5 rounded-full ${
               area.status === "Aktif"
-                ? "bg-green-100 text-green-700"
+                ? "bg-[#E6F2FB] text-[#026FA8]"
                 : area.status === "Selesai"
-                ? "bg-blue-100 text-blue-700"
-                : "bg-orange-100 text-orange-700"
+                ? "bg-[#E6F2FB] text-[#026FA8]"
+                : "bg-[#E6F2FB] text-[#026FA8]"
             }`}
           >
             {area.status}
@@ -801,8 +809,8 @@ function InterventionMapContent() {
 
   return (
     <MapContainer
-      center={acehCenter}
-      zoom={8}
+      center={gampongMerduatiCenter}
+      zoom={GAMPONG_MERDUATI_ZOOM}
       maxBounds={acehBounds}
       maxBoundsViscosity={0.2}
       zoomControl={false}
@@ -830,6 +838,9 @@ function InterventionMapContent() {
           />
         </LayersControl.BaseLayer>
 
+        {/* Batas Gampong Merduati — boundary resmi/OSM + fit + legenda */}
+        {/* Source: OpenStreetMap contributors; Gampong Merduati, Kuta Raja, Banda Aceh */}
+
         {/* Batas Wilayah GeoJSON overlay */}
         {uploadedGeoJSON && (
           <LayersControl.Overlay checked={showGeoJSON} name="Batas Wilayah (GeoJSON)">
@@ -847,6 +858,16 @@ function InterventionMapContent() {
             <GeoJSON
               data={kabupatenGeoJSON}
               pathOptions={kabupatenStyle}
+            />
+          </LayersControl.Overlay>
+        )}
+        {gampongMerduatiGeoJSON && (
+          <LayersControl.Overlay checked={true} name="Batas Gampong Merduati">
+            <GeoJSON
+              key="batas-gampong-merduati"
+              data={gampongMerduatiGeoJSON as never}
+              pathOptions={gampongMerduatiStyle}
+              onEachFeature={(_feature, layer) => layer.bindPopup("<strong>Gampong Merduati</strong><br/>Kec. Kuta Raja, Kota Banda Aceh")}
             />
           </LayersControl.Overlay>
         )}
@@ -868,9 +889,7 @@ function InterventionMapContent() {
         filteredAreas={filteredAreas}
         setFilteredAreas={setFilteredAreas}
         showGeoJSON={showGeoJSON}
-        setShowGeoJSON={setShowGeoJSON}
         showKabupaten={showKabupaten}
-        setShowKabupaten={setShowKabupaten}
       />
 
       {/* Feature info */}

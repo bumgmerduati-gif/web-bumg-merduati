@@ -4,7 +4,7 @@ import DampakLaporanTahunanPageClient from "./DampakLaporanTahunanPageClient";
 
 export const metadata: Metadata = staticPageMetadata(
   "Laporan Tahunan",
-  "Laporan tahunan LSM Timang yang memuat ringkasan kegiatan dan capaian setiap tahun.",
+  "Laporan tahunan BUMG Taman Siswa Merduati yang memuat ringkasan kegiatan dan capaian setiap tahun.",
   "/dampak/laporan-tahunan/"
 );
 

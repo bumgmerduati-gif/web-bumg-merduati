@@ -48,6 +48,32 @@ export const TABLE_MODULES: Record<string, string[]> = {
   rbac_roles: ["rbac"],
   rbac_permissions: ["rbac"],
   rbac_users: ["rbac"],
+  bumg_profile: ["bumg_profile", "bumg_dashboard"],
+  bumg_management: ["bumg_management", "bumg_profile"],
+  announcements: ["bumg_announcements"],
+  documents: ["bumg_documents"],
+  audit_logs: ["bumg_audit"],
+  business_units: ["bumg_units"],
+  financial_categories: ["bumg_finance"],
+  financial_transactions: ["bumg_finance"],
+  assets: ["bumg_assets"],
+  asset_maintenance: ["bumg_assets"],
+  customers: ["bumg_customers"],
+  service_requests: ["bumg_service_requests"],
+  complaints: ["bumg_complaints"],
+  umkm: ["bumg_umkm"],
+  waste_customers: ["bumg_waste_customers"],
+  waste_officers: ["bumg_waste_officers"],
+  waste_schedules: ["bumg_waste_schedules"],
+  waste_transactions: ["bumg_waste_payments"],
+  waste_bank: ["bumg_waste_bank"],
+  waste_bank_records: ["bumg_waste_bank"],
+  donors: ["bumg_donations"],
+  donation_payments: ["bumg_donations"],
+  donation_allocations: ["bumg_donations"],
+  performance_indicators: ["bumg_performance"],
+  performance_realizations: ["bumg_performance"],
+  performance_evaluations: ["bumg_performance"],
 };
 
 const OP_ACTION = { insert: "create", update: "edit", upsert: "edit", delete: "delete" } as const;
@@ -89,7 +115,12 @@ async function fetchRemoteCtx(): Promise<RbacCtx | null> {
       error: { message?: string } | null;
     }>;
     if (!rolesRes.data || !permRes.data || rolesRes.error || permRes.error) return null;
-    return { roles: rolesRes.data as RbacRole[], permissions: permRes.data as RbacPermission[] };
+    // Remote `[]` (RLS membatasi baca tanpa token / tabel kosong / filter
+    // server) BUKAN berarti "tidak ada role". Jangan kalahkan fallback lokal
+    // dengan konteks kosong; supabase RLS tetap memblokir mutasi tanpa izin.
+    const roles = rolesRes.data as RbacRole[];
+    if (roles.length === 0) return null;
+    return { roles, permissions: permRes.data as RbacPermission[] };
   } catch {
     return null;
   }
@@ -132,6 +163,9 @@ export function evaluateMutation(
 ): { allowed: boolean; modules: string[]; action: "view" | "create" | "edit" | "delete" } {
   const action = OP_ACTION[op];
   const modules = TABLE_MODULES[table] ?? [];
+  // Audit log adalah catatan sistem: setiap admin yang sudah login boleh
+  // menulisnya walau tidak punya izin modul `bumg_audit` (mis. Bendahara).
+  if (table === "audit_logs" && op === "insert") return { allowed: true, modules, action };
   if (modules.length === 0) return { allowed: true, modules, action };
   if (allowWithoutSession && roleId == null) return { allowed: true, modules, action };
   const allowed = modules.some((m) => canDo(ctx.roles, ctx.permissions, roleId, m, action));
@@ -188,6 +222,7 @@ function allowedByServerModules(
 ): boolean {
   const action = OP_ACTION[op];
   const modules = TABLE_MODULES[table] ?? [];
+  if (table === "audit_logs" && op === "insert") return true;
   if (modules.length === 0) return true;
   if (identity.is_system) return true;
   return modules.some((m) => {
@@ -195,6 +230,18 @@ function allowedByServerModules(
     return perm ? Boolean(perm[action]) : false;
   });
 }
+
+/**
+ * Tabel yang boleh di-INSERT oleh pengunjung tanpa sesi admin (formulir publik).
+ * Harus konsisten dengan policy RLS `*_public_insert` di Supabase.
+ */
+export const PUBLIC_INSERT_TABLES = new Set([
+  "contact_messages",
+  "service_requests",
+  "complaints",
+  "umkm",
+  "donors",
+]);
 
 /** Pesan penolakan siap ditampilkan, atau null bila diizinkan. */
 export async function checkMutation(
@@ -204,9 +251,13 @@ export async function checkMutation(
   if (typeof window === "undefined") return null; // SSR: hanya dijalankan di browser
   const { getSession } = await import("./auth");
   const session = getSession();
+  const isPublicInsert = op === "insert" && PUBLIC_INSERT_TABLES.has(table);
+
+  // Formulir publik: tidak butuh session + tidak menolak session expired/role
+  // tanpa izin. Keamanan tetap ditegakkan RLS `*_public_insert` di Supabase.
+  if (isPublicInsert) return null;
+
   if (!session) {
-    // Formulir kontak publik tetap boleh mengisi contact_messages.
-    if (table === "contact_messages" && op === "insert") return null;
     return "Sesi berakhir. Muat ulang halaman dan masuk kembali untuk melanjutkan.";
   }
 

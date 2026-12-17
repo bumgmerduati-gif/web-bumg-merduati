@@ -4,7 +4,7 @@ import KontakPageClient from "./KontakPageClient";
 
 export const metadata: Metadata = staticPageMetadata(
   "Hubungi Kami",
-  "Alamat, nomor telepon, email, media sosial, dan lokasi peta kantor Yayasan Timang / LSM Timang di Aceh.",
+  "Alamat, nomor telepon, email, media sosial, dan lokasi peta kantor BUMG Taman Siswa Merduati di Aceh.",
   "/kontak/"
 );
 

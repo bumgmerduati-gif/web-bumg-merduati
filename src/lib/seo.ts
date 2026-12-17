@@ -8,10 +8,10 @@ import { stripHtmlTags } from "@/lib/plainText";
  * fallback ke `public/recovery-data/*.json` — lihat `findLocalOrRemoteRow`.
  *
  * Tanpa `generateMetadata`, tautan yang dibagikan ke media sosial / hasil
- * pencarian hanya memakai metadata root (judul "LSM Timang").
+ * pencarian hanya memakai metadata root (judul "BUMG Taman Siswa Merduati").
  */
 
-const FALLBACK_IMAGE = "/LogoTimang.svg";
+const FALLBACK_IMAGE = "/og-image.png";
 const DESCRIPTION_LIMIT = 160;
 
 /** Ambil nilai teks pertama yang terisi dari daftar kolom. */
@@ -28,6 +28,20 @@ export function clampDescription(text: string): string {
   const clean = stripHtmlTags(text);
   if (clean.length <= DESCRIPTION_LIMIT) return clean;
   return `${clean.slice(0, DESCRIPTION_LIMIT - 1).trimEnd()}…`;
+}
+
+/**
+ * Foto lama hasil upload di lingkungan pengembangan menyimpan origin
+ * `http://127.0.0.1:8080` di database. Metadata OG tidak melewati lapisan
+ * rewrite klien, jadi origin lokal diganti origin situs saat build.
+ */
+function normalizeMediaUrl(url: string): string {
+  const match = url.match(
+    /^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?(\/uploads\/[^\s"'<>]+)$/i
+  );
+  if (!match) return url;
+  const base = (process.env.NEXT_PUBLIC_SITE_URL || "").trim().replace(/\/+$/, "");
+  return base ? `${base}${match[1]}` : url;
 }
 
 interface RowMetadataOptions {
@@ -63,11 +77,13 @@ export async function buildRowMetadata({
   const title = row ? firstText(row, titleFields) : "";
   const description = row ? clampDescription(firstText(row, descriptionFields)) : "";
   const image =
-    row && imageField ? firstText(row, [imageField]) || FALLBACK_IMAGE : FALLBACK_IMAGE;
+    row && imageField
+      ? normalizeMediaUrl(firstText(row, [imageField])) || FALLBACK_IMAGE
+      : FALLBACK_IMAGE;
   const finalTitle = title || fallbackTitle;
 
   return {
-    title,
+    title: finalTitle,
     description: description || undefined,
     alternates: { canonical: path },
     openGraph: {
@@ -105,7 +121,7 @@ export function staticPageMetadata(
       url: path,
       title,
       description,
-      images: [{ url: FALLBACK_IMAGE, alt: "Logo Timang" }],
+      images: [{ url: FALLBACK_IMAGE, alt: "Logo BUMG Taman Siswa Merduati" }],
     },
     twitter: {
       card: "summary_large_image",

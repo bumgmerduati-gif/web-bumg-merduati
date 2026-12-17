@@ -23,11 +23,11 @@ export default function LayerToggle({
           type="checkbox"
           checked={showGeoJSON}
           onChange={(e) => setShowGeoJSON(e.target.checked)}
-          className="w-3 h-3 rounded text-[#1d4e89]"
+          className="w-3 h-3 rounded text-[#026FA8]"
         />
         <span
           className="w-3 h-3 rounded-full"
-          style={{ backgroundColor: "#f59e0b" }}
+          style={{ backgroundColor: "#10B981" }}
         />
         Batas Wilayah
       </label>
@@ -36,11 +36,11 @@ export default function LayerToggle({
           type="checkbox"
           checked={showKabupaten}
           onChange={(e) => setShowKabupaten(e.target.checked)}
-          className="w-3 h-3 rounded text-[#1d4e89]"
+          className="w-3 h-3 rounded text-[#026FA8]"
         />
         <span
           className="w-3 h-3 rounded-full"
-          style={{ backgroundColor: "#fbbf24" }}
+          style={{ backgroundColor: "#E6F2FB" }}
         />
         Batas Kabupaten
       </label>

@@ -3,7 +3,11 @@
 import React, { useState, useEffect } from "react";
 import type { Post } from "@/types";
 import RichTextEditor from "./RichTextEditor";
+import NewsAiForm from "./NewsAiForm";
+import MediaPicker from "./MediaPicker";
 import { supabase } from "@/lib/supabaseClient";
+import { sanitizeHtml } from "@/lib/sanitizeHtml";
+import type { MediaItem } from "@/lib/newsAutomation";
 
 interface Props {
   posts: Post[];
@@ -12,9 +16,10 @@ interface Props {
   setPostTitle: (v: string) => void;
   postContent: string;
   setPostContent: (v: string) => void;
-  postImage: File | null;
-  setPostImage: (f: File | null) => void;
-  currentPostImageUrl: string;
+  postMediaFiles: File[];
+  setPostMediaFiles: React.Dispatch<React.SetStateAction<File[]>>;
+  existingPostMedia: MediaItem[];
+  setExistingPostMedia: React.Dispatch<React.SetStateAction<MediaItem[]>>;
   postCredit: string;
   setPostCredit: (v: string) => void;
   currentPostCredit: string;
@@ -28,6 +33,7 @@ interface Props {
   handleStartEditPost: (post: Post) => void;
   handleCancelEditPost: () => void;
   handleSavePost: (e: React.FormEvent) => Promise<void>;
+  handleClearPostPhoto: () => Promise<void>;
   handleDelete: (table: string, id: number, callback: () => void) => void;
   fetchPosts: () => void;
   onAutoTagAllPosts?: () => Promise<void>;
@@ -57,9 +63,10 @@ export default function PostsManager({
   setPostTitle,
   postContent,
   setPostContent,
-  postImage,
-  setPostImage,
-  currentPostImageUrl,
+  postMediaFiles,
+  setPostMediaFiles,
+  existingPostMedia,
+  setExistingPostMedia,
   postCredit,
   setPostCredit,
   currentPostCredit,
@@ -73,6 +80,7 @@ export default function PostsManager({
   handleStartEditPost,
   handleCancelEditPost,
   handleSavePost,
+  handleClearPostPhoto,
   handleDelete,
   fetchPosts,
   onAutoTagAllPosts,
@@ -391,11 +399,13 @@ export default function PostsManager({
   };
 
   return (
+    <>
+    <NewsAiForm fetchPosts={fetchPosts} />
     <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm space-y-6">
       <h2 className="text-sm font-bold text-gray-900 border-b pb-2">
         {editingPostId !== null ? "Edit Berita" : "Tambah Berita Baru"}
         {editingPostId !== null && (
-          <span className="text-xs text-gray-400 ml-2">(ID: {editingPostId})</span>
+          <span className="text-xs text-gray-500 ml-2">(ID: {editingPostId})</span>
         )}
       </h2>
 
@@ -464,7 +474,7 @@ export default function PostsManager({
                   type="button"
                   onClick={handleAddNewCategory}
                   disabled={loadingCategories}
-                  className="text-xs bg-green-600 text-white px-3 py-2 rounded hover:bg-green-700 disabled:opacity-50"
+                  className="text-xs bg-[#1565C0] text-white px-3 py-2 rounded hover:bg-[#142D4E] disabled:opacity-50"
                 >
                   {loadingCategories ? "Menyimpan..." : "Tambah"}
                 </button>
@@ -481,7 +491,7 @@ export default function PostsManager({
               </div>
             )}
           </div>
-          <p className="text-[10px] text-gray-400 mt-1">Kategori digunakan untuk mengelompokkan berita.</p>
+          <p className="text-[10px] text-gray-500 mt-1">Kategori digunakan untuk mengelompokkan berita.</p>
         </div>
 
         {/* PROGRAM */}
@@ -500,7 +510,7 @@ export default function PostsManager({
               </option>
             ))}
           </select>
-          <p className="text-[10px] text-gray-400 mt-1">Program digunakan untuk menghubungkan berita dengan fokus program di website.</p>
+          <p className="text-[10px] text-gray-500 mt-1">Program digunakan untuk menghubungkan berita dengan fokus program di website.</p>
         </div>
 
         {/* TAG */}
@@ -513,13 +523,13 @@ export default function PostsManager({
                 return tag ? (
                   <span
                     key={tag.id}
-                    className="inline-flex items-center gap-1 bg-blue-100 text-blue-700 text-xs px-2 py-1 rounded-full"
+                    className="inline-flex items-center gap-1 bg-[#DBEAFE] text-[#1565C0] text-xs px-2 py-1 rounded-full"
                   >
                     {tag.name}
                     <button
                       type="button"
                       onClick={() => handleToggleTag(tag.id)}
-                      className="text-blue-500 hover:text-blue-700"
+                      className="text-[#1565C0] hover:text-[#1565C0]"
                     >
                       ×
                     </button>
@@ -573,7 +583,7 @@ export default function PostsManager({
                   type="button"
                   onClick={() => handleAddNewTag()}
                   disabled={loadingTags}
-                  className="text-xs bg-green-600 text-white px-3 py-2 rounded hover:bg-green-700 disabled:opacity-50"
+                  className="text-xs bg-[#1565C0] text-white px-3 py-2 rounded hover:bg-[#142D4E] disabled:opacity-50"
                 >
                   {loadingTags ? "Menyimpan..." : "Tambah"}
                 </button>
@@ -590,7 +600,7 @@ export default function PostsManager({
               </div>
             )}
           </div>
-          <p className="text-[10px] text-gray-400 mt-1">
+          <p className="text-[10px] text-gray-500 mt-1">
             💡 Gunakan koma (,) untuk menambahkan beberapa tag sekaligus. Tag baru akan muncul di dropdown untuk dipilih.
           </p>
         </div>
@@ -631,27 +641,29 @@ export default function PostsManager({
         </div>
 
         <div>
-          <label className="block text-xs font-bold text-gray-700 mb-1">
-            {editingPostId !== null ? "Ganti Foto Utama (Opsional)" : "Foto Utama"}
-          </label>
-          <input
-            type="file"
-            accept="image/*"
-            onChange={(e) => setPostImage(e.target.files?.[0] || null)}
-            className="w-full text-sm text-gray-500 border rounded-lg p-3"
+          <MediaPicker
+            files={postMediaFiles}
+            onFilesChange={setPostMediaFiles}
+            existing={existingPostMedia}
+            onExistingChange={setExistingPostMedia}
+            disabled={loading}
+            label={editingPostId !== null ? "Media Berita (Tambah / Hapus)" : "Media Berita"}
           />
-          {editingPostId !== null && (
-            <p className="text-[10px] text-gray-400 mt-1">Biarkan kosong jika tidak ingin mengganti gambar.</p>
+          {editingPostId !== null && (existingPostMedia.length > 0 || postMediaFiles.length > 0) && (
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => void handleClearPostPhoto()}
+              className="mt-2 text-[11px] font-bold text-red-600 hover:underline disabled:opacity-50"
+            >
+              Kosongkan Semua Media
+            </button>
           )}
-          {currentPostImageUrl && !postImage && (
-            <div className="mt-2">
-              <p className="text-[10px] text-gray-500 mb-1">Foto Saat Ini:</p>
-              <img
-                src={currentPostImageUrl}
-                alt="Current"
-                className="w-full h-32 object-cover rounded-lg border"
-              />
-            </div>
+          {editingPostId !== null && (
+            <p className="text-[10px] text-gray-500 mt-1">
+              Media lama tetap tersimpan; tambahkan file baru atau hapus item untuk mengganti.
+              Gambar pertama dipakai sebagai gambar utama (`image_url`).
+            </p>
           )}
         </div>
 
@@ -659,18 +671,12 @@ export default function PostsManager({
           <label className="block text-xs font-bold text-gray-700 mb-1">Sumber / Kredit Gambar</label>
           <input
             type="text"
-            value={editingPostId !== null ? currentPostCredit : postCredit}
-            onChange={(e) => {
-              if (editingPostId !== null) {
-                setPostCredit(e.target.value);
-              } else {
-                setPostCredit(e.target.value);
-              }
-            }}
+            value={postCredit}
+            onChange={(e) => setPostCredit(e.target.value)}
             className="w-full border rounded-lg p-3 text-sm"
-            placeholder="Contoh: Dokumentasi LSM Timang"
+            placeholder="Contoh: Dokumentasi BUMG Taman Siswa Merduati"
           />
-          <p className="text-[10px] text-gray-400 mt-1">Akan ditampilkan di sisi kiri gambar.</p>
+          <p className="text-[10px] text-gray-500 mt-1">Akan ditampilkan di sisi kiri gambar.</p>
         </div>
 
         <button
@@ -678,8 +684,8 @@ export default function PostsManager({
           disabled={loading}
           className={`font-bold text-sm px-6 py-3 rounded-lg w-full transition-colors ${
             editingPostId !== null
-              ? "bg-amber-600 hover:bg-amber-700"
-              : "bg-[#1d4e89] hover:bg-[#153a66]"
+              ? "bg-[#1565C0] hover:bg-[#142D4E]"
+              : "bg-[#1565C0] hover:bg-[#142D4E]"
           } text-white disabled:opacity-50`}
         >
           {loading ? "Menyimpan..." : editingPostId !== null ? "Update Berita" : "Terbitkan Berita"}
@@ -694,7 +700,7 @@ export default function PostsManager({
             <p className="text-sm text-gray-600 mb-4">
               Kategori <strong>&ldquo;{categoryToDeleteName}&rdquo;</strong> masih digunakan oleh <strong>{categoryToDeleteCount}</strong> berita.
               {categoryToDeleteCount > 0 && (
-                <span className="block mt-2 text-amber-600">
+                <span className="block mt-2 text-[#1565C0]">
                   Jika Anda tetap menghapus, semua berita yang menggunakan kategori ini akan kehilangan kategori (di-set NULL).
                 </span>
               )}
@@ -726,14 +732,14 @@ export default function PostsManager({
             <button
               onClick={async () => { await onAutoTagAllPosts(); }}
               disabled={loading}
-              className="bg-purple-50 text-purple-700 hover:bg-purple-100 text-xs font-bold px-3 py-1.5 rounded-lg border border-purple-200 disabled:opacity-50"
+              className="bg-[#DBEAFE] text-[#1565C0] hover:bg-[#DBEAFE] text-xs font-bold px-3 py-1.5 rounded-lg border border-[#DBEAFE] disabled:opacity-50"
             >
               ⚡ Auto-tag Semua Berita
             </button>
           )}
         </div>
         {posts.length === 0 ? (
-          <p className="text-xs text-gray-400 py-4 text-center">Belum ada artikel berita.</p>
+          <p className="text-xs text-gray-500 py-4 text-center">Belum ada artikel berita.</p>
         ) : (
           <div className="divide-y space-y-3">
             {posts.map((item) => {
@@ -745,26 +751,26 @@ export default function PostsManager({
                   <div className="flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       {category && (
-                        <span className="text-[10px] bg-blue-100 text-[#1d4e89] font-bold px-2 py-0.5 rounded-full">
+                        <span className="text-[10px] bg-[#DBEAFE] text-[#1565C0] font-bold px-2 py-0.5 rounded-full">
                           {category.name}
                         </span>
                       )}
                       {program && (
-                        <span className="text-[10px] bg-purple-100 text-purple-700 font-bold px-2 py-0.5 rounded-full">
+                        <span className="text-[10px] bg-[#DBEAFE] text-[#1565C0] font-bold px-2 py-0.5 rounded-full">
                           {program.title}
                         </span>
                       )}
-                      <span className="text-[10px] text-gray-400">
+                      <span className="text-[10px] text-gray-500">
                         {new Date(item.created_at).toLocaleDateString("id-ID")}
                       </span>
                     </div>
                     <h3 className="text-sm font-bold text-gray-800 mt-1">{item.title}</h3>
                     <div
                       className="text-xs text-gray-500 line-clamp-2 mt-0.5"
-                      dangerouslySetInnerHTML={{ __html: item.content || "" }}
+                      dangerouslySetInnerHTML={{ __html: sanitizeHtml(item.content) }}
                     />
                     {item.credit && (
-                      <p className="text-[10px] text-gray-400 mt-1">📷 {item.credit}</p>
+                      <p className="text-[10px] text-gray-500 mt-1">📷 {item.credit}</p>
                     )}
                     {/* ===== TAMPILKAN TAG DI DAFTAR BERITA ===== */}
                     {postTags.length > 0 && (
@@ -772,7 +778,7 @@ export default function PostsManager({
                         {postTags.map((tag) => (
                           <span
                             key={tag.id}
-                            className="text-[10px] bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full"
+                            className="text-[10px] bg-[#DBEAFE] text-[#1565C0] px-2 py-0.5 rounded-full"
                           >
                             {tag.name}
                           </span>
@@ -783,7 +789,7 @@ export default function PostsManager({
                   <div className="flex items-center gap-3 flex-shrink-0">
                     <button
                       onClick={() => handleEditClick(item)}
-                      className="text-amber-600 text-xs font-bold hover:underline"
+                      className="text-[#1565C0] text-xs font-bold hover:underline"
                     >
                       Edit
                     </button>
@@ -801,5 +807,6 @@ export default function PostsManager({
         )}
       </div>
     </div>
+    </>
   );
 }

@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { translateText } from "@/lib/translate";
 import RichTextEditor from "./RichTextEditor";
+import { sanitizeHtml } from "@/lib/sanitizeHtml";
 
 interface WorkAreaHighlight {
   id: number;
@@ -104,14 +105,16 @@ export default function WorkAreaHighlightsManager() {
 
     try {
       if (editingId) {
-        await supabase.from("work_area_highlights").update(payload).eq("id", editingId);
+        const { error } = await supabase.from("work_area_highlights").update(payload).eq("id", editingId);
+        if (error) throw error;
         setMessage({ type: 'success', text: 'Highlight berhasil diperbarui!' });
       } else {
-        await supabase.from("work_area_highlights").insert([payload]);
+        const { error } = await supabase.from("work_area_highlights").insert([payload]);
+        if (error) throw error;
         setMessage({ type: 'success', text: 'Highlight berhasil ditambahkan!' });
       }
       resetForm();
-      fetchItems();
+      await fetchItems();
     } catch (err: any) {
       setMessage({ type: 'error', text: 'Gagal menyimpan: ' + err.message });
     } finally {
@@ -157,7 +160,7 @@ export default function WorkAreaHighlightsManager() {
     if (error) {
       alert("Gagal mengubah status: " + error.message);
     } else {
-      fetchItems();
+      await fetchItems();
     }
   };
 
@@ -167,7 +170,7 @@ export default function WorkAreaHighlightsManager() {
     if (error) {
       alert("Gagal menghapus: " + error.message);
     } else {
-      fetchItems();
+      await fetchItems();
     }
   };
 
@@ -175,18 +178,22 @@ export default function WorkAreaHighlightsManager() {
     const prevItem = items.find(item => item.display_order === currentOrder - 1);
     if (!prevItem) return;
     
-    await supabase.from("work_area_highlights").update({ display_order: currentOrder }).eq("id", prevItem.id);
-    await supabase.from("work_area_highlights").update({ display_order: currentOrder - 1 }).eq("id", id);
-    fetchItems();
+    const { error: firstError } = await supabase.from("work_area_highlights").update({ display_order: currentOrder }).eq("id", prevItem.id);
+    if (firstError) { setMessage({ type: 'error', text: 'Gagal mengurutkan: ' + firstError.message }); return; }
+    const { error: secondError } = await supabase.from("work_area_highlights").update({ display_order: currentOrder - 1 }).eq("id", id);
+    if (secondError) setMessage({ type: 'error', text: 'Gagal mengurutkan: ' + secondError.message });
+    await fetchItems();
   };
 
   const moveDown = async (id: number, currentOrder: number) => {
     const nextItem = items.find(item => item.display_order === currentOrder + 1);
     if (!nextItem) return;
     
-    await supabase.from("work_area_highlights").update({ display_order: currentOrder }).eq("id", nextItem.id);
-    await supabase.from("work_area_highlights").update({ display_order: currentOrder + 1 }).eq("id", id);
-    fetchItems();
+    const { error: firstError } = await supabase.from("work_area_highlights").update({ display_order: currentOrder }).eq("id", nextItem.id);
+    if (firstError) { setMessage({ type: 'error', text: 'Gagal mengurutkan: ' + firstError.message }); return; }
+    const { error: secondError } = await supabase.from("work_area_highlights").update({ display_order: currentOrder + 1 }).eq("id", id);
+    if (secondError) setMessage({ type: 'error', text: 'Gagal mengurutkan: ' + secondError.message });
+    await fetchItems();
   };
 
   return (
@@ -194,7 +201,7 @@ export default function WorkAreaHighlightsManager() {
       <h2 className="text-sm font-bold text-gray-900 border-b pb-2">2. Kelola Highlight Wilayah Kerja (Info Cards)</h2>
 
       {message && (
-        <div className={`p-3 rounded-lg text-sm ${message.type === 'success' ? 'bg-green-100 text-green-700' : message.type === 'error' ? 'bg-red-100 text-red-700' : 'bg-blue-100 text-blue-700'}`}>
+        <div className={`p-3 rounded-lg text-sm ${message.type === 'success' ? 'bg-[#DBEAFE] text-[#1565C0]' : message.type === 'error' ? 'bg-red-100 text-red-700' : 'bg-[#DBEAFE] text-[#1565C0]'}`}>
           {message.text}
         </div>
       )}
@@ -227,7 +234,7 @@ export default function WorkAreaHighlightsManager() {
                   key={icon}
                   type="button"
                   onClick={() => setFormData({ ...formData, icon })}
-                  className={`text-sm p-1 rounded border ${formData.icon === icon ? 'bg-[#1d4e89] text-white border-[#1d4e89]' : 'bg-gray-50 hover:bg-gray-100 border-gray-200'}`}
+                  className={`text-sm p-1 rounded border ${formData.icon === icon ? 'bg-[#1565C0] text-white border-[#1565C0]' : 'bg-gray-50 hover:bg-gray-100 border-gray-200'}`}
                 >
                   {icon}
                 </button>
@@ -242,7 +249,7 @@ export default function WorkAreaHighlightsManager() {
               onChange={(e) => setFormData({ ...formData, display_order: parseInt(e.target.value) || 0 })}
               className="w-full border rounded-lg p-2 text-sm"
             />
-            <p className="text-[10px] text-gray-400 mt-1">Semakin kecil angka, semakin atas tampilannya.</p>
+            <p className="text-[10px] text-gray-500 mt-1">Semakin kecil angka, semakin atas tampilannya.</p>
           </div>
           <div className="flex items-end">
             <div className="flex items-center gap-2">
@@ -273,7 +280,7 @@ export default function WorkAreaHighlightsManager() {
                 type="button"
                 onClick={() => handleTranslate("title", "id2en")}
                 disabled={translating === "title_id2en" || !formData.title_id.trim()}
-                className="text-xs px-3 py-1 bg-green-100 text-green-700 rounded hover:bg-green-200 disabled:opacity-50 transition"
+                className="text-xs px-3 py-1 bg-[#DBEAFE] text-[#1565C0] rounded hover:bg-[#DBEAFE] disabled:opacity-50 transition"
               >
                 {translating === "title_id2en" ? "Menerjemahkan..." : "🇮🇩 → 🇺🇸 Terjemahkan ke EN"}
               </button>
@@ -294,7 +301,7 @@ export default function WorkAreaHighlightsManager() {
                 type="button"
                 onClick={() => handleTranslate("title", "en2id")}
                 disabled={translating === "title_en2id" || !formData.title_en.trim()}
-                className="text-xs px-3 py-1 bg-blue-100 text-blue-700 rounded hover:bg-blue-200 disabled:opacity-50 transition"
+                className="text-xs px-3 py-1 bg-[#DBEAFE] text-[#1565C0] rounded hover:bg-[#DBEAFE] disabled:opacity-50 transition"
               >
                 {translating === "title_en2id" ? "Menerjemahkan..." : "🇺🇸 → 🇮🇩 Terjemahkan ke ID"}
               </button>
@@ -316,7 +323,7 @@ export default function WorkAreaHighlightsManager() {
                 type="button"
                 onClick={() => handleTranslate("description", "id2en")}
                 disabled={translating === "description_id2en" || !formData.description_id.trim()}
-                className="text-xs px-3 py-1 bg-green-100 text-green-700 rounded hover:bg-green-200 disabled:opacity-50 transition"
+                className="text-xs px-3 py-1 bg-[#DBEAFE] text-[#1565C0] rounded hover:bg-[#DBEAFE] disabled:opacity-50 transition"
               >
                 {translating === "description_id2en" ? "Menerjemahkan..." : "🇮🇩 → 🇺🇸 Terjemahkan ke EN"}
               </button>
@@ -335,7 +342,7 @@ export default function WorkAreaHighlightsManager() {
                 type="button"
                 onClick={() => handleTranslate("description", "en2id")}
                 disabled={translating === "description_en2id" || !formData.description_en.trim()}
-                className="text-xs px-3 py-1 bg-blue-100 text-blue-700 rounded hover:bg-blue-200 disabled:opacity-50 transition"
+                className="text-xs px-3 py-1 bg-[#DBEAFE] text-[#1565C0] rounded hover:bg-[#DBEAFE] disabled:opacity-50 transition"
               >
                 {translating === "description_en2id" ? "Menerjemahkan..." : "🇺🇸 → 🇮🇩 Terjemahkan ke ID"}
               </button>
@@ -346,7 +353,7 @@ export default function WorkAreaHighlightsManager() {
         <button
           type="submit"
           disabled={loading}
-          className="bg-[#1d4e89] text-white font-bold text-sm px-6 py-2 rounded-lg hover:bg-[#153a66] disabled:opacity-50 transition-colors"
+          className="bg-[#1565C0] text-white font-bold text-sm px-6 py-2 rounded-lg hover:bg-[#142D4E] disabled:opacity-50 transition-colors"
         >
           {loading ? 'Menyimpan...' : editingId ? 'Update Highlight' : 'Tambah Highlight'}
         </button>
@@ -365,41 +372,44 @@ export default function WorkAreaHighlightsManager() {
                     <span className="text-lg">{item.icon}</span>
                     <span className="text-xs font-mono bg-gray-100 px-2 py-0.5 rounded">#{item.display_order}</span>
                     <span className="text-sm font-bold">{item.title_id}</span>
-                    <span className="text-xs text-gray-400">({item.title_en})</span>
+                    <span className="text-xs text-gray-500">({item.title_en})</span>
                     <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${
-                      item.is_active ? "bg-green-100 text-green-700" : "bg-gray-200 text-gray-500"
+                      item.is_active ? "bg-[#DBEAFE] text-[#1565C0]" : "bg-gray-200 text-gray-500"
                     }`}>
                       {item.is_active ? "Tampil" : "Disembunyikan"}
                     </span>
                   </div>
                   <div 
                     className="text-xs text-gray-500 line-clamp-2 mt-0.5"
-                    dangerouslySetInnerHTML={{ __html: (item.description_id || "").substring(0, 150) + '...' }}
+                    dangerouslySetInnerHTML={{ __html: sanitizeHtml((item.description_id || "").substring(0, 150) + "...") }}
                   />
                 </div>
                 <div className="flex items-center gap-1 flex-shrink-0">
                   <button
+                    type="button"
                     onClick={() => moveUp(item.id, item.display_order)}
-                    className="text-gray-400 hover:text-gray-600 text-sm"
+                    className="text-gray-500 hover:text-gray-600 text-sm"
                     title="Naik"
                   >
                     ↑
                   </button>
                   <button
+                    type="button"
                     onClick={() => moveDown(item.id, item.display_order)}
-                    className="text-gray-400 hover:text-gray-600 text-sm"
+                    className="text-gray-500 hover:text-gray-600 text-sm"
                     title="Turun"
                   >
                     ↓
                   </button>
                   <button
+                    type="button"
                     onClick={() => handleToggleActive(item.id, item.is_active)}
-                    className={`text-xs font-bold hover:underline ${item.is_active ? "text-gray-500" : "text-green-600"}`}
+                    className={`text-xs font-bold hover:underline ${item.is_active ? "text-gray-500" : "text-[#1565C0]"}`}
                   >
                     {item.is_active ? "Sembunyikan" : "Tampilkan"}
                   </button>
-                  <button onClick={() => handleEdit(item)} className="text-amber-600 text-xs font-bold hover:underline">Edit</button>
-                  <button onClick={() => handleDelete(item.id)} className="text-red-600 text-xs font-bold hover:underline">Hapus</button>
+                  <button type="button" onClick={() => handleEdit(item)} className="text-[#1565C0] text-xs font-bold hover:underline">Edit</button>
+                  <button type="button" onClick={() => handleDelete(item.id)} className="text-red-600 text-xs font-bold hover:underline">Hapus</button>
                 </div>
               </div>
             ))}

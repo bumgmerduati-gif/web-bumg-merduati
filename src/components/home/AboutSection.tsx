@@ -53,7 +53,7 @@ export default function AboutSection() {
 
   if (loading) {
     return (
-      <section className="py-20 px-4 bg-gray-50/50">
+      <section className="py-16 sm:py-24 px-4 bg-gray-50/50">
         <div className="max-w-6xl mx-auto">
           <div className="bg-white/80 backdrop-blur-sm p-8 rounded-3xl shadow-sm border border-gray-100 animate-pulse">
             <div className="h-8 w-48 bg-gray-200 rounded mb-4"></div>
@@ -87,20 +87,20 @@ export default function AboutSection() {
   const preview = plainText.substring(0, 200) + (plainText.length > 200 ? "..." : "");
 
   return (
-    <section className="py-20 px-4 bg-gradient-to-br from-slate-50/80 via-white to-blue-50/60">
+    <section className="py-20 px-4 bg-gradient-to-br from-slate-50/80 via-white to-[#E6F2FB]/60">
       <div className="max-w-6xl mx-auto">
         <div className="bg-white/90 backdrop-blur-sm rounded-3xl shadow-sm border border-gray-100 p-8 md:p-12 hover:shadow-md transition-all duration-500 group">
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-12 h-1 bg-[#1d4e89]/60 rounded-full"></div>
-            <span className="text-xs font-bold text-[#1d4e89] uppercase tracking-wider">
+            <div className="w-12 h-1 bg-[#0284C7]/60 rounded-full"></div>
+            <span className="text-xs font-bold text-[#0284C7] uppercase tracking-wider">
               {language === "id" ? "Tentang Kami" : "About Us"}
             </span>
           </div>
-          <h2 className="text-3xl md:text-4xl font-bold text-[#1d4e89] mb-4">{title}</h2>
+          <h2 className="text-3xl md:text-4xl font-bold text-[#0284C7] mb-4">{title}</h2>
           <p className="text-base text-gray-600 leading-relaxed max-w-3xl">{preview}</p>
           <Link
             href="/about"
-            className="inline-flex items-center gap-2 mt-6 text-[#1d4e89] font-bold hover:gap-3 transition-all duration-300 group-hover:text-[#153a66]"
+            className="inline-flex items-center gap-2 mt-6 text-[#0284C7] font-bold hover:gap-3 transition-all duration-300 group-hover:text-[#0A2540]"
           >
             {language === "id" ? "Baca selengkapnya" : "Read more"}
             <FaArrowRight className="text-sm transition-transform duration-300 group-hover:translate-x-1" />

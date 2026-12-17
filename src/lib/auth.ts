@@ -12,8 +12,11 @@
 "use client";
 
 import { supabase } from "./supabaseClient";
+import { isRemoteConfigured, isSupabaseAuthMode } from "./clientBase";
 
-export const SESSION_KEY = "timang-session-v1";
+export const SESSION_KEY = "bumg-session-v1";
+/** Kunci sesi lama (sebelum rebranding) — dibaca sekali lalu dimigrasikan. */
+const LEGACY_SESSION_KEY = "timang-session-v1";
 
 export interface AdminSession {
   user_id: number;
@@ -31,12 +34,19 @@ export { sha256Hex, hashPassword, newSalt, newToken } from "./hash";
 
 export function getSession(): AdminSession | null {
   try {
-    const raw = window.localStorage.getItem(SESSION_KEY);
+    const raw =
+      window.localStorage.getItem(SESSION_KEY) ??
+      window.localStorage.getItem(LEGACY_SESSION_KEY);
     if (!raw || !raw.trim()) return null;
     const parsed = JSON.parse(raw) as AdminSession;
     // Bentuk sesi tidak dikenal (mis. localStorage korup / keisi HTML oleh
     // extension) → anggap tidak ada sesi, jangan lempar SyntaxError mentah.
     if (!parsed || typeof parsed !== "object" || typeof parsed.user_id !== "number") return null;
+    // Migrasi sesi lama ke kunci baru (tanpa memaksa login ulang).
+    if (!window.localStorage.getItem(SESSION_KEY)) {
+      window.localStorage.setItem(SESSION_KEY, JSON.stringify(parsed));
+      window.localStorage.removeItem(LEGACY_SESSION_KEY);
+    }
     return parsed;
   } catch {
     return null;
@@ -52,6 +62,7 @@ export function setSession(session: AdminSession) {
 export function clearSession() {
   try {
     window.localStorage.removeItem(SESSION_KEY);
+    window.localStorage.removeItem(LEGACY_SESSION_KEY);
   } catch { /* abaikan */ }
 }
 
@@ -62,12 +73,51 @@ export interface LoginResult {
 }
 
 /**
- * Verifikasi email+password lewat RPC `verify_admin_login` (hybrid: Supabase →
- * implementasi lokal). Hash password tidak pernah dikirim ke/dari browser.
+ * Verifikasi email+password.
+ *
+ * Dua jalur:
+ *  - `NEXT_PUBLIC_BUMG_AUTH_MODE=supabase` → password diverifikasi Supabase Auth
+ *    (bcrypt), lalu RPC `bumg_auth_issue_session` menerbitkan token sesi aplikasi.
+ *  - default → RPC `verify_admin_login` (SHA-256+salt, kompatibel mode lokal).
  */
 export async function loginWithCredentials(emailRaw: string, password: string): Promise<LoginResult> {
   const email = emailRaw.trim().toLowerCase();
   if (!email || !password) return { ok: false, error: "Email dan password wajib diisi." };
+
+  if (isSupabaseAuthMode() && isRemoteConfigured()) {
+    const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
+    if (authError) return { ok: false, error: "Email atau password salah, atau akun dinonaktifkan." };
+    if (!authData?.user) return { ok: false, error: "Login Supabase Auth gagal." };
+
+    const { data, error } = await supabase.rpc("bumg_auth_issue_session");
+    if (error) {
+      return {
+        ok: false,
+        error:
+          "Login berhasil tetapi akun belum ditautkan ke RBAC. Hubungi Super Admin: " + error.message,
+      };
+    }
+    const row = (Array.isArray(data) ? data[0] : data) as
+      | { user_id: number; name: string; email: string; role_id: number | null; session_token: string }
+      | null
+      | undefined;
+    if (!row || row.user_id === undefined) {
+      return { ok: false, error: "Akun belum ditautkan ke pengguna BUMG (lihat auth_bridge.sql)." };
+    }
+    const session: AdminSession = {
+      user_id: row.user_id,
+      name: row.name,
+      email: row.email,
+      role_id: row.role_id,
+      login_at: new Date().toISOString(),
+      token: row.session_token ?? null,
+    };
+    setSession(session);
+    return { ok: true, session };
+  }
 
   const { data, error } = await supabase.rpc("verify_admin_login", {
     p_email: email,
@@ -106,6 +156,11 @@ export async function logout(): Promise<void> {
     try {
       await supabase.rpc("admin_logout", { p_token: s.token });
     } catch { /* token lokal tetap dihapus di bawah */ }
+  }
+  if (isSupabaseAuthMode() && isRemoteConfigured()) {
+    try {
+      await supabase.auth.signOut();
+    } catch { /* sesi lokal tetap dibersihkan */ }
   }
   clearSession();
 }

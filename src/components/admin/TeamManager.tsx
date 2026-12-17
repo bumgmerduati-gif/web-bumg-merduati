@@ -156,15 +156,15 @@ export default function TeamManager({
             value={memberCredit}
             onChange={(e) => setMemberCredit(e.target.value)}
             className="w-full border rounded-lg p-2 text-xs"
-            placeholder="Contoh: Dokumentasi LSM Timang"
+            placeholder="Contoh: Dokumentasi BUMG Taman Siswa Merduati"
           />
-          <p className="text-[10px] text-gray-400 mt-1">Akan ditampilkan di sisi kiri gambar.</p>
+          <p className="text-[10px] text-gray-500 mt-1">Akan ditampilkan di sisi kiri gambar.</p>
         </div>
 
         <button
           type="submit"
           disabled={loading}
-          className="bg-[#1d4e89] text-white font-bold text-xs px-4 py-2 rounded-lg w-full hover:bg-[#153a66]"
+          className="bg-[#1565C0] text-white font-bold text-xs px-4 py-2 rounded-lg w-full hover:bg-[#142D4E]"
         >
           {loading ? "Menyimpan..." : isEditing ? "Simpan Perubahan" : "Simpan Anggota Tim"}
         </button>
@@ -174,7 +174,7 @@ export default function TeamManager({
         <h2 className="text-sm font-bold text-gray-900 border-b pb-2">Daftar Tim Organisasi</h2>
 
         {team.length === 0 ? (
-          <p className="text-xs text-gray-400 py-4 text-center">Belum ada anggota tim terdaftar.</p>
+          <p className="text-xs text-gray-500 py-4 text-center">Belum ada anggota tim terdaftar.</p>
         ) : (
           <div className="divide-y space-y-3 pt-2">
             {team.map((m) => (
@@ -192,16 +192,16 @@ export default function TeamManager({
                     </div>
                   )}
                   <div className="flex-1 min-w-0">
-                    <span className="text-[10px] bg-purple-100 text-purple-700 font-bold px-2 py-0.5 rounded inline-block">
+                    <span className="text-[10px] bg-[#DBEAFE] text-[#1565C0] font-bold px-2 py-0.5 rounded inline-block">
                       {m.role_category}
                     </span>
                     <h3 className="text-xs font-bold text-gray-800 mt-1">{m.name}</h3>
                     <p className="text-xs text-gray-500">{m.position}</p>
                     {m.bio && (
-                      <p className="text-xs text-gray-400 mt-1 line-clamp-2">{m.bio}</p>
+                      <p className="text-xs text-gray-500 mt-1 line-clamp-2">{m.bio}</p>
                     )}
                     {m.credit && (
-                      <p className="text-[10px] text-gray-400 mt-0.5">📷 {m.credit}</p>
+                      <p className="text-[10px] text-gray-500 mt-0.5">📷 {m.credit}</p>
                     )}
                   </div>
                 </div>
@@ -209,13 +209,13 @@ export default function TeamManager({
                   <button
                     type="button"
                     onClick={() => handleToggleVisibility(m)}
-                    className={`text-xs font-bold hover:underline ${m.is_visible === false ? "text-green-600" : "text-amber-600"}`}
+                    className={`text-xs font-bold hover:underline ${m.is_visible === false ? "text-[#1565C0]" : "text-[#1565C0]"}`}
                   >
                     {m.is_visible === false ? "Tampilkan" : "Sembunyikan"}
                   </button>
                   <button
                     onClick={() => handleStartEditTeamMember && handleStartEditTeamMember(m)}
-                    className="text-blue-600 text-xs font-bold hover:underline"
+                    className="text-[#1565C0] text-xs font-bold hover:underline"
                   >
                     Edit
                   </button>

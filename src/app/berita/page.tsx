@@ -4,7 +4,7 @@ import BeritaPageClient from "./BeritaPageClient";
 
 export const metadata: Metadata = staticPageMetadata(
   "Berita Terbaru",
-  "Kabar dan kegiatan terbaru Yayasan Timang / LSM Timang: publikasi, dokumentasi program pendampingan, dan aksi sosial di Aceh.",
+  "Kabar dan kegiatan terbaru BUMG Taman Siswa Merduati: publikasi, dokumentasi program pendampingan, dan aksi sosial di Aceh.",
   "/berita/"
 );
 

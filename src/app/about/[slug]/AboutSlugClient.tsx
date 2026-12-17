@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabaseClient";
 import { useLanguage } from "@/context/LanguageContext";
+import { sanitizeHtml } from "@/lib/sanitizeHtml";
 
 interface AboutItem {
   id: number;
@@ -53,8 +54,8 @@ export default function AboutSlugClient({ slug }: AboutSlugProps) {
           .order("display_order", { ascending: true });
 
         if (sectionsError || !sections || sections.length === 0) {
-          console.error("Gagal mengambil konten profil Timang:", sectionsError);
-          setError("Konten profil Timang tidak ditemukan.");
+          console.error("Gagal mengambil konten profil BUMG Taman Siswa Merduati:", sectionsError);
+          setError("Konten profil BUMG Taman Siswa Merduati tidak ditemukan.");
         } else {
           setAboutSections(sections as AboutItem[]);
           setContent((sections.find((section) => section.key === "tentang") || sections[0]) as AboutItem);
@@ -74,7 +75,11 @@ export default function AboutSlugClient({ slug }: AboutSlugProps) {
           console.error("Gagal mengambil data tim:", teamError);
           setError("Gagal memuat data tim.");
         } else if (teamData) {
-          setTeamMembers(teamData);
+          setTeamMembers(
+            (teamData as { is_visible?: boolean | null }[]).filter(
+              (m) => m.is_visible !== false
+            ) as unknown as typeof teamData
+          );
         }
         setLoading(false);
         return;
@@ -120,7 +125,7 @@ export default function AboutSlugClient({ slug }: AboutSlugProps) {
       return (
         <section className="py-12 bg-white min-h-[60vh]">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="bg-[#f8f9fa] p-8 rounded-2xl animate-pulse">
+            <div className="bg-[#F8FAFC] p-8 rounded-2xl animate-pulse">
               <div className="h-10 w-48 bg-gray-200 rounded mb-6"></div>
               <div className="space-y-4">
                 {[1, 2, 3].map((i) => (
@@ -157,8 +162,8 @@ export default function AboutSlugClient({ slug }: AboutSlugProps) {
     return (
       <section className="py-12 bg-white min-h-[60vh]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="bg-[#f8f9fa] p-6 sm:p-8 rounded-2xl border border-[#1d4e89]/15">
-            <h1 className="text-3xl font-bold text-[#1d4e89] mb-6">{title}</h1>
+          <div className="bg-[#F8FAFC] p-6 sm:p-8 rounded-2xl border border-[#026FA8]/15">
+            <h1 className="text-3xl font-bold text-[#026FA8] mb-6">{title}</h1>
 
             {Object.keys(grouped).length === 0 ? (
               <p className="text-gray-500 text-center">
@@ -168,7 +173,7 @@ export default function AboutSlugClient({ slug }: AboutSlugProps) {
               <div className="space-y-8">
                 {Object.entries(grouped).map(([category, members]) => (
                   <div key={category}>
-                    <h2 className="text-xl font-bold text-gray-800 border-b border-[#1d4e89]/20 pb-2 mb-4">
+                    <h2 className="text-xl font-bold text-gray-800 border-b border-[#026FA8]/20 pb-2 mb-4">
                       {category}
                     </h2>
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -182,12 +187,12 @@ export default function AboutSlugClient({ slug }: AboutSlugProps) {
                               <img
                                 src={member.image_url}
                                 alt={member.name}
-                                className="w-14 h-14 rounded-full object-cover border-2 border-[#1d4e89]/20 flex-shrink-0"
+                                className="w-14 h-14 rounded-full object-cover border-2 border-[#026FA8]/20 flex-shrink-0"
                                 loading="lazy"
                                 decoding="async"
                               />
                             ) : (
-                              <div className="w-14 h-14 rounded-full bg-[#1d4e89]/10 flex items-center justify-center text-[#1d4e89] font-bold text-xl flex-shrink-0">
+                              <div className="w-14 h-14 rounded-full bg-[#026FA8]/10 flex items-center justify-center text-[#026FA8] font-bold text-xl flex-shrink-0">
                                 {member.name.charAt(0)}
                               </div>
                             )}
@@ -195,7 +200,7 @@ export default function AboutSlugClient({ slug }: AboutSlugProps) {
                               <h3 className="font-bold text-gray-800 text-sm">{member.name}</h3>
                               <p className="text-xs text-gray-500">{member.position}</p>
                               {member.bio && (
-                                <p className="text-xs text-gray-400 mt-1 line-clamp-2">{member.bio}</p>
+                                <p className="text-xs text-gray-500 mt-1 line-clamp-2">{member.bio}</p>
                               )}
                             </div>
                           </div>
@@ -221,9 +226,9 @@ export default function AboutSlugClient({ slug }: AboutSlugProps) {
       <section className="py-12 bg-white min-h-[60vh]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="mb-6">
-            <h1 className="text-3xl font-bold text-[#1d4e89]">{language === "id" ? "Tentang Kami" : "About Us"}</h1>
+            <h1 className="text-3xl font-bold text-[#026FA8]">{language === "id" ? "Tentang Kami" : "About Us"}</h1>
             <p className="text-sm text-gray-500 mt-2">
-              {language === "id" ? "Kenali profil, arah, nilai, dan penghargaan Timang." : "Learn about Timang&apos;s profile, direction, values, and recognition."}
+              {language === "id" ? "Kenali profil, arah, nilai, dan penghargaan BUMG Taman Siswa Merduati." : "Learn about BUMG Taman Siswa Merduati&apos;s profile, direction, values, and recognition."}
             </p>
           </div>
 
@@ -233,16 +238,16 @@ export default function AboutSlugClient({ slug }: AboutSlugProps) {
                 key={section.key}
                 type="button"
                 onClick={() => setSelectedSection(section.key)}
-                className={`rounded-full px-4 py-2 text-sm font-bold transition-colors ${selectedSection === section.key ? "bg-[#1d4e89] text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"}`}
+                className={`rounded-full px-4 py-2 text-sm font-bold transition-colors ${selectedSection === section.key ? "bg-[#026FA8] text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"}`}
               >
                 {language === "id" ? section.title_id : section.title_en}
               </button>
             ))}
           </div>
 
-          <div className="bg-[#f8f9fa] p-6 sm:p-8 rounded-2xl border border-[#1d4e89]/15">
-            <h2 className="text-2xl sm:text-3xl font-bold text-[#1d4e89] mb-4">{title}</h2>
-            <div className="prose prose-sm max-w-none text-gray-700 leading-relaxed" dangerouslySetInnerHTML={{ __html: body || "" }} />
+          <div className="bg-[#F8FAFC] p-6 sm:p-8 rounded-2xl border border-[#026FA8]/15">
+            <h2 className="text-2xl sm:text-3xl font-bold text-[#026FA8] mb-4">{title}</h2>
+            <div className="prose prose-sm max-w-none text-gray-700 leading-relaxed" dangerouslySetInnerHTML={{ __html: sanitizeHtml(body) }} />
           </div>
         </div>
       </section>
@@ -253,7 +258,7 @@ export default function AboutSlugClient({ slug }: AboutSlugProps) {
     return (
       <section className="py-12 bg-white min-h-[60vh]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="bg-[#f8f9fa] p-8 rounded-2xl animate-pulse">
+          <div className="bg-[#F8FAFC] p-8 rounded-2xl animate-pulse">
             <div className="h-10 w-48 bg-gray-200 rounded mb-6"></div>
             <div className="space-y-3">
               <div className="h-4 bg-gray-200 rounded w-full"></div>
@@ -284,11 +289,11 @@ export default function AboutSlugClient({ slug }: AboutSlugProps) {
   return (
     <section className="py-12 bg-white min-h-[60vh]">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="bg-[#f8f9fa] p-6 sm:p-8 rounded-2xl border border-[#1d4e89]/15">
-          <h1 className="text-3xl font-bold text-[#1d4e89] mb-4">{title}</h1>
+        <div className="bg-[#F8FAFC] p-6 sm:p-8 rounded-2xl border border-[#026FA8]/15">
+          <h1 className="text-3xl font-bold text-[#026FA8] mb-4">{title}</h1>
           <div
             className="prose prose-sm max-w-none text-gray-700 leading-relaxed"
-            dangerouslySetInnerHTML={{ __html: body || "" }}
+            dangerouslySetInnerHTML={{ __html: sanitizeHtml(body) }}
           />
         </div>
       </div>

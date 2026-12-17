@@ -32,7 +32,7 @@ export default function ApaYangKamiLakukan() {
   const data = language === "id" ? content.id : content.en;
 
   return (
-    <section className="py-20 px-4 bg-gradient-to-br from-[#1a2940] via-[#1d4e89] to-[#2a5fa8]">
+    <section className="py-16 sm:py-24 px-4 bg-gradient-to-br from-[#0A2540] via-[#0284C7] to-[#0284C7]">
       <div className="max-w-4xl mx-auto text-center">
         <div className="flex items-center justify-center gap-3 mb-4">
           <div className="w-12 h-1 bg-white/50 rounded-full"></div>
@@ -48,7 +48,7 @@ export default function ApaYangKamiLakukan() {
         <div className="flex flex-wrap items-center justify-center gap-3 mt-8">
           <Link
             href={data.link}
-            className="inline-flex items-center gap-2 px-8 py-4 bg-white text-[#1d4e89] font-bold rounded-full shadow-lg hover:shadow-2xl transition-all duration-300 hover:-translate-y-1 hover:scale-105 group"
+            className="inline-flex items-center gap-2 px-8 py-4 bg-white text-[#0284C7] font-bold rounded-full shadow-lg hover:shadow-2xl transition-all duration-300 hover:-translate-y-1 hover:scale-105 group"
           >
             {data.button}
             <FaArrowRight className="text-sm transition-transform duration-300 group-hover:translate-x-1" />

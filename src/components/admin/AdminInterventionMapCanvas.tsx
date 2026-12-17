@@ -5,6 +5,7 @@ import { MapContainer, Marker, TileLayer, LayersControl, useMap, useMapEvents } 
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { fetchJsonOptional } from "@/lib/fetchJson";
+import { GAMPONG_MERDUATI_CENTER, GAMPONG_MERDUATI_ZOOM } from "@/lib/mapCenter";
 
 if (typeof window !== "undefined") {
   delete (L.Icon.Default.prototype as { _getIconUrl?: unknown })._getIconUrl;
@@ -30,27 +31,27 @@ function AdminZoomControls() {
 
   const handleZoomIn = () => map.zoomIn();
   const handleZoomOut = () => map.zoomOut();
-  const handleReset = () => map.setView([4.6951, 96.7494], 8, { animate: true });
+  const handleReset = () => map.setView(GAMPONG_MERDUATI_CENTER, GAMPONG_MERDUATI_ZOOM, { animate: true });
 
   return (
     <div className="absolute top-4 left-4 z-[400] flex flex-col gap-1 pointer-events-auto">
       <button
         onClick={handleZoomIn}
-        className="w-10 h-10 bg-white/95 rounded-lg shadow-lg border border-gray-200 flex items-center justify-center hover:bg-[#1d4e89] hover:text-white transition-all text-gray-700"
+        className="w-10 h-10 bg-white/95 rounded-lg shadow-lg border border-gray-200 flex items-center justify-center hover:bg-[#142D4E] hover:text-white transition-all text-gray-700"
         title="Zoom In"
       >
         <span className="text-xl">+</span>
       </button>
       <button
         onClick={handleZoomOut}
-        className="w-10 h-10 bg-white/95 rounded-lg shadow-lg border border-gray-200 flex items-center justify-center hover:bg-[#1d4e89] hover:text-white transition-all text-gray-700"
+        className="w-10 h-10 bg-white/95 rounded-lg shadow-lg border border-gray-200 flex items-center justify-center hover:bg-[#142D4E] hover:text-white transition-all text-gray-700"
         title="Zoom Out"
       >
         <span className="text-xl">−</span>
       </button>
       <button
         onClick={handleReset}
-        className="w-10 h-10 bg-white/95 rounded-lg shadow-lg border border-gray-200 flex items-center justify-center hover:bg-[#1d4e89] hover:text-white transition-all text-gray-700"
+        className="w-10 h-10 bg-white/95 rounded-lg shadow-lg border border-gray-200 flex items-center justify-center hover:bg-[#142D4E] hover:text-white transition-all text-gray-700"
         title="Reset View"
       >
         <span className="text-sm">⌂</span>
@@ -108,7 +109,7 @@ function AdminSearchBox({
         )}&addressdetails=1&limit=5&polygongeometries=0&namedetails=1`,
         {
           headers: {
-            "User-Agent": "lsmtimang-webgis/1.0",
+            "User-Agent": "bumgmerduati-webgis/1.0",
           },
         }
       );
@@ -147,9 +148,9 @@ function AdminSearchBox({
             if (results.length > 0) setShowResults(true);
           }}
           placeholder="Cari lokasi di Aceh..."
-          className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg shadow-lg focus:outline-none focus:ring-2 focus:ring-[#1d4e89] focus:border-transparent bg-white"
+          className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg shadow-lg focus:outline-none focus:ring-2 focus:ring-[#1565C0] focus:border-transparent bg-white"
         />
-        <span className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400">
+        <span className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500">
           {loading ? "⏳" : "🔍"}
         </span>
         {showResults && results.length > 0 && (
@@ -158,7 +159,7 @@ function AdminSearchBox({
               <button
                 key={i}
                 onClick={() => handleSelect(r)}
-                className="w-full text-left px-3 py-2 hover:bg-[#1d4e89]/10 first:rounded-t-lg last:rounded-b-lg transition-colors text-gray-700"
+                className="w-full text-left px-3 py-2 hover:bg-[#142D4E]/10 first:rounded-t-lg last:rounded-b-lg transition-colors text-gray-700"
               >
                 <div className="font-medium truncate">{r.display_name}</div>
               </button>
@@ -223,7 +224,7 @@ export default function AdminInterventionMapCanvas({
   lng,
   onLocationChange,
 }: Props) {
-  const center: [number, number] = lat && lng ? [lat, lng] : [4.6951, 96.7494];
+  const center: [number, number] = lat && lng ? [lat, lng] : GAMPONG_MERDUATI_CENTER;
   const [isClient, setIsClient] = useState(false);
 
   useEffect(() => {
@@ -239,7 +240,7 @@ export default function AdminInterventionMapCanvas({
   return (
     <MapContainer
       center={center}
-      zoom={lat && lng ? 12 : 8}
+      zoom={lat && lng ? 12 : GAMPONG_MERDUATI_ZOOM}
       zoomControl={false}
       className="h-full w-full rounded-lg"
     >
@@ -269,7 +270,7 @@ export default function AdminInterventionMapCanvas({
 
       <AdminZoomControls />
       <AdminScalebar />
-      <AdminSearchHandler onSearchResult={() => {}} />
+      <AdminSearchHandler onSearchResult={(newLat, newLng) => onLocationChange(newLat, newLng)} />
 
       {lat && lng ? <Marker position={[lat, lng]} /> : null}
     </MapContainer>

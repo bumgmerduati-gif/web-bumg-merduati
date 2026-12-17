@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { getProgramColor } from "@/lib/programColors";
 import type { InterventionArea } from "@/types";
 
 interface ProgramFilterProps {
@@ -48,7 +49,7 @@ export default function ProgramFilter({
                     ]);
                   }
                 }}
-                className="w-3 h-3 rounded text-[#1d4e89]"
+                className="w-3 h-3 rounded text-[#026FA8]"
               />
               <span
                 className="w-3 h-3 rounded-full"
@@ -61,17 +62,4 @@ export default function ProgramFilter({
       </div>
     </div>
   );
-}
-
-// Local copy of getProgramColor to avoid circular imports
-function getProgramColor(type: string): string {
-  const colors: Record<string, string> = {
-    "Pendampingan Sosial": "#3b82f6",
-    "Edukasi & Pelatihan": "#10b981",
-    "Advokasi Hak": "#f59e0b",
-    "Kesehatan & Gizi": "#ef4444",
-    "Pemberdayaan Ekonomi": "#8b5cf6",
-    "Mitigasi Bencana": "#ec4899",
-  };
-  return colors[type] || "#64748b";
 }

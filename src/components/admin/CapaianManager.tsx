@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabaseClient";
+import { AdminTable } from "@/components/admin/AdminTable";
 
 interface Capaian {
   id: number;
@@ -132,9 +133,9 @@ export default function CapaianManager() {
 
       {message && (
         <div className={`p-3 rounded-lg text-sm ${
-          message.type === 'success' ? 'bg-green-100 text-green-700' :
+          message.type === 'success' ? 'bg-[#DBEAFE] text-[#1565C0]' :
           message.type === 'error' ? 'bg-red-100 text-red-700' :
-          'bg-blue-100 text-blue-700'
+          'bg-[#DBEAFE] text-[#1565C0]'
         }`}>
           {message.text}
         </div>
@@ -200,7 +201,7 @@ export default function CapaianManager() {
         <button
           type="submit"
           disabled={loading}
-          className="bg-[#1d4e89] text-white font-bold text-sm px-6 py-2 rounded-lg hover:bg-[#153a66] disabled:opacity-50 transition-colors"
+          className="bg-[#1565C0] text-white font-bold text-sm px-6 py-2 rounded-lg hover:bg-[#142D4E] disabled:opacity-50 transition-colors"
         >
           {loading ? 'Menyimpan...' : editingId ? 'Update Indikator' : 'Tambah Indikator'}
         </button>
@@ -208,40 +209,39 @@ export default function CapaianManager() {
 
       <div>
         <h3 className="text-sm font-bold text-gray-700 mb-2">Daftar Indikator Saat Ini</h3>
-        {capaianList.length === 0 ? (
-          <p className="text-gray-500 text-sm">Belum ada indikator capaian.</p>
-        ) : (
-          <div className="divide-y space-y-2 max-h-[500px] overflow-y-auto pr-2">
-            {capaianList.map((item) => (
-              <div key={item.id} className="pt-2 flex items-start justify-between gap-4">
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-lg font-black text-[#1d4e89]">{item.number}</span>
-                    <span className="text-sm font-bold text-gray-800">{item.label}</span>
-                  </div>
-                  {item.lokasi && <p className="text-xs text-gray-500 mt-0.5">{item.lokasi}</p>}
-                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded inline-block mt-1 ${
-                    item.tampilkan ? "bg-green-100 text-green-700" : "bg-gray-200 text-gray-500"
-                  }`}>
-                    {item.tampilkan ? "Tampil" : "Disembunyikan"}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2 flex-shrink-0">
-                  <button
-                    onClick={() => handleToggle(item.id, item.tampilkan)}
-                    className={`text-xs font-bold hover:underline ${
-                      item.tampilkan ? "text-gray-500" : "text-green-600"
-                    }`}
-                  >
-                    {item.tampilkan ? "Sembunyikan" : "Tampilkan"}
-                  </button>
-                  <button onClick={() => handleEdit(item)} className="text-amber-600 text-xs font-bold hover:underline">Edit</button>
-                  <button onClick={() => handleDelete(item.id)} className="text-red-600 text-xs font-bold hover:underline">Hapus</button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+        <AdminTable
+          rows={capaianList}
+          columns={[
+            { key: "number", label: "Angka", sortable: true },
+            { key: "label", label: "Indikator", sortable: true },
+            { key: "lokasi", label: "Lokasi / Deskripsi", sortable: true },
+            {
+              key: "tampilkan",
+              label: "Status",
+              sortable: true,
+              render: (item) => (
+                <button
+                  type="button"
+                  onClick={() => handleToggle(item.id, item.tampilkan)}
+                  className={`text-xs font-bold hover:underline ${item.tampilkan ? "text-gray-500" : "text-[#1565C0]"}`}
+                >
+                  {item.tampilkan ? "Tampil · sembunyikan" : "Disembunyikan · tampilkan"}
+                </button>
+              ),
+            },
+          ]}
+          getId={(item) => item.id}
+          loading={loading && capaianList.length === 0}
+          emptyTitle="Belum ada indikator capaian"
+          emptyDescription="Tambahkan indikator pertama untuk halaman depan."
+          addLabel="Tambah Indikator"
+          onAdd={handleCancel}
+          onEdit={handleEdit}
+          onDelete={(item) => handleDelete(item.id)}
+          confirmBeforeDelete={false}
+          renderDetail={(item) => <pre className="max-w-full overflow-auto rounded-lg bg-white p-3 text-xs">{JSON.stringify(item, null, 2)}</pre>}
+          exportFileName="capaian-stats"
+        />
       </div>
     </div>
   );

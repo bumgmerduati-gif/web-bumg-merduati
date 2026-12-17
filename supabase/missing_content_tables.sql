@@ -1,6 +1,6 @@
 -- ============================================================================
 --  TABEL KONTEN YANG DIPAKAI KODE TAPI BELUM PUNYA MIGRATION (bagian 1/2)
---  LSM Timang — dibuat 2026-09-20 dari audit kode.
+--  BUMG Gampong Merduati — dibuat 2026-09-20 dari audit kode.
 --
 --  Tabel-tabel di bawah dipakai langsung oleh aplikasi tetapi tidak punya
 --  `CREATE TABLE` di repo mana pun (supabase/*.sql maupun recovery/seed.sql):

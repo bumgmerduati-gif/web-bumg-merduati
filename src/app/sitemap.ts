@@ -2,17 +2,18 @@ export const dynamic = "force-static";
 
 import { MetadataRoute } from "next";
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://lsmtimang.org";
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://bumgmerduati.com";
 const base = siteUrl.replace(/\/+$/, "");
 
 type SitemapEntry = [string, number, MetadataRoute.Sitemap[number]["changeFrequency"]];
 
 // Rute publik konkret (bukan route dinamis [id]/[slug], bukan /admin, /api, /login).
+// Alias lama (/news, /about, /about/program, /experience) sengaja TIDAK dimasukkan
+// agar crawler hanya mengindeks URL kanonik dan tidak melihat duplikat konten.
 // Diri dari `ls src/app/**/page.tsx` agar tidak ada URL 404 di sitemap.
 const routes: SitemapEntry[] = [
   ["/", 1, "daily"],
   ["/berita", 0.9, "weekly"],
-  ["/news", 0.9, "weekly"],
   ["/program", 0.9, "weekly"],
   ["/program/wilayah", 0.7, "monthly"],
   ["/dampak", 0.9, "weekly"],
@@ -24,16 +25,18 @@ const routes: SitemapEntry[] = [
   ["/galeri", 0.8, "monthly"],
   ["/inisiatif", 0.7, "monthly"],
   ["/tentang", 0.9, "monthly"],
-  ["/tentang-kami", 0.9, "monthly"],
-  ["/about", 0.9, "monthly"],
-  ["/about/program", 0.7, "monthly"],
-  ["/about/program/wilayah", 0.6, "monthly"],
+  ["/tentang-kami", 0.8, "monthly"],
+  ["/profil-bumg", 0.9, "monthly"],
+  ["/pengumuman", 0.8, "weekly"],
+  ["/unit-usaha", 0.8, "monthly"],
   ["/struktur-organisasi", 0.6, "monthly"],
+  ["/umkm", 0.8, "weekly"],
+  ["/layanan", 0.8, "monthly"],
   ["/kontak", 0.8, "monthly"],
   ["/donasi", 0.9, "monthly"],
-  ["/experience", 0.6, "monthly"],
   ["/map", 0.7, "monthly"],
   ["/transparansi", 0.7, "monthly"],
+  ["/monitoring", 0.7, "monthly"],
   ["/vision", 0.6, "monthly"],
 ];
 

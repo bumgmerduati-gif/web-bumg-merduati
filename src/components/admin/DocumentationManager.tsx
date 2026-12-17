@@ -90,7 +90,7 @@ export default function DocumentationManager() {
       <form onSubmit={handleSubmit} className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm space-y-4 h-fit">
         <h2 className="text-sm font-bold text-gray-900 border-b pb-2">Tambah Dokumentasi</h2>
         {message && (
-          <div className={`p-3 rounded-lg text-sm ${message.type === "success" ? "bg-green-100 text-green-700" : message.type === "error" ? "bg-red-100 text-red-700" : "bg-blue-100 text-blue-700"}`}>
+          <div className={`p-3 rounded-lg text-sm ${message.type === "success" ? "bg-[#DBEAFE] text-[#1565C0]" : message.type === "error" ? "bg-red-100 text-red-700" : "bg-[#DBEAFE] text-[#1565C0]"}`}>
             {message.text}
           </div>
         )}
@@ -121,10 +121,10 @@ export default function DocumentationManager() {
             value={formData.credit}
             onChange={(e) => setFormData({ ...formData, credit: e.target.value })}
             className="w-full border rounded-lg p-2 text-xs"
-            placeholder="Contoh: Dokumentasi LSM Timang"
+            placeholder="Contoh: Dokumentasi BUMG Taman Siswa Merduati"
           />
         </div>
-        <button type="submit" disabled={loading} className="bg-[#1d4e89] text-white font-bold text-xs px-4 py-2 rounded-lg w-full hover:bg-[#153a66]">
+        <button type="submit" disabled={loading} className="bg-[#1565C0] text-white font-bold text-xs px-4 py-2 rounded-lg w-full hover:bg-[#142D4E]">
           {loading ? "Menyimpan..." : "Simpan Dokumentasi"}
         </button>
       </form>
@@ -132,7 +132,7 @@ export default function DocumentationManager() {
       <div className="md:col-span-2 bg-white p-6 rounded-2xl border border-gray-200 shadow-sm space-y-4">
         <h2 className="text-sm font-bold text-gray-900 border-b pb-2">Daftar Dokumentasi</h2>
         {items.length === 0 ? (
-          <p className="text-xs text-gray-400 py-4 text-center">Belum ada dokumentasi.</p>
+          <p className="text-xs text-gray-500 py-4 text-center">Belum ada dokumentasi.</p>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-2">
             {items.map((item) => (
@@ -144,7 +144,7 @@ export default function DocumentationManager() {
                     Hapus
                   </button>
                 </div>
-                {item.credit && <p className="text-[10px] text-gray-400 truncate px-1">📷 {item.credit}</p>}
+                {item.credit && <p className="text-[10px] text-gray-500 truncate px-1">📷 {item.credit}</p>}
               </div>
             ))}
           </div>

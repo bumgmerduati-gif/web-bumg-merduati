@@ -97,7 +97,7 @@ export default function ProgramsManager({
             ))}
           </select>
           {programCategories.length === 0 && (
-            <p className="text-[10px] text-amber-600 mt-1">Belum ada program fokus. Tambahkan terlebih dahulu pada menu Program Fokus.</p>
+            <p className="text-[10px] text-[#1565C0] mt-1">Belum ada program fokus. Tambahkan terlebih dahulu pada menu Program Fokus.</p>
           )}
         </div>
 
@@ -122,7 +122,7 @@ export default function ProgramsManager({
             className="w-full text-xs text-gray-500"
           />
           {isEditing && !progImage && (
-            <p className="text-[10px] text-gray-400 mt-1">Kosongkan bila ingin mempertahankan foto saat ini.</p>
+            <p className="text-[10px] text-gray-500 mt-1">Kosongkan bila ingin mempertahankan foto saat ini.</p>
           )}
         </div>
 
@@ -133,7 +133,7 @@ export default function ProgramsManager({
             value={progCredit}
             onChange={(e) => setProgCredit(e.target.value)}
             className="w-full border rounded-lg p-2 text-xs"
-            placeholder="Contoh: Dokumentasi LSM Timang"
+            placeholder="Contoh: Dokumentasi BUMG Taman Siswa Merduati"
           />
         </div>
 
@@ -141,7 +141,7 @@ export default function ProgramsManager({
           type="submit"
           disabled={loading}
           className={`font-bold text-xs px-4 py-2 rounded-lg w-full text-white ${
-            isEditing ? "bg-amber-600 hover:bg-amber-700" : "bg-[#1d4e89] hover:bg-[#153a66]"
+            isEditing ? "bg-[#1565C0] hover:bg-[#142D4E]" : "bg-[#1565C0] hover:bg-[#142D4E]"
           }`}
         >
           {loading ? "Menyimpan..." : isEditing ? "Update Program" : "Simpan Program"}
@@ -151,7 +151,7 @@ export default function ProgramsManager({
       <div className="md:col-span-2 bg-white p-6 rounded-2xl border border-gray-200 shadow-sm space-y-4">
         <h2 className="text-sm font-bold text-gray-900 border-b pb-2">Daftar Program Unggulan</h2>
         {programs.length === 0 ? (
-          <p className="text-xs text-gray-400 py-4 text-center">Belum ada program unggulan.</p>
+          <p className="text-xs text-gray-500 py-4 text-center">Belum ada program unggulan.</p>
         ) : (
           <div className="space-y-3">
             {programs.map((item) => (
@@ -163,13 +163,13 @@ export default function ProgramsManager({
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-sm font-bold text-gray-800">{item.title}</span>
                     {item.category && (
-                      <span className="text-[10px] bg-blue-100 text-[#1d4e89] font-bold px-2 py-0.5 rounded-full">{item.category}</span>
+                      <span className="text-[10px] bg-[#DBEAFE] text-[#1565C0] font-bold px-2 py-0.5 rounded-full">{item.category}</span>
                     )}
                   </div>
                   {item.description && <p className="text-xs text-gray-500 line-clamp-2 mt-1">{item.description}</p>}
                 </div>
                 <div className="flex items-center gap-3 flex-shrink-0">
-                  <button onClick={() => handleStartEditProgram(item)} className="text-amber-600 text-xs font-bold hover:underline">Edit</button>
+                  <button onClick={() => handleStartEditProgram(item)} className="text-[#1565C0] text-xs font-bold hover:underline">Edit</button>
                   <button onClick={() => handleDelete("programs", item.id, fetchPrograms)} className="text-red-600 text-xs font-bold hover:underline">Hapus</button>
                 </div>
               </div>

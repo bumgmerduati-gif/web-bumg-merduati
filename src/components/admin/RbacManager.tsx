@@ -34,7 +34,9 @@ export default function RbacManager() {
     if (p.data) setPermissions(p.data as RbacPermission[]);
     if (u.data) setUsers(u.data as RbacUser[]);
     if (r.error || p.error || u.error) {
-      console.warn("RBAC: memakai seed bawaan, detail:", r.error?.message, p.error?.message, u.error?.message);
+      const firstError = r.error || p.error || u.error;
+      console.error("RBAC gagal memuat data:", firstError);
+      setMessage({ type: "error", text: "Gagal memuat data RBAC: " + (firstError?.message || "kesalahan tidak diketahui") });
     }
   };
 
@@ -75,9 +77,11 @@ export default function RbacManager() {
     const existing = permissions.find((x) => x.role_id === activeRole.id && x.module === module);
     const patch = { can_view: grant, can_create: grant, can_edit: grant, can_delete: grant };
     if (existing) {
-      await supabase.from("rbac_permissions").update(patch).eq("id", existing.id);
+      const { error } = await supabase.from("rbac_permissions").update(patch).eq("id", existing.id);
+      if (error) setMessage({ type: "error", text: "Gagal menyimpan izin: " + error.message });
     } else {
-      await supabase.from("rbac_permissions").insert({ role_id: activeRole.id, module, ...patch });
+      const { error } = await supabase.from("rbac_permissions").insert({ role_id: activeRole.id, module, ...patch });
+      if (error) setMessage({ type: "error", text: "Gagal menyimpan izin: " + error.message });
     }
     await fetchAll();
     setLoading(false);
@@ -109,7 +113,8 @@ export default function RbacManager() {
     if (assigned === 0 && !confirm("Hapus peran " + role.name + " beserta izinnya?")) return;
     const { error } = await supabase.from("rbac_roles").delete().eq("id", role.id);
     if (error) { alert("Gagal menghapus peran: " + error.message); return; }
-    await supabase.from("rbac_permissions").delete().eq("role_id", role.id);
+    const { error: permissionCleanupError } = await supabase.from("rbac_permissions").delete().eq("role_id", role.id);
+    if (permissionCleanupError) alert("Peran dihapus, tetapi pembersihan izin lama gagal: " + permissionCleanupError.message);
     const rest = roles.filter((r) => r.id !== role.id);
     setRoles(rest);
     if (activeRoleId === role.id) setActiveRoleId(rest[0]?.id ?? null);
@@ -119,24 +124,36 @@ export default function RbacManager() {
 
 
   const resetToDefaults = async () => {
-    if (!confirm("Kembalikan 4 peran bawaan beserta izinnya? Peran kustom tidak ikut terhapus.")) return;
+    if (!confirm("Kembalikan peran bawaan beserta izinnya? Peran kustom tidak ikut terhapus.")) return;
     setLoading(true);
     const seed = buildRbacSeed(new Date().toISOString());
+    let failed = 0;
     for (const r of seed.roles) {
-      await supabase.from("rbac_roles").upsert({ id: r.id, name: r.name, description: r.description, is_system: r.is_system });
+      const { error } = await supabase.from("rbac_roles").upsert({ id: r.id, name: r.name, description: r.description, is_system: r.is_system });
+      if (error) failed++;
     }
+    // `permissions` dibaca ulang setelah peran bawaan dijamin ada; check remote
+    // di server tetap menjadi sumber izin terakhir.
+    const { data: currentPermissions, error: permissionsError } = await supabase
+      .from("rbac_permissions")
+      .select("*");
+    if (permissionsError) failed++;
+    const existingPermissions = ((currentPermissions as RbacPermission[] | null) || permissions);
     for (const perm of seed.permissions) {
-      const ex = permissions.find((x) => x.role_id === perm.role_id && x.module === perm.module);
+      const ex = existingPermissions.find((x) => x.role_id === perm.role_id && x.module === perm.module);
       const patch = { can_view: perm.can_view, can_create: perm.can_create, can_edit: perm.can_edit, can_delete: perm.can_delete };
-      if (ex) {
-        await supabase.from("rbac_permissions").update(patch).eq("id", ex.id);
-      } else {
-        await supabase.from("rbac_permissions").insert({ role_id: perm.role_id, module: perm.module, ...patch });
-      }
+      const { error } = ex
+        ? await supabase.from("rbac_permissions").update(patch).eq("id", ex.id)
+        : await supabase.from("rbac_permissions").insert({ role_id: perm.role_id, module: perm.module, ...patch });
+      if (error) failed++;
     }
     await fetchAll();
     setLoading(false);
-    setMessage({ type: "success", text: "Peran bawaan dikembalikan ke bawaan sistem." });
+    setMessage(
+      failed === 0
+        ? { type: "success", text: "Peran bawaan dikembalikan ke bawaan sistem." }
+        : { type: "error", text: `${failed} perubahan gagal disimpan.` }
+    );
   };
 
 
@@ -266,7 +283,7 @@ export default function RbacManager() {
             key={t}
             type="button"
             onClick={() => setSubTab(t)}
-            className={`text-xs font-bold px-3 py-1.5 rounded-lg ${subTab === t ? "bg-[#1d4e89] text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200"}`}
+            className={`text-xs font-bold px-3 py-1.5 rounded-lg ${subTab === t ? "bg-[#1565C0] text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200"}`}
           >
             {t === "roles" ? "Peran & Izin" : t === "users" ? "Pengguna" : "Panduan"}
           </button>
@@ -277,7 +294,7 @@ export default function RbacManager() {
       </div>
 
       {message && (
-        <div className={`p-3 rounded-lg text-sm ${message.type === "success" ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}>
+        <div className={`p-3 rounded-lg text-sm ${message.type === "success" ? "bg-[#DBEAFE] text-[#1565C0]" : "bg-red-100 text-red-700"}`}>
           {message.text}
         </div>
       )}
@@ -290,14 +307,14 @@ export default function RbacManager() {
               const n = users.filter((u) => u.role_id === r.id).length;
               const active = r.id === activeRoleId;
               return (
-                <div key={r.id} className={`p-2.5 rounded-xl border ${active ? "border-[#1d4e89] bg-blue-50/50" : "border-gray-100"}`}>
+                <div key={r.id} className={`p-2.5 rounded-xl border ${active ? "border-[#1565C0] bg-[#DBEAFE]/50" : "border-gray-100"}`}>
                   <button type="button" onClick={() => setActiveRoleId(r.id)} className="w-full text-left">
                     <p className="text-xs font-bold flex items-center gap-1">
                       {r.name}
-                      {r.is_system && <span className="text-[9px] bg-[#1a2940] text-white px-1.5 py-0.5 rounded">SISTEM</span>}
+                      {r.is_system && <span className="text-[9px] bg-[#142D4E] text-white px-1.5 py-0.5 rounded">SISTEM</span>}
                     </p>
                     {r.description && <p className="text-[10px] text-gray-500 mt-0.5">{r.description}</p>}
-                    <p className="text-[10px] text-gray-400 mt-1">{n} pengguna</p>
+                    <p className="text-[10px] text-gray-500 mt-1">{n} pengguna</p>
                   </button>
                   {!r.is_system && (
                     <button type="button" onClick={() => deleteRole(r)} className="text-[10px] text-red-600 hover:underline mt-1">
@@ -311,7 +328,7 @@ export default function RbacManager() {
               <p className="text-xs font-bold">Tambah Peran Baru</p>
               <input value={newRoleName} onChange={(e) => setNewRoleName(e.target.value)} placeholder="Cth: Koordinator Lapangan" className="w-full border rounded-lg p-2 text-xs" />
               <input value={newRoleDesc} onChange={(e) => setNewRoleDesc(e.target.value)} placeholder="Deskripsi singkat (opsional)" className="w-full border rounded-lg p-2 text-xs" />
-              <button type="button" onClick={addRole} disabled={loading} className="w-full bg-[#1d4e89] text-white text-xs font-bold px-3 py-2 rounded-lg">
+              <button type="button" onClick={addRole} disabled={loading} className="w-full bg-[#1565C0] text-white text-xs font-bold px-3 py-2 rounded-lg">
                 {loading ? "Menyimpan..." : "Tambah Peran"}
               </button>
             </div>
@@ -324,10 +341,10 @@ export default function RbacManager() {
             </h3>
             {GROUPS.map((g) => (
               <div key={g}>
-                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mt-2 mb-1">{g}</p>
+                <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mt-2 mb-1">{g}</p>
                 <table className="w-full text-xs">
                   <thead>
-                    <tr className="text-left text-[10px] text-gray-400 border-b">
+                    <tr className="text-left text-[10px] text-gray-500 border-b">
                       <th className="py-1 pr-2 font-medium">Modul</th>
                       <th className="py-1 px-1 text-center font-medium">Lihat</th>
                       <th className="py-1 px-1 text-center font-medium">Tambah</th>
@@ -347,11 +364,11 @@ export default function RbacManager() {
                           </td>
                           {(["can_view", "can_create", "can_edit", "can_delete"] as const).map((f) => (
                             <td key={f} className="py-1.5 px-1 text-center">
-                              <input type="checkbox" disabled={locked || loading} checked={locked ? true : cellFor(m.key, f)} onChange={() => toggleCell(m.key, f)} className="w-4 h-4 accent-[#1d4e89]" />
+                              <input type="checkbox" disabled={locked || loading} checked={locked ? true : cellFor(m.key, f)} onChange={() => toggleCell(m.key, f)} className="w-4 h-4 accent-[#1565C0]" />
                             </td>
                           ))}
                           <td className="py-1.5 pl-1">
-                            <button type="button" disabled={locked || loading} onClick={() => toggleAllForModule(m.key, !all)} className="text-[10px] text-blue-700 hover:underline disabled:text-gray-300 disabled:no-underline">
+                            <button type="button" disabled={locked || loading} onClick={() => toggleAllForModule(m.key, !all)} className="text-[10px] text-[#1565C0] hover:underline disabled:text-gray-300 disabled:no-underline">
                               {all ? "Cabut" : "Semua"}
                             </button>
                           </td>
@@ -362,7 +379,7 @@ export default function RbacManager() {
                 </table>
               </div>
             ))}
-            <p className="text-[10px] text-gray-400 border-t pt-2">
+            <p className="text-[10px] text-gray-500 border-t pt-2">
               Perubahan tersimpan otomatis per centang. Lihat = membuka menu. Tambah = data baru. Ubah = edit. Hapus = hapus.
             </p>
           </div>
@@ -391,12 +408,12 @@ export default function RbacManager() {
                   onClick={() => setShowUserPassword((v) => !v)}
                   title={showUserPassword ? "Sembunyikan password" : "Tampilkan password"}
                   aria-label={showUserPassword ? "Sembunyikan password" : "Tampilkan password"}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 text-xs"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 text-xs"
                 >
                   {showUserPassword ? "🙈" : "👁"}
                 </button>
               </span>
-              <span className="block text-[10px] text-gray-400 font-normal mt-1">
+              <span className="block text-[10px] text-gray-500 font-normal mt-1">
                 {editingUserId
                   ? "Biarkan kosong untuk mempertahankan password lama."
                   : "Dipakai untuk masuk di halaman /login. Tersimpan sebagai hash, bukan teks."}
@@ -404,13 +421,13 @@ export default function RbacManager() {
             </label>
             <label className="block text-xs font-bold">Aktif
               <input type="checkbox" checked={userActive} onChange={(e) => setUserActive(e.target.checked)} className="ml-2 w-4 h-4 accent-green-600 align-middle" />
-              <span className="text-[10px] text-gray-400 font-normal ml-1">nonaktifkan bila ingin mencabut akses sementara</span>
+              <span className="text-[10px] text-gray-500 font-normal ml-1">nonaktifkan bila ingin mencabut akses sementara</span>
             </label>
             <label className="block text-xs font-bold">Peran<select value={userRoleId ?? ""} onChange={(e) => setUserRoleId(e.target.value ? Number(e.target.value) : null)} className="w-full border rounded-lg p-2 mt-1 text-xs font-normal">
               <option value="">Pilih peran</option>
               {roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
             </select></label>
-            <button type="button" onClick={(e) => saveUser(e as unknown as React.FormEvent)} disabled={loading} className="w-full bg-[#1d4e89] text-white text-xs font-bold px-3 py-2 rounded-lg disabled:opacity-50">
+            <button type="button" onClick={(e) => saveUser(e as unknown as React.FormEvent)} disabled={loading} className="w-full bg-[#1565C0] text-white text-xs font-bold px-3 py-2 rounded-lg disabled:opacity-50">
               {loading ? "Menyimpan..." : editingUserId ? "Simpan Perubahan" : "Tambah Pengguna"}
             </button>
             {editingUserId && (
@@ -418,17 +435,17 @@ export default function RbacManager() {
                 Batal Edit
               </button>
             )}
-            <p className="text-[10px] text-gray-400">Akun diaktifkan otomatis. Nonaktifkan lewat tombol Status bila perlu.</p>
+            <p className="text-[10px] text-gray-500">Akun diaktifkan otomatis. Nonaktifkan lewat tombol Status bila perlu.</p>
           </div>
 
           <div className="lg:col-span-3 bg-white p-4 rounded-2xl border shadow-sm space-y-3 overflow-x-auto">
             <h3 className="text-xs font-bold">Daftar Pengguna ({users.length})</h3>
             {users.length === 0 ? (
-              <p className="text-xs text-gray-400">Belum ada pengguna.</p>
+              <p className="text-xs text-gray-500">Belum ada pengguna.</p>
             ) : (
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="text-left text-[10px] text-gray-400 border-b">
+                  <tr className="text-left text-[10px] text-gray-500 border-b">
                     <th className="py-1 pr-2 font-medium">Nama</th>
                     <th className="py-1 pr-2 font-medium">Email</th>
                     <th className="py-1 pr-2 font-medium">Peran</th>
@@ -448,13 +465,13 @@ export default function RbacManager() {
                         </select>
                       </td>
                       <td className="py-2 pr-2 text-center">
-                        <button type="button" onClick={() => toggleUserActive(u)} disabled={loading} title="Klik untuk aktif/nonaktif" className={`text-[10px] font-bold px-2 py-1 rounded-full ${u.is_active === false ? "bg-gray-100 text-gray-500" : "bg-green-100 text-green-700"}`}>
+                        <button type="button" onClick={() => toggleUserActive(u)} disabled={loading} title="Klik untuk aktif/nonaktif" className={`text-[10px] font-bold px-2 py-1 rounded-full ${u.is_active === false ? "bg-gray-100 text-gray-500" : "bg-[#DBEAFE] text-[#1565C0]"}`}>
                           {u.is_active === false ? "Nonaktif" : "Aktif"}
                         </button>
                       </td>
                       <td className="py-2 text-right whitespace-nowrap">
-                        <button type="button" onClick={() => quickSetPassword(u)} disabled={loading} title="Ganti password akun ini" className="text-amber-600 text-[11px] hover:underline disabled:text-gray-300 mr-2">Password</button>
-                        <button type="button" onClick={() => editUser(u)} disabled={loading} className="text-blue-700 text-[11px] hover:underline disabled:text-gray-300 mr-2">Edit</button>
+                        <button type="button" onClick={() => quickSetPassword(u)} disabled={loading} title="Ganti password akun ini" className="text-[#1565C0] text-[11px] hover:underline disabled:text-gray-300 mr-2">Password</button>
+                        <button type="button" onClick={() => editUser(u)} disabled={loading} className="text-[#1565C0] text-[11px] hover:underline disabled:text-gray-300 mr-2">Edit</button>
                         <button type="button" onClick={() => deleteUser(u)} disabled={loading} className="text-red-600 text-[11px] hover:underline disabled:text-gray-300">Hapus</button>
                       </td>
                     </tr>
@@ -462,7 +479,7 @@ export default function RbacManager() {
                 </tbody>
               </table>
             )}
-            <p className="text-[10px] text-gray-400 border-t pt-2">Mengganti peran langsung memperbarui hak akses pengguna. Tanpa peran = tidak bisa buka menu apa pun.</p>
+            <p className="text-[10px] text-gray-500 border-t pt-2">Mengganti peran langsung memperbarui hak akses pengguna. Tanpa peran = tidak bisa buka menu apa pun.</p>
           </div>
         </div>
       )}
@@ -486,8 +503,8 @@ export default function RbacManager() {
             <p className="font-bold text-gray-800 mb-1">3. Alur kerja</p>
             <p>Buat peran kustom bila perlu → centang izin di tab Peran &amp; Izin (tersimpan otomatis) → tambahkan pengguna &amp; tetapkan perannya → uji dengan peran tersebut.</p>
           </div>
-          <div className="bg-amber-50 border border-amber-200 rounded-xl p-3">
-            <p className="font-bold text-amber-800 mb-1">Catatan keamanan</p>
+          <div className="bg-[#DBEAFE] border border-[#DBEAFE] rounded-xl p-3">
+            <p className="font-bold text-[#1565C0] mb-1">Catatan keamanan</p>
             <p>Hanya Super Admin yang memegang modul ini secara bawaan. Saat database Supabase baru dibuat, jalankan <code className="bg-white px-1 rounded">supabase/rbac.sql</code> agar struktur &amp; seed permanen di server.</p>
           </div>
         </div>

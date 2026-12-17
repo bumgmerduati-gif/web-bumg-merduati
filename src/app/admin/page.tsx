@@ -4,8 +4,15 @@ import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
 import { autoTagPost } from "@/lib/autoTag";
-import { optimizeImage } from "@/lib/optimizeImage";
+import { uploadMedia, uploadMediaFiles } from "@/lib/uploadMedia";
+import {
+  mediaFromPost,
+  normalizeMediaList,
+  primaryImageUrl,
+  type MediaItem,
+} from "@/lib/newsAutomation";
 import type { DonationInfo } from "@/types";
+import "./admin.css";
 
 import HeroSlidesManager from "@/components/admin/HeroSlidesManager";
 import ProgramsManager from "@/components/admin/ProgramsManager";
@@ -34,6 +41,41 @@ import { logout, validateSession, type AdminSession } from "@/lib/auth";
 import { canDo } from "@/lib/rbac";
 import { loadRbacContext, type RbacCtx } from "@/lib/rbacGuard";
 import RbacManager from "@/components/admin/RbacManager";
+import { AdminSpinner } from "@/components/admin/AdminTable";
+
+/**
+ * Supabase mengembalikan error sebagai objek biasa (bukan `Error`), sehingga
+ * `err.message` bisa `undefined` dan console menampilkan `{}`. Helper ini
+ * menampilkan pesan/kode/detail yang bisa ditindaklanjuti pengurus.
+ */
+function describeError(err: unknown): string {
+  if (err instanceof Error && err.message) return err.message;
+  if (typeof err === "string" && err.trim()) return err.trim();
+  if (err && typeof err === "object") {
+    const record = err as Record<string, unknown>;
+    const parts = ["message", "details", "hint"]
+      .map((key) => (typeof record[key] === "string" ? (record[key] as string).trim() : ""))
+      .filter(Boolean);
+    const code = typeof record.code === "string" && record.code.trim() ? ` (kode ${record.code.trim()})` : "";
+    if (parts.length > 0) return `${parts.join(" — ")}${code}`;
+  }
+  return "Terjadi kesalahan yang tidak diketahui. Buka Console/Network untuk detail.";
+}
+
+/** Deteksi kolom `posts.media` belum ada (migrasi belum dijalankan). */
+function isMissingMediaColumnError(err: unknown): boolean {
+  const message =
+    err && typeof err === "object" && typeof (err as { message?: unknown }).message === "string"
+      ? (err as { message: string }).message
+      : "";
+  return /media/i.test(message) && /column|schema cache/i.test(message);
+}
+import BumgTahapOneManager from "@/components/admin/BumgTahapOneManager";
+import BumgDashboard from "@/components/admin/BumgDashboard";
+import BumgStageTwoManager from "@/components/admin/BumgStageTwoManager";
+import BumgStageThreeManager from "@/components/admin/BumgStageThreeManager";
+import BumgStageFourManager from "@/components/admin/BumgStageFourManager";
+import BumgStageFiveManager from "@/components/admin/BumgStageFiveManager";
 
 interface Slide {
   id: number;
@@ -82,6 +124,7 @@ interface Post {
   credit?: string;
   category_id?: number;
   program_id?: number;
+  media?: MediaItem[];
 }
 interface Report {
   id: number;
@@ -143,6 +186,7 @@ interface InterventionArea {
 }
 
 type TabKey =
+  | "dashboard"
   | "slides"
   | "programs"
   | "gallery"
@@ -168,7 +212,33 @@ type TabKey =
   | "programs_list"
   | "initiatives"
   | "tags"
+  | "bumg_dashboard"
+  | "bumg_profile"
+  | "bumg_management"
+  | "bumg_announcements"
+  | "bumg_documents"
+  | "bumg_audit"
+  | "bumg_units"
+  | "bumg_finance"
+  | "bumg_assets"
+  | "bumg_customers"
+  | "bumg_service_requests"
+  | "bumg_complaints"
+  | "bumg_umkm"
+  | "bumg_waste_customers"
+  | "bumg_waste_officers"
+  | "bumg_waste_schedules"
+  | "bumg_waste_payments"
+  | "bumg_waste_bank"
+  | "bumg_donations"
+  | "bumg_performance"
   | "rbac";
+
+interface AdminToast {
+  id: number;
+  message: string;
+  type: "success" | "error" | "info";
+}
 
 interface MenuGroup {
   label: string;
@@ -182,9 +252,15 @@ interface MenuGroup {
 
 export default function AdminPage() {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<TabKey>("about");
+  const [activeTab, setActiveTab] = useState<TabKey>("dashboard");
   const [loading, setLoading] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
+  const [toasts, setToasts] = useState<AdminToast[]>([]);
 
   // ===== Gerbang sesi (RBAC auth) =====
   const [session, setSessionState] = useState<AdminSession | null>(null);
@@ -205,6 +281,39 @@ export default function AdminPage() {
     router.replace("/login");
   };
 
+  function pushToast(message: string, type: AdminToast["type"] = "success") {
+    const id = Date.now() + Math.random();
+    setToasts((current) => [...current, { id, message, type }].slice(-5));
+    window.setTimeout(() => setToasts((current) => current.filter((toast) => toast.id !== id)), 4500);
+  }
+
+  useEffect(() => {
+    const originalAlert = window.alert.bind(window);
+    window.alert = (message?: unknown) => {
+      const text = String(message ?? "");
+      if (!text) return;
+      const type = /gagal|error|ditolak|tidak bisa|tidak dapat/i.test(text) ? "error" : /berhasil|sukses/i.test(text) ? "success" : "info";
+      pushToast(text, type);
+    };
+    return () => { window.alert = originalAlert; };
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        document.getElementById("admin-search")?.focus();
+      }
+      if (event.key === "Escape") {
+        setSidebarOpen(false);
+        setNotificationsOpen(false);
+        setAccountMenuOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
   // ===== Konteks RBAC: peran + izin utk filter menu & gerbang konten =====
   const [rbacCtx, setRbacCtx] = useState<RbacCtx | null>(null);
   useEffect(() => {
@@ -218,7 +327,14 @@ export default function AdminPage() {
   /** Boleh lihat modul? (Super Admin is_system selalu lolos — lihat canDo) */
   const canViewModule = (module: string): boolean => {
     if (!session || !rbacCtx) return false;
-    return canDo(rbacCtx.roles, rbacCtx.permissions, session.role_id, module, "view");
+    // Alias key menu lama → modul izin & policy RLS yang benar-benar dipakai.
+    const permissionModule =
+      module === "dashboard" ? "bumg_dashboard" :
+      module === "work_area_highlights" || module === "map_layers" ? "intervention" :
+      module === "documentation" ? "gallery" :
+      module === "programs_list" ? "programs" :
+      module;
+    return canDo(rbacCtx.roles, rbacCtx.permissions, session.role_id, permissionModule, "view");
   };
 
   // ===== State untuk Slides =====
@@ -263,8 +379,8 @@ export default function AdminPage() {
   const [editingPostId, setEditingPostId] = useState<number | null>(null);
   const [postTitle, setPostTitle] = useState("");
   const [postContent, setPostContent] = useState("");
-  const [postImage, setPostImage] = useState<File | null>(null);
-  const [currentPostImageUrl, setCurrentPostImageUrl] = useState("");
+  const [postMediaFiles, setPostMediaFiles] = useState<File[]>([]);
+  const [existingPostMedia, setExistingPostMedia] = useState<MediaItem[]>([]);
   const [postCredit, setPostCredit] = useState("");
   const [currentPostCredit, setCurrentPostCredit] = useState("");
   const [postCategoryId, setPostCategoryId] = useState<number | null>(null);
@@ -341,6 +457,12 @@ export default function AdminPage() {
   // ===== Menu Groups =====
   const menuGroups: MenuGroup[] = [
     {
+      label: "Overview",
+      items: [
+        { key: "dashboard", label: "Dashboard", icon: "▦" },
+      ],
+    },
+    {
       label: "1. Tentang Kami",
       items: [
         { key: "about", label: "Tentang Kami", icon: "ℹ️" },
@@ -385,6 +507,51 @@ export default function AdminPage() {
       ],
     },
     {
+      label: "BUMG Digital — Tahap 1",
+      items: [
+        { key: "bumg_dashboard", label: "Dashboard BUMG", icon: "📊" },
+        { key: "bumg_profile", label: "Profil BUMG", icon: "🏛️" },
+        { key: "bumg_management", label: "Pengurus BUMG", icon: "👥" },
+        { key: "bumg_announcements", label: "Pengumuman", icon: "📢" },
+        { key: "bumg_documents", label: "Dokumen Kelembagaan", icon: "📄" },
+        { key: "bumg_audit", label: "Audit Log", icon: "🛡️" },
+      ],
+    },
+    {
+      label: "BUMG Operasional — Tahap 2",
+      items: [
+        { key: "bumg_units", label: "Unit Usaha", icon: "🏪" },
+        { key: "bumg_finance", label: "Keuangan & Transaksi", icon: "💳" },
+        { key: "bumg_assets", label: "Aset & Inventaris", icon: "📦" },
+      ],
+    },
+    {
+      label: "BUMG Pelayanan — Tahap 3",
+      items: [
+        { key: "bumg_customers", label: "Pelanggan Masyarakat", icon: "👤" },
+        { key: "bumg_service_requests", label: "Permohonan Layanan", icon: "📝" },
+        { key: "bumg_complaints", label: "Pengaduan Masyarakat", icon: "⚠️" },
+        { key: "bumg_umkm", label: "Database UMKM", icon: "🏪" },
+      ],
+    },
+    {
+      label: "BUMG Sampah — Tahap 4",
+      items: [
+        { key: "bumg_waste_customers", label: "Pelanggan Sampah", icon: "🏠" },
+        { key: "bumg_waste_officers", label: "Petugas Pengangkut", icon: "🧑‍🔧" },
+        { key: "bumg_waste_schedules", label: "Jadwal & Rute", icon: "🗓️" },
+        { key: "bumg_waste_payments", label: "Iuran Sampah", icon: "💵" },
+        { key: "bumg_waste_bank", label: "Bank Sampah", icon: "♻️" },
+      ],
+    },
+    {
+      label: "BUMG Dana & M&E — Tahap 5",
+      items: [
+        { key: "bumg_donations", label: "Donatur & Sumbangan", icon: "💝" },
+        { key: "bumg_performance", label: "Monitoring & Evaluasi", icon: "📊" },
+      ],
+    },
+    {
       label: "6. Pengaturan Umum",
       items: [
         { key: "info", label: "Pengaturan Kontak", icon: "📞" },
@@ -399,6 +566,32 @@ export default function AdminPage() {
   const visibleMenuGroups: MenuGroup[] = menuGroups
     .map((group) => ({ label: group.label, items: group.items.filter((i) => canViewModule(i.key)) }))
     .filter((group) => group.items.length > 0);
+
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const renderedMenuGroups = normalizedQuery
+    ? visibleMenuGroups
+        .map((group) => {
+          const groupMatches = group.label.toLowerCase().includes(normalizedQuery);
+          return {
+            ...group,
+            items: groupMatches
+              ? group.items
+              : group.items.filter((item) => item.label.toLowerCase().includes(normalizedQuery)),
+          };
+        })
+        .filter((group) => group.items.length > 0 || group.label.toLowerCase().includes(normalizedQuery))
+    : visibleMenuGroups;
+
+  const activeMenuItem = menuGroups.flatMap((g) => g.items).find((i) => i.key === activeTab);
+  const activeGroup = menuGroups.find((g) => g.items.some((i) => i.key === activeTab));
+  const activeGroupLabel = activeGroup?.label || renderedMenuGroups[0]?.label || "Dashboard";
+
+  useEffect(() => {
+    const group = menuGroups.find((g) => g.items.some((i) => i.key === activeTab));
+    if (!group) return;
+    setOpenGroups((current) => ({ ...current, [group.label]: true }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab]);
 
   // Jika tab aktif tidak diizinkan, pindah otomatis ke tab pertama yang diizinkan.
   useEffect(() => {
@@ -559,19 +752,34 @@ export default function AdminPage() {
   }, []);
 
   // ===== UPLOAD MEDIA =====
-  // Kompresi/resize di klien dulu (foto lapangan bisa 500 KB–beberapa MB);
-  // optimize=false dipakai untuk berkas yang tidak boleh kehilangan ketajaman.
-  const uploadMedia = async (file: File, optimize: boolean = true) => {
-    const uploadFile = optimize ? await optimizeImage(file) : file;
-    const fileName = `${Date.now()}_${uploadFile.name.replace(/\s+/g, "_")}`;
-    const { error } = await supabase.storage.from("media").upload(fileName, uploadFile);
-    if (error) throw error;
-    const { data } = supabase.storage.from("media").getPublicUrl(fileName);
-    return data.publicUrl;
-  };
+  // Upload memakai helper terpusat `uploadMedia` (src/lib/uploadMedia.ts):
+  // kompresi di klien, kirim ke endpoint hosting (public_html/api/upload.php),
+  // lalu URL hasilnya disimpan ke kolom gambar di Supabase.
 
   // ===== HANDLER DELETE =====
   const handleDelete = async (table: string, id: number, callback: () => void) => {
+    // Foto galeri yang dihapus ikut dilepas dari slideshow agar tidak ada
+    // slide dengan gambar yatim (URL foto yang sudah tidak ada).
+    if (table === "gallery") {
+      const { data: row } = await supabase
+        .from("gallery")
+        .select("image_url")
+        .eq("id", id)
+        .maybeSingle();
+      const { error } = await supabase.from("gallery").delete().eq("id", id);
+      if (error) {
+        console.error(`Gagal menghapus data ${table}:`, error);
+        alert("Gagal menghapus: " + error.message);
+        return;
+      }
+      if (row?.image_url) {
+        await supabase.from("hero_slides").delete().eq("image_url", row.image_url);
+      }
+      callback();
+      await fetchSlides();
+      return;
+    }
+
     const { error } = await supabase.from(table).delete().eq("id", id);
     if (error) {
       console.error(`Gagal menghapus data ${table}:`, error);
@@ -615,6 +823,125 @@ export default function AdminPage() {
     }
   };
 
+  /** Tambah satu foto Galeri sebagai slide — tanpa unggah ulang. */
+  const handleAddSlideFromGallery = async (item: GalleryItem) => {
+    if (!item.image_url) return;
+    if (slides.some((slide) => (slide.image_url || "").trim() === item.image_url.trim())) {
+      alert("Foto ini sudah ada di slideshow.");
+      return;
+    }
+    setLoading(true);
+    try {
+      const nextOrder =
+        slides.reduce((max, slide) => Math.max(max, slide.display_order || 0), 0) + 1;
+      const { error } = await supabase.from("hero_slides").insert([
+        {
+          title: item.title || "Galeri BUMG Taman Siswa Merduati",
+          image_url: item.image_url,
+          credit: item.credit || null,
+          subtitle: item.category || null,
+          button_text: "Tentang Kami",
+          button_link: "/tentang/",
+          text_color: "#ffffff",
+          text_size: "md",
+          text_alignment: "left",
+          is_active: true,
+          display_order: nextOrder,
+          updated_at: new Date().toISOString(),
+        },
+      ]);
+      if (error) throw error;
+      await fetchSlides();
+    } catch (err: any) {
+      alert("Error: " + err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  /** Tambah semua foto Galeri yang belum ada di slideshow. */
+  const handleAddAllFromGallery = async () => {
+    const used = new Set(slides.map((slide) => (slide.image_url || "").trim()));
+    const pending = gallery.filter(
+      (item) => item.image_url && !used.has(item.image_url.trim())
+    );
+    if (pending.length === 0) {
+      alert("Semua foto galeri sudah ada di slideshow.");
+      return;
+    }
+    setLoading(true);
+    try {
+      const baseOrder = slides.reduce(
+        (max, slide) => Math.max(max, slide.display_order || 0),
+        0
+      );
+      const rows = pending.map((item, index) => ({
+        title: item.title || "Galeri BUMG Taman Siswa Merduati",
+        image_url: item.image_url,
+        credit: item.credit || null,
+        subtitle: item.category || null,
+        button_text: "Tentang Kami",
+        button_link: "/tentang/",
+        text_color: "#ffffff",
+        text_size: "md",
+        text_alignment: "left",
+        is_active: true,
+        display_order: baseOrder + index + 1,
+        updated_at: new Date().toISOString(),
+      }));
+      const { error } = await supabase.from("hero_slides").insert(rows);
+      if (error) throw error;
+      await fetchSlides();
+    } catch (err: any) {
+      alert("Error: " + err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  async function persistSlide(image_url: string) {
+    if (editingSlideId === null) return;
+    const payload = {
+      title: slideTitle,
+      image_url,
+      credit: slideCredit || null,
+      subtitle: slideSubtitle || null,
+      description: slideDescription || null,
+      button_text: slideButtonText || "Tentang Kami",
+      button_link: slideButtonLink || "/about",
+      text_color: slideTextColor || "#ffffff",
+      text_size: slideTextSize || "md",
+      text_alignment: slideTextAlignment || "center",
+      is_active: slideIsActive,
+      display_order: slideDisplayOrder || 0,
+      updated_at: new Date().toISOString(),
+    };
+
+    const { realClient } = await import("@/lib/clientBase");
+    const { data: remoteRows, error: checkError } = await realClient
+      .from("hero_slides")
+      .select("id")
+      .eq("id", editingSlideId)
+      .limit(1);
+    if (checkError) throw checkError;
+
+    if (remoteRows && remoteRows.length > 0) {
+      const { error } = await supabase
+        .from("hero_slides")
+        .update(payload)
+        .eq("id", editingSlideId);
+      if (error) throw error;
+      return;
+    }
+
+    // Slide dari recovered-data (atau baris tidak ditemukan): salin/migrasi
+    // sebagai baris remote baru. Jangan kirim id recovered-data karena kolom
+    // `id` generated identity. Kalau image_url kosong, foto recovered-data
+    // sengaja tidak ikut disalin.
+    const { error } = await supabase.from("hero_slides").insert([payload]);
+    if (error) throw error;
+  }
+
   const handleUpdateSlide = async (e: React.FormEvent) => {
     e.preventDefault();
     if (editingSlideId === null) return;
@@ -625,30 +952,27 @@ export default function AdminPage() {
       if (slideImage) {
         image_url = await uploadMedia(slideImage);
       }
-      const { error } = await supabase
-        .from("hero_slides")
-        .update({
-          title: slideTitle,
-          image_url,
-          credit: slideCredit || null,
-          subtitle: slideSubtitle || null,
-          description: slideDescription || null,
-          button_text: slideButtonText || "Tentang Kami",
-          button_link: slideButtonLink || "/about",
-          text_color: slideTextColor || "#ffffff",
-          text_size: slideTextSize || "md",
-          text_alignment: slideTextAlignment || "center",
-          is_active: slideIsActive,
-          display_order: slideDisplayOrder || 0,
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", editingSlideId);
-      if (error) throw error;
+      await persistSlide(image_url);
       alert("Slide berhasil diperbarui!");
       handleCancelSlideEdit();
       await fetchSlides();
     } catch (err: any) {
       alert("Error: " + err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleClearPhoto = async () => {
+    if (editingSlideId === null) return;
+    setLoading(true);
+    try {
+      setSlideImage(null);
+      await persistSlide("");   // image_url kosong; field lain dipertahankan
+      handleCancelSlideEdit();
+      await fetchSlides();
+    } catch (err: any) {
+      alert("Gagal menghapus foto: " + err.message);
     } finally {
       setLoading(false);
     }
@@ -683,8 +1007,8 @@ export default function AdminPage() {
   };
 
   const validateProgramCategory = (category: string) => {
-    if (!programs.some((program) => program.title === category)) {
-      alert("Program utama tidak ditemukan. Silakan pilih program dari daftar Program.");
+    if (category !== "Program Utama" && !programs.some((program) => program.category === category)) {
+      alert("Kategori program tidak ditemukan. Pilih kategori yang tersedia.");
       return false;
     }
     return true;
@@ -855,6 +1179,60 @@ export default function AdminPage() {
     setGalCredit("");
   };
 
+  async function persistGallery(image_url: string) {
+    if (editingGalleryId === null) return;
+
+    const payload = {
+      title: galTitle.trim() || "Galeri",
+      category: galCategory || "Kegiatan",
+      category_id: galCategoryId,
+      program_id: galProgramId,
+      image_url,
+      credit: galCredit.trim() || null,
+    };
+
+    const { realClient } = await import("@/lib/clientBase");
+    const { data: remoteRows, error: checkError } = await realClient
+      .from("gallery")
+      .select("id")
+      .eq("id", editingGalleryId)
+      .limit(1);
+    if (checkError) throw checkError;
+
+    const remoteExists = Boolean(remoteRows && remoteRows.length > 0);
+    const legacyPayload = { title: payload.title, category: payload.category, image_url, credit: payload.credit };
+
+    let errorMessage = "";
+    if (remoteExists) {
+      let { error } = await supabase
+        .from("gallery")
+        .update(payload)
+        .eq("id", editingGalleryId)
+        .select("id")
+        .single();
+      if (error && /category_id|program_id|schema cache/i.test(error.message)) {
+        const retry = await supabase
+          .from("gallery")
+          .update(legacyPayload)
+          .eq("id", editingGalleryId)
+          .select("id")
+          .single();
+        error = retry.error;
+      }
+      if (error) errorMessage = error.message;
+    } else {
+      // Slide/foto recovered-data belum ada remote: salin tanpa `id`.
+      let { error } = await supabase.from("gallery").insert([payload]).select("id").single();
+      if (error && /category_id|program_id|schema cache/i.test(error.message)) {
+        const retry = await supabase.from("gallery").insert([legacyPayload]).select("id").single();
+        error = retry.error;
+      }
+      if (error) errorMessage = error.message;
+    }
+
+    if (errorMessage) throw new Error(errorMessage);
+  }
+
   const handleUpdateGallery = async (e: React.FormEvent) => {
     e.preventDefault();
     if (editingGalleryId === null) return;
@@ -866,35 +1244,23 @@ export default function AdminPage() {
       if (galImage) {
         image_url = await uploadMedia(galImage);
       }
-
-      let { data: updatedGallery, error } = await supabase
-        .from("gallery")
-        .update({
-          title: galTitle.trim(),
-          category: galCategory,
-          category_id: galCategoryId,
-          program_id: galProgramId,
-          image_url,
+      await persistGallery(image_url);
+      // Sinkronkan slide yang memakai foto galeri ini (judul/kredit/foto).
+      const oldUrl = currentItem?.image_url || "";
+      if (oldUrl) {
+        const syncPayload: Record<string, unknown> = {
+          title: galTitle.trim() || currentItem?.title || "Galeri BUMG Taman Siswa Merduati",
           credit: galCredit.trim() || null,
-        })
-        .eq("id", editingGalleryId)
-        .select("id")
-        .single();
-
-      if (error && /category_id|program_id|schema cache/i.test(error.message)) {
-        const retry = await supabase
-          .from("gallery")
-          .update({ title: galTitle.trim(), category: galCategory, image_url, credit: galCredit.trim() || null })
-          .eq("id", editingGalleryId)
-          .select("id")
-          .single();
-        updatedGallery = retry.data;
-        error = retry.error;
+        };
+        if (image_url !== oldUrl) syncPayload.image_url = image_url;
+        const { error: slideSyncError } = await supabase
+          .from("hero_slides")
+          .update(syncPayload)
+          .eq("image_url", oldUrl);
+        if (slideSyncError) {
+          console.warn("Gagal menyinkronkan slideshow:", slideSyncError.message);
+        }
       }
-
-      if (error) throw error;
-      if (!updatedGallery) throw new Error("Foto galeri tidak ditemukan atau tidak dapat diperbarui.");
-
       handleCancelEditGallery();
       await fetchGallery();
       alert("Foto galeri berhasil diperbarui!");
@@ -906,16 +1272,32 @@ export default function AdminPage() {
     }
   };
 
+  const handleClearGalleryPhoto = async () => {
+    if (editingGalleryId === null) return;
+    setLoading(true);
+    try {
+      setGalImage(null);
+      setGalImages([]);
+      await persistGallery("");
+      handleCancelEditGallery();
+      await fetchGallery();
+    } catch (err: unknown) {
+      alert("Gagal mengosongkan foto: " + (err instanceof Error ? err.message : "kesalahan tidak diketahui"));
+    } finally {
+      setLoading(false);
+    }
+  };
+
   // ===== HANDLER POSTS (DIPERBAIKI DENGAN AUTO-TAG) =====
   const handleStartEditPost = (post: Post) => {
     setEditingPostId(post.id);
     setPostTitle(post.title);
     setPostContent(post.content);
-    setCurrentPostImageUrl(post.image_url || "");
     setCurrentPostCredit(post.credit || "");
     setPostCategoryId(post.category_id || null);
     setPostProgramId(post.program_id || null);
-    setPostImage(null);
+    setPostMediaFiles([]);
+    setExistingPostMedia(mediaFromPost(post));
     setPostCredit(post.credit || "");
   };
 
@@ -923,64 +1305,189 @@ export default function AdminPage() {
     setEditingPostId(null);
     setPostTitle("");
     setPostContent("");
-    setCurrentPostImageUrl("");
     setCurrentPostCredit("");
     setPostCategoryId(null);
     setPostProgramId(null);
     setPostTagIds([]);
-    setPostImage(null);
+    setPostMediaFiles([]);
+    setExistingPostMedia([]);
     setPostCredit("");
+  };
+
+  /** Tambahkan tag yang dipilih admin; `autoTagPost` boleh menambah tag generated,
+   *  tetapi tidak boleh menghapus pilihan manual. */
+  async function mergeSelectedTags(postId: number, selectedTagIds: number[]): Promise<void> {
+    const ids = [...new Set(selectedTagIds.filter((id) => Number.isFinite(id)))];
+    if (ids.length === 0) return;
+
+    // Data recovered/lokal bisa menyimpan id tag yang tidak ada di Supabase.
+    // Insert id seperti itu akan gagal foreign-key dan membuat berita tampak
+    // "gagal disimpan" padahal baris posts sudah masuk. Saring dulu.
+    const { data: validRows, error: validError } = await supabase
+      .from("tags")
+      .select("id")
+      .in("id", ids);
+    if (validError) throw validError;
+
+    const validIds = new Set((validRows || []).map((row) => Number((row as { id: number }).id)));
+    const skipped = ids.filter((id) => !validIds.has(id));
+    if (skipped.length > 0) {
+      console.warn("Tag dilewati karena tidak ada di database:", skipped);
+    }
+    const usable = ids.filter((id) => validIds.has(id));
+    if (usable.length === 0) return;
+
+    const { data: existing, error: existingError } = await supabase
+      .from("post_tags")
+      .select("tag_id")
+      .eq("post_id", postId);
+    if (existingError) throw existingError;
+
+    const existingIds = new Set((existing || []).map((row) => Number((row as { tag_id: number }).tag_id)));
+    const missing = usable.filter((id) => !existingIds.has(id));
+    if (missing.length === 0) return;
+
+    const { error } = await supabase
+      .from("post_tags")
+      .insert(missing.map((tag_id) => ({ post_id: postId, tag_id })));
+    if (error) throw error;
+  }
+
+  /** Kosongkan semua media berita; migrasi recovered-data bila remote belum punya id. */
+  const handleClearPostPhoto = async () => {
+    if (editingPostId === null) return;
+    setLoading(true);
+    setPostMediaFiles([]);
+    try {
+      const { realClient } = await import("@/lib/clientBase");
+      const { data: remoteRows, error: checkError } = await realClient
+        .from("posts")
+        .select("id")
+        .eq("id", editingPostId)
+        .limit(1);
+      if (checkError) throw checkError;
+
+      let savedPostId = editingPostId;
+      if (remoteRows && remoteRows.length > 0) {
+        let { error } = await supabase
+          .from("posts")
+          .update({ image_url: null, media: [] })
+          .eq("id", editingPostId);
+        if (error && isMissingMediaColumnError(error)) {
+          const retry = await supabase.from("posts").update({ image_url: null }).eq("id", editingPostId);
+          error = retry.error;
+        }
+        if (error) throw error;
+      } else {
+        // Sumber recovered-data belum punya baris remote. Salin field berita
+        // sebagai baris baru dengan media kosong; id recovered-data tidak dikirim.
+        const baseInsert = {
+          title: postTitle,
+          content: postContent,
+          image_url: null,
+          credit: postCredit || null,
+          category_id: postCategoryId,
+          program_id: postProgramId,
+        };
+        let { data, error } = await supabase
+          .from("posts")
+          .insert([{ ...baseInsert, media: [] }])
+          .select();
+        if (error && isMissingMediaColumnError(error)) {
+          const retry = await supabase.from("posts").insert([baseInsert]).select();
+          data = retry.data;
+          error = retry.error;
+        }
+        if (error) throw error;
+        const newId = data?.[0]?.id;
+        if (!newId) throw new Error("Server tidak mengembalikan ID berita baru.");
+        savedPostId = newId;
+        await mergeSelectedTags(savedPostId, postTagIds);
+      }
+
+      setExistingPostMedia([]);
+      await fetchPosts();
+    } catch (err: unknown) {
+      alert("Gagal mengosongkan media: " + describeError(err));
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleSavePost = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    let step = "menyiapkan data";
     try {
-      let image_url = currentPostImageUrl;
-      if (postImage) {
-        image_url = await uploadMedia(postImage);
+      let mediaItems = normalizeMediaList(existingPostMedia);
+      if (postMediaFiles.length > 0) {
+        step = "mengunggah media";
+        const uploaded = await uploadMediaFiles(postMediaFiles);
+        mediaItems = [...mediaItems, ...uploaded];
       }
-      const postData = {
+      const image_url = primaryImageUrl(mediaItems) || null;
+      const baseData = {
         title: postTitle,
         content: postContent,
-        image_url: image_url || null,
+        image_url,
         credit: postCredit || null,
         category_id: postCategoryId !== null && postCategoryId !== undefined ? postCategoryId : null,
         program_id: postProgramId !== null && postProgramId !== undefined ? postProgramId : null,
       };
+      const postData = { ...baseData, media: mediaItems };
 
       let savedPostId: number;
+      step = editingPostId ? "memperbarui berita" : "menyimpan berita";
       if (editingPostId) {
-        const { data, error } = await supabase
+        let { error } = await supabase
           .from("posts")
           .update(postData)
-          .eq("id", editingPostId)
-          .select();
+          .eq("id", editingPostId);
+        if (error && isMissingMediaColumnError(error)) {
+          const retry = await supabase.from("posts").update(baseData).eq("id", editingPostId);
+          error = retry.error;
+        }
         if (error) throw error;
         savedPostId = editingPostId;
-        alert("Berita Berhasil Diperbarui!");
-        // Auto-tag dengan algoritma baru
-        await autoTagPost(savedPostId, postTitle, postContent);
       } else {
-        const { data, error } = await supabase
+        let { data, error } = await supabase
           .from("posts")
           .insert([postData])
           .select();
+        if (error && isMissingMediaColumnError(error)) {
+          const retry = await supabase.from("posts").insert([baseData]).select();
+          data = retry.data;
+          error = retry.error;
+        }
         if (error) throw error;
-        savedPostId = data?.[0]?.id || 0;
-        alert("Berita Berhasil Diterbitkan!");
-        // Auto-tag dengan algoritma baru
-        await autoTagPost(savedPostId, postTitle, postContent);
+        const newId = data?.[0]?.id;
+        if (!newId) throw new Error("Server tidak mengembalikan ID berita baru.");
+        savedPostId = newId;
       }
 
-      if (postImage) {
-        setCurrentPostImageUrl(image_url);
+      // Tag tidak boleh membatalkan berita yang sudah tersimpan. Kegagalan tag
+      // dilaporkan sebagai peringatan, bukan error penyimpanan.
+      step = "menyimpan tag berita";
+      let tagWarning = "";
+      try {
+        await autoTagPost(savedPostId, postTitle, postContent);
+        await mergeSelectedTags(savedPostId, postTagIds);
+      } catch (tagErr: unknown) {
+        tagWarning = describeError(tagErr);
+        console.warn("Berita tersimpan, tetapi tag gagal disimpan:", tagErr);
       }
+      alert(
+        (editingPostId ? "Berita Berhasil Diperbarui!" : "Berita Berhasil Diterbitkan!") +
+          (tagWarning ? `\n\nCatatan: sebagian tag gagal disimpan — ${tagWarning}` : "")
+      );
+
       handleCancelEditPost();
       fetchPosts();
-    } catch (err: any) {
-      console.error("Error saving post:", err);
-      alert("Error: " + err.message);
+    } catch (err: unknown) {
+      // `err` dari Supabase berupa objek biasa; JSON.stringify membuat isinya
+      // terlihat di Console (console.error objek saja kadang tampil `{}`).
+      console.error(`Error saving post (${step}):`, err, JSON.stringify(err));
+      alert(`Gagal ${step}: ${describeError(err)}`);
     } finally {
       setLoading(false);
     }
@@ -1001,11 +1508,14 @@ export default function AdminPage() {
         return;
       }
       let processed = 0;
+      let skipped = 0;
       for (const post of allPosts) {
-        await autoTagPost(post.id, post.title, post.content);
-        processed++;
+        // `autoTagPost` tidak pernah melempar; hasilnya sudah dikembalikan.
+        const generated = await autoTagPost(post.id, post.title, post.content);
+        if (generated) processed++;
+        else skipped++; // tidak ada tag generated; error detail dicetak `autoTagPost`
       }
-      alert(`Berhasil memproses auto-tag untuk ${processed} berita.`);
+      alert(`Auto-tag selesai. ${processed} berita ditambahi tag generated; ${skipped} dilewati/kosong/gagal.`);
       fetchPosts();
     } catch (err: any) {
       alert("Error: " + err.message);
@@ -1018,12 +1528,23 @@ export default function AdminPage() {
   const handleAddReport = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!reportFile) return alert("Pilih PDF!");
+    if (reportFile.type && reportFile.type !== "application/pdf") {
+      return alert("Berkas laporan harus berupa PDF.");
+    }
+    if (reportFile.size > 20 * 1024 * 1024) {
+      return alert("Ukuran PDF maksimal 20 MB.");
+    }
     setLoading(true);
+    let uploadedName = "";
     try {
       const fileName = `${Date.now()}_${reportFile.name.replace(/\s+/g, "_")}`;
-      await supabase.storage.from("reports").upload(fileName, reportFile);
+      const { error: uploadError } = await supabase.storage
+        .from("reports")
+        .upload(fileName, reportFile);
+      if (uploadError) throw uploadError;
+      uploadedName = fileName;
       const { data } = supabase.storage.from("reports").getPublicUrl(fileName);
-      await supabase.from("reports").insert([
+      const { error: insertError } = await supabase.from("reports").insert([
         {
           title: reportTitle,
           year: reportYear,
@@ -1031,11 +1552,18 @@ export default function AdminPage() {
           file_url: data.publicUrl,
         },
       ]);
+      if (insertError) throw insertError;
       setReportTitle("");
       setReportYear("");
       setReportFile(null);
       fetchReports();
     } catch (err: any) {
+      // Jangan tinggalkan file yatim di storage bila insert DB gagal.
+      if (uploadedName) {
+        try {
+          await supabase.storage.from("reports").remove([uploadedName]);
+        } catch { /* abaikan */ }
+      }
       alert("Error: " + err.message);
     } finally {
       setLoading(false);
@@ -1046,16 +1574,22 @@ export default function AdminPage() {
   const handleUpdateInfo = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    await supabase
-      .from("company_info")
-      .upsert({
-        id: 1,
-        ...info,
-        updated_at: new Date().toISOString(),
-      });
-    setLoading(false);
-    alert("Kontak Berhasil Diperbarui!");
-    fetchInfo();
+    try {
+      const { error } = await supabase
+        .from("company_info")
+        .upsert({
+          id: 1,
+          ...info,
+          updated_at: new Date().toISOString(),
+        });
+      if (error) throw error;
+      alert("Kontak Berhasil Diperbarui!");
+      fetchInfo();
+    } catch (err: any) {
+      alert("Gagal memperbarui kontak: " + err.message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   // ===== HANDLER DONATION =====
@@ -1066,9 +1600,9 @@ export default function AdminPage() {
       let qrisUrl = donation.qris_image_url;
       if (qrisFile) {
         // QRIS tanpa kompresi: re-encoding bisa membuat sulit dipindai.
-        qrisUrl = await uploadMedia(qrisFile, false);
+        qrisUrl = await uploadMedia(qrisFile, "media", { optimize: false });
       }
-      await supabase
+      const { error } = await supabase
         .from("donation_info")
         .upsert({
           id: 1,
@@ -1076,10 +1610,11 @@ export default function AdminPage() {
           qris_image_url: qrisUrl,
           updated_at: new Date().toISOString(),
         });
+      if (error) throw error;
       alert("Informasi Donasi Diperbarui!");
       fetchDonationInfo();
     } catch (err: any) {
-      alert("Error: " + err.message);
+      alert("Gagal memperbarui donasi: " + err.message);
     } finally {
       setLoading(false);
     }
@@ -1094,7 +1629,7 @@ export default function AdminPage() {
       if (memberImage) {
         image_url = await uploadMedia(memberImage);
       }
-      await supabase.from("team_members").insert([
+      const { error } = await supabase.from("team_members").insert([
         {
           name: memberName,
           position: memberPos,
@@ -1105,6 +1640,7 @@ export default function AdminPage() {
           credit: memberCredit || null,
         },
       ]);
+      if (error) throw error;
       alert("Anggota Tim Berhasil Ditambahkan!");
       setMemberName("");
       setMemberPos("");
@@ -1232,10 +1768,12 @@ export default function AdminPage() {
     };
     try {
       if (editingAreaId) {
-        await supabase.from("intervention_areas").update(payload).eq("id", editingAreaId);
+        const { error } = await supabase.from("intervention_areas").update(payload).eq("id", editingAreaId);
+        if (error) throw error;
         alert("Wilayah Intervensi Berhasil Diperbarui!");
       } else {
-        await supabase.from("intervention_areas").insert([payload]);
+        const { error } = await supabase.from("intervention_areas").insert([payload]);
+        if (error) throw error;
         alert("Wilayah Intervensi Berhasil Ditambahkan!");
       }
       handleCancelEditArea();
@@ -1276,10 +1814,12 @@ export default function AdminPage() {
         credit: partnerCredit || null,
       };
       if (editingPartnerId) {
-        await supabase.from("partners").update(payload).eq("id", editingPartnerId);
+        const { error } = await supabase.from("partners").update(payload).eq("id", editingPartnerId);
+        if (error) throw error;
         alert("Partner Berhasil Diperbarui!");
       } else {
-        await supabase.from("partners").insert([payload]);
+        const { error } = await supabase.from("partners").insert([payload]);
+        if (error) throw error;
         alert("Partner Berhasil Ditambahkan!");
       }
       handleCancelEditPartner();
@@ -1311,6 +1851,9 @@ export default function AdminPage() {
         return (
           <HeroSlidesManager
             slides={slides}
+            gallery={gallery}
+            onAddFromGallery={handleAddSlideFromGallery}
+            onAddAllFromGallery={handleAddAllFromGallery}
             slideTitle={slideTitle}
             setSlideTitle={setSlideTitle}
             slideImage={slideImage}
@@ -1342,6 +1885,7 @@ export default function AdminPage() {
             editingSlideId={editingSlideId}
             setEditingSlideId={setEditingSlideId}
             handleUpdateSlide={handleUpdateSlide}
+            handleClearPhoto={handleClearPhoto}
           />
         );
       case "programs":
@@ -1366,7 +1910,10 @@ export default function AdminPage() {
             handleDelete={handleDelete}
             fetchPrograms={fetchPrograms}
             editingProgramId={editingProgramId}
-            programCategories={programs.map((program) => program.title)}
+            programCategories={[
+              "Program Utama",
+              ...programs.map((program) => program.category || program.title).filter(Boolean),
+            ]}
           />
         );
       case "gallery":
@@ -1393,6 +1940,7 @@ export default function AdminPage() {
             loading={loading}
             handleAddGallery={handleAddGallery}
             handleUpdateGallery={handleUpdateGallery}
+            handleClearGalleryPhoto={handleClearGalleryPhoto}
             handleStartEditGallery={handleStartEditGallery}
             handleCancelEditGallery={handleCancelEditGallery}
             handleDelete={handleDelete}
@@ -1409,9 +1957,10 @@ export default function AdminPage() {
             setPostTitle={setPostTitle}
             postContent={postContent}
             setPostContent={setPostContent}
-            postImage={postImage}
-            setPostImage={setPostImage}
-            currentPostImageUrl={currentPostImageUrl}
+            postMediaFiles={postMediaFiles}
+            setPostMediaFiles={setPostMediaFiles}
+            existingPostMedia={existingPostMedia}
+            setExistingPostMedia={setExistingPostMedia}
             postCredit={postCredit}
             setPostCredit={setPostCredit}
             currentPostCredit={currentPostCredit}
@@ -1425,11 +1974,14 @@ export default function AdminPage() {
             handleStartEditPost={handleStartEditPost}
             handleCancelEditPost={handleCancelEditPost}
             handleSavePost={handleSavePost}
+            handleClearPostPhoto={handleClearPostPhoto}
             handleDelete={handleDelete}
             fetchPosts={fetchPosts}
             onAutoTagAllPosts={handleAutoTagAllPosts}
           />
         );
+      case "dashboard":
+        return <BumgDashboard />;
       case "reports":
         return (
           <ReportsManager
@@ -1577,24 +2129,64 @@ export default function AdminPage() {
         return <InitiativesManager />;
       case "tags":
         return <TagManager />;
+      case "bumg_dashboard":
+        return <BumgDashboard />;
+      case "bumg_profile":
+        return <BumgTahapOneManager section="profile" />;
+      case "bumg_management":
+        return <BumgTahapOneManager section="management" />;
+      case "bumg_announcements":
+        return <BumgTahapOneManager section="announcements" />;
+      case "bumg_documents":
+        return <BumgTahapOneManager section="documents" />;
+      case "bumg_audit":
+        return <BumgTahapOneManager section="audit" />;
+      case "bumg_units":
+        return <BumgStageTwoManager section="units" />;
+      case "bumg_finance":
+        return <BumgStageTwoManager section="finance" />;
+      case "bumg_assets":
+        return <BumgStageTwoManager section="assets" />;
+      case "bumg_customers":
+        return <BumgStageThreeManager section="customers" />;
+      case "bumg_service_requests":
+        return <BumgStageThreeManager section="service_requests" />;
+      case "bumg_complaints":
+        return <BumgStageThreeManager section="complaints" />;
+      case "bumg_umkm":
+        return <BumgStageThreeManager section="umkm" />;
+      case "bumg_waste_customers":
+        return <BumgStageFourManager section="waste_customers" />;
+      case "bumg_waste_officers":
+        return <BumgStageFourManager section="waste_officers" />;
+      case "bumg_waste_schedules":
+        return <BumgStageFourManager section="waste_schedules" />;
+      case "bumg_waste_payments":
+        return <BumgStageFourManager section="waste_payments" />;
+      case "bumg_waste_bank":
+        return <BumgStageFourManager section="waste_bank" />;
+      case "bumg_donations":
+        return <BumgStageFiveManager section="bumg_donations" />;
+      case "bumg_performance":
+        return <BumgStageFiveManager section="bumg_performance" />;
       case "rbac":
         return <RbacManager />;
       default:
-        return <div className="text-center py-12 text-gray-500">Pilih menu di samping kiri</div>;
+        return <AdminSpinner label="Memuat panel admin…" />;
     }
   };
 
   // ===== Gerbang sesi: halaman hanya tampil bila sudah login =====
   if (!authChecked) {
     return (
-      <main className="min-h-screen bg-gray-100 flex items-center justify-center">
+      <div className="min-h-screen bg-gray-100 flex items-center justify-center">
         <p className="text-gray-500 text-sm animate-pulse">Memeriksa sesi…</p>
-      </main>
+      </div>
     );
   }
   if (!session) {
     return (
-      <main className="min-h-screen bg-gray-100 flex items-center justify-center p-4">
+      <div className="min-h-screen bg-gray-100 flex items-center justify-center p-4">
         <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-8 max-w-sm w-full text-center space-y-4">
           <div className="text-4xl">🔒</div>
           <div>
@@ -1605,100 +2197,236 @@ export default function AdminPage() {
           </div>
           <a
             href="/login"
-            className="block w-full bg-[#1d4e89] hover:bg-[#153a66] text-white font-bold text-sm px-4 py-2.5 rounded-lg"
+            className="block w-full bg-[#1565C0] hover:bg-[#142D4E] text-white font-bold text-sm px-4 py-2.5 rounded-lg"
           >
             Ke Halaman Login
           </a>
-          <p className="text-[10px] text-gray-400">
+          <p className="text-[10px] text-gray-500">
             Belum punya akun? Super Admin membuatnya lewat menu <b>Pengguna &amp; Hak Akses → Pengguna</b>.
           </p>
         </div>
-      </main>
+      </div>
     );
   }
 
   return (
-    <main className="min-h-screen bg-gray-100">
-      <div className="flex h-screen overflow-hidden">
-        <aside
-          className={`bg-[#1a2940] text-white w-72 flex-shrink-0 overflow-y-auto transition-all duration-300 ${
-            sidebarOpen ? "translate-x-0" : "-translate-x-72"
-          } md:translate-x-0`}
-        >
-          <div className="p-5 border-b border-white/10">
-            <h1 className="text-lg font-black text-white">LSM TIMANG</h1>
-            <p className="text-[10px] text-white/60">Panel Admin</p>
-            <div className="mt-3 bg-white/5 rounded-lg px-3 py-2">
-              <p className="text-[11px] font-bold text-white truncate">{session.name}</p>
-              <p className="text-[10px] text-white/50 truncate">{session.email}</p>
-              <button
-                onClick={handleLogout}
-                className="mt-2 w-full text-[11px] font-bold text-white/80 hover:text-white bg-white/10 hover:bg-red-500/80 rounded-md py-1.5 transition-colors"
-              >
-                ⎋ Keluar (Logout)
+    <div className="admin-panel">
+      <div className="admin-shell">
+        <div className="admin-layout">
+          <aside className={`admin-sidebar ${sidebarOpen ? "is-open" : ""} ${sidebarCollapsed ? "is-collapsed" : ""}`}>
+            <div className="admin-sidebar-brand">
+              <span className="admin-brand-mark" aria-hidden="true">BM</span>
+              <div className="admin-brand-copy">
+                <h1 className="admin-brand-title">BUMG GAMPONG MERDUATI</h1>
+                <p className="admin-brand-subtitle">Panel Admin · BUMG MERDUATI DIGITAL</p>
+              </div>
+            </div>
+
+            <nav className="admin-nav" aria-label="Navigasi panel admin">
+              {renderedMenuGroups.map((group) => {
+                const isGroupOpen =
+                  Boolean(normalizedQuery) || sidebarCollapsed || (openGroups[group.label] ?? activeGroupLabel === group.label);
+                return (
+                  <div key={group.label} className="admin-nav-group">
+                    <button
+                      type="button"
+                      className="admin-nav-group-title"
+                      aria-expanded={isGroupOpen}
+                      onClick={() => {
+                        if (sidebarCollapsed) {
+                          setSidebarCollapsed(false);
+                          setOpenGroups((current) => ({ ...current, [group.label]: true }));
+                        } else {
+                          setOpenGroups((current) => ({ ...current, [group.label]: !isGroupOpen }));
+                        }
+                      }}
+                    >
+                      <span className="truncate">{group.label}</span>
+                      <span aria-hidden="true">{isGroupOpen ? "−" : "+"}</span>
+                    </button>
+                    {isGroupOpen && (
+                      <div className="admin-nav-items">
+                        {group.items.map((item) => {
+                          const isActive = activeTab === item.key;
+                          return (
+                            <button
+                              key={item.key}
+                              type="button"
+                              onClick={() => {
+                                setActiveTab(item.key);
+                                setSidebarOpen(false);
+                                setSearchQuery("");
+                              }}
+                              className={`admin-nav-item ${isActive ? "is-active" : ""}`}
+                              aria-current={isActive ? "page" : undefined}
+                              title={item.label}
+                            >
+                              <span className="admin-nav-icon" aria-hidden="true">{item.icon}</span>
+                              <span className="admin-nav-label">{item.label}</span>
+                              {item.count !== undefined && item.count > 0 && (
+                                <span className="admin-nav-badge">{item.count}</span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+              {renderedMenuGroups.length === 0 && (
+                <p className="p-3 text-xs text-white/45">Menu tidak ditemukan.</p>
+              )}
+            </nav>
+
+            <div className="admin-sidebar-footer">
+              <button type="button" className="admin-nav-item" onClick={handleLogout} aria-label="Keluar dari panel admin">
+                <span className="admin-nav-icon" aria-hidden="true">↩</span>
+                <span className="admin-nav-label">Keluar (Logout)</span>
               </button>
             </div>
-          </div>
+          </aside>
 
-          <nav className="p-3 space-y-4">
-            {visibleMenuGroups.map((group, idx) => (
-              <div key={idx}>
-                <div className="text-[10px] font-bold text-white/40 uppercase tracking-wider px-3 py-1">
-                  {group.label}
+          {sidebarOpen && (
+            <button type="button" className="admin-sidebar-backdrop md:hidden" aria-label="Tutup sidebar" onClick={() => setSidebarOpen(false)} />
+          )}
+
+          <main className="admin-main">
+            <header className="admin-header">
+              <div className="admin-header-inner">
+                <div className="admin-header-left">
+                  <button
+                    type="button"
+                    className="admin-icon-button md:hidden"
+                    onClick={() => setSidebarOpen((open) => !open)}
+                    aria-label="Buka menu"
+                    aria-expanded={sidebarOpen}
+                  >
+                    ☰
+                  </button>
+                  <button
+                    type="button"
+                    className="admin-icon-button hidden md:inline-flex"
+                    onClick={() => setSidebarCollapsed((collapsed) => !collapsed)}
+                    aria-label={sidebarCollapsed ? "Perluas sidebar" : "Ciutkan sidebar"}
+                    title={sidebarCollapsed ? "Perluas sidebar" : "Ciutkan sidebar"}
+                  >
+                    {sidebarCollapsed ? "›" : "‹"}
+                  </button>
+
+                  <nav className="admin-breadcrumb" aria-label="Breadcrumb">
+                    <ol>
+                      <li><span>Admin</span><span aria-hidden="true">/</span></li>
+                      <li><span>{activeGroupLabel}</span><span aria-hidden="true">/</span></li>
+                      <li aria-current="page"><span>{activeMenuItem?.label || "Dashboard"}</span></li>
+                    </ol>
+                  </nav>
                 </div>
-                {group.items.map((item) => {
-                  const isActive = activeTab === item.key;
-                  return (
+
+                <div className="admin-header-actions">
+                  <label className="admin-search">
+                    <span aria-hidden="true">⌕</span>
+                    <span className="sr-only">Cari menu</span>
+                    <input id="admin-search" type="search" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Cari menu…" />
+                    <kbd>Ctrl K</kbd>
+                  </label>
+
+                  <div className="admin-notifications-wrap">
                     <button
-                      key={item.key}
-                      onClick={() => setActiveTab(item.key)}
-                      className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all ${
-                        isActive
-                          ? "bg-white/10 text-white"
-                          : "text-white/70 hover:bg-white/5 hover:text-white"
-                      }`}
+                      type="button"
+                      className="admin-icon-button"
+                      onClick={() => { setNotificationsOpen((open) => !open); setAccountMenuOpen(false); }}
+                      aria-label="Notifikasi"
+                      aria-expanded={notificationsOpen}
                     >
-                      <span className="text-base">{item.icon}</span>
-                      <span className="flex-1 text-left font-medium">{item.label}</span>
-                      {item.count !== undefined && (
-                        <span className="text-[10px] bg-white/10 px-2 py-0.5 rounded-full">
-                          {item.count}
-                        </span>
-                      )}
+                      🔔
+                      {messages.length > 0 && <span className="admin-notification-dot">{messages.length > 99 ? "99+" : messages.length}</span>}
                     </button>
-                  );
-                })}
+                    {notificationsOpen && (
+                      <div className="admin-dropdown" role="dialog" aria-label="Notifikasi terbaru">
+                        <div className="admin-dropdown-head">
+                          <strong>Notifikasi</strong>
+                          <span>{messages.length ? `${messages.length} pesan masuk` : "Belum ada notifikasi"}</span>
+                        </div>
+                        {messages.slice(0, 5).map((msg) => (
+                          <button
+                            key={msg.id}
+                            type="button"
+                            className="admin-dropdown-item"
+                            onClick={() => { if (canViewModule("messages")) setActiveTab("messages"); setNotificationsOpen(false); }}
+                          >
+                            <span className="admin-dropdown-icon" aria-hidden="true">✉</span>
+                            <span>
+                              <strong className="text-xs">{msg.sender_name || msg.email || "Pesan masuk"}</strong>
+                              <small>{msg.subject || msg.message.slice(0, 90) || "Tanpa pesan"}</small>
+                            </span>
+                          </button>
+                        ))}
+                        {messages.length === 0 && <p className="p-4 text-center text-xs text-slate-500">Tidak ada notifikasi.</p>}
+                        {messages.length > 0 && (
+                          <>
+                            <div className="admin-dropdown-sep" />
+                            <button type="button" className="admin-dropdown-item" onClick={() => { if (canViewModule("messages")) setActiveTab("messages"); setNotificationsOpen(false); }}>
+                              <span className="admin-dropdown-icon" aria-hidden="true">→</span>
+                              <span>Lihat semua pesan</span>
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="admin-profile-wrap">
+                    <button type="button" className="admin-profile-trigger" onClick={() => { setAccountMenuOpen((open) => !open); setNotificationsOpen(false); }} aria-label="Profil admin" aria-expanded={accountMenuOpen}>
+                      <span className="admin-avatar" aria-hidden="true">{session.name.slice(0, 2).toUpperCase()}</span>
+                      <span className="admin-profile-copy">
+                        <strong>{session.name}</strong>
+                        <small>{session.email}</small>
+                      </span>
+                    </button>
+                    {accountMenuOpen && (
+                      <div className="admin-dropdown" role="menu" aria-label="Akun admin">
+                        <div className="admin-dropdown-head"><strong>{session.name}</strong><span>{session.email}</span></div>
+                        <button type="button" className="admin-dropdown-item" onClick={() => { if (canViewModule("rbac")) setActiveTab("rbac"); setAccountMenuOpen(false); }}>
+                          <span className="admin-dropdown-icon" aria-hidden="true">◉</span>
+                          <span><strong className="text-xs">Pengaturan akun</strong><small>Profil, pengguna & hak akses</small></span>
+                        </button>
+                        <button type="button" className="admin-dropdown-item" onClick={() => { if (canViewModule("rbac")) setActiveTab("rbac"); setAccountMenuOpen(false); }}>
+                          <span className="admin-dropdown-icon" aria-hidden="true">⚙</span>
+                          <span><strong className="text-xs">Kelola pengguna</strong><small>RBAC & izin peran</small></span>
+                        </button>
+                        <div className="admin-dropdown-sep" />
+                        <button type="button" className="admin-dropdown-item" onClick={handleLogout}>
+                          <span className="admin-dropdown-icon" aria-hidden="true">↩</span>
+                          <span><strong className="text-xs">Keluar</strong><small>Akhiri sesi admin</small></span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
               </div>
-            ))}
-          </nav>
-        </aside>
+              {loading && <div className="admin-loading-bar" aria-label="Sedang memproses" />}
+            </header>
 
-        <button
-          onClick={() => setSidebarOpen(!sidebarOpen)}
-          className="fixed bottom-4 left-4 z-50 md:hidden bg-[#1a2940] text-white p-3 rounded-full shadow-lg"
-        >
-          {sidebarOpen ? "◀" : "▶"}
-        </button>
-
-        <div className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8">
-          <div className="max-w-6xl mx-auto">
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-lg font-bold text-gray-800">
-                  {menuGroups.flatMap((g) => g.items).find((i) => i.key === activeTab)?.label || "Dashboard"}
-                </h2>
-                <button
-                  onClick={handleLogout}
-                  className="inline-flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white font-bold text-sm px-4 py-2 rounded-lg shadow transition-colors"
-                  aria-label="Keluar dari panel admin"
-                >
-                  ⎋ Keluar (Logout)
-                </button>
+            <div className="admin-main-inner">
+              <div className="admin-page-heading">
+                <h1>{activeMenuItem?.label || "Dashboard"}</h1>
+                <p>Ringkasan, pengaturan, dan pengelolaan data BUMG Taman Siswa Merduati.</p>
               </div>
-
               {renderContent()}
-          </div>
+            </div>
+          </main>
         </div>
       </div>
-    </main>
+
+      <div className="admin-toasts" aria-live="polite" aria-label="Notifikasi sistem">
+        {toasts.map((toast) => (
+          <div key={toast.id} className={`admin-toast is-${toast.type}`} role={toast.type === "error" ? "alert" : "status"}>
+            <span>{toast.message}</span>
+            <button type="button" onClick={() => setToasts((current) => current.filter((item) => item.id !== toast.id))} aria-label="Tutup notifikasi">×</button>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }

@@ -68,7 +68,7 @@ export default function NewsSection() {
 
   if (loading) {
     return (
-      <section className="py-20 px-4 max-w-6xl mx-auto bg-gradient-to-br from-amber-50/40 via-white to-orange-50/30">
+      <section className="py-16 sm:py-24 px-4 max-w-6xl mx-auto bg-gradient-to-br from-[#E6F2FB]/40 via-white to-[#E6F2FB]/30">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           {[1, 2, 3, 4].map((i) => (
             <div key={i} className="bg-gray-200 rounded-2xl h-64 animate-pulse" />
@@ -80,25 +80,25 @@ export default function NewsSection() {
 
   if (posts.length === 0) {
     return (
-      <section className="py-20 px-4 max-w-6xl mx-auto text-center bg-gradient-to-br from-amber-50/40 via-white to-orange-50/30">
+      <section className="py-20 px-4 max-w-6xl mx-auto text-center bg-gradient-to-br from-[#E6F2FB]/40 via-white to-[#E6F2FB]/30">
         <div className="flex items-center gap-3 mb-4 justify-center">
-          <div className="w-12 h-1 bg-[#1d4e89]/60 rounded-full"></div>
-          <span className="text-xs font-bold text-[#1d4e89] uppercase tracking-wider">Update</span>
-          <div className="w-12 h-1 bg-[#1d4e89]/60 rounded-full"></div>
+          <div className="w-12 h-1 bg-[#0284C7]/60 rounded-full"></div>
+          <span className="text-xs font-bold text-[#0284C7] uppercase tracking-wider">Update</span>
+          <div className="w-12 h-1 bg-[#0284C7]/60 rounded-full"></div>
         </div>
-        <h2 className="text-3xl md:text-4xl font-bold text-[#1d4e89]">Berita Terbaru</h2>
+        <h2 className="text-3xl md:text-4xl font-bold text-[#0284C7]">Berita Terbaru</h2>
         <p className="text-gray-500 mt-4">Belum ada berita yang dipublikasikan.</p>
       </section>
     );
   }
 
   return (
-    <section className="py-20 px-4 max-w-6xl mx-auto bg-gradient-to-br from-amber-50/40 via-white to-orange-50/30">
+    <section className="py-20 px-4 max-w-6xl mx-auto bg-gradient-to-br from-[#E6F2FB]/40 via-white to-[#E6F2FB]/30">
       <div className="flex items-center gap-3 mb-4">
-        <div className="w-12 h-1 bg-[#1d4e89]/60 rounded-full"></div>
-        <span className="text-xs font-bold text-[#1d4e89] uppercase tracking-wider">Update</span>
+        <div className="w-12 h-1 bg-[#0284C7]/60 rounded-full"></div>
+        <span className="text-xs font-bold text-[#0284C7] uppercase tracking-wider">Update</span>
       </div>
-      <h2 className="text-3xl md:text-4xl font-bold text-[#1d4e89] mb-12">Berita Terbaru</h2>
+      <h2 className="text-3xl md:text-4xl font-bold text-[#0284C7] mb-12">Berita Terbaru</h2>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         {posts.map((post) => {
@@ -106,7 +106,7 @@ export default function NewsSection() {
           const initial = post.title ? post.title.charAt(0).toUpperCase() : "?";
           const imageSrc = imageUrl ? imageUrl : null;
           return (
-            <Link href={`/berita/${post.id}`} key={post.id}>
+            <Link href={`/berita/detail/?id=${post.id}`} key={post.id}>
               <div className="group bg-white/90 backdrop-blur-sm rounded-2xl shadow-sm hover:shadow-md overflow-hidden transition-all duration-500 hover:-translate-y-3 border border-gray-100 cursor-pointer h-full flex flex-col">
                 <div className="relative w-full h-44 overflow-hidden bg-gray-100">
                   {imageSrc ? (
@@ -120,32 +120,32 @@ export default function NewsSection() {
                         const parent = (e.target as HTMLImageElement).parentNode as HTMLElement;
                         const fallback = document.createElement("div");
                         fallback.className =
-                          "w-full h-full flex items-center justify-center bg-gradient-to-br from-amber-100 to-amber-200 text-amber-600 text-4xl font-bold";
+                          "w-full h-full flex items-center justify-center bg-gradient-to-br from-[#E6F2FB] to-[#E6F2FB] text-[#0284C7] text-4xl font-bold";
                         fallback.textContent = initial;
                         parent.appendChild(fallback);
                       }}
                     />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-amber-100 to-amber-200 text-amber-600 text-4xl font-bold">
+                    <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#E6F2FB] to-[#E6F2FB] text-[#0284C7] text-4xl font-bold">
                       {initial}
                     </div>
                   )}
                   <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
                 </div>
                 <div className="p-4 flex-1 flex flex-col">
-                  <span className="text-xs text-gray-400">
+                  <span className="text-xs text-gray-500">
                     {new Date(post.created_at).toLocaleDateString("id-ID", {
                       day: "numeric",
                       month: "short",
                       year: "numeric",
                     })}
                   </span>
-                  <h3 className="text-sm font-bold text-gray-800 mt-1 line-clamp-2 group-hover:text-[#1d4e89] transition-colors">
+                  <h3 className="text-sm font-bold text-gray-800 mt-1 line-clamp-2 group-hover:text-[#0284C7] transition-colors">
                     {post.title}
                   </h3>
                   <p className="text-xs text-gray-500 mt-1 line-clamp-2 flex-1">{stripHtmlTags(post.content)}</p>
                   
-                  <div className="flex items-center gap-1 mt-3 text-[#1d4e89] font-medium text-xs group-hover:gap-2 transition-all duration-300">
+                  <div className="flex items-center gap-1 mt-3 text-[#0284C7] font-medium text-xs group-hover:gap-2 transition-all duration-300">
                     <span>Baca</span>
                     <FaArrowRight className="text-[10px] transition-transform duration-300 group-hover:translate-x-1" />
                   </div>

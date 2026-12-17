@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
 import { useLanguage } from "@/context/LanguageContext";
+import { sanitizeHtml } from "@/lib/sanitizeHtml";
 
 interface AboutItem {
   id: number;
@@ -41,7 +42,7 @@ function TentangContent() {
   };
 
   const menuItems = [
-    { id: "about", label: "TENTANG TIMANG" },
+    { id: "about", label: "TENTANG BUMG" },
     { id: "vision", label: "VISI DAN MISI" },
     { id: "legal", label: "STATUS HUKUM & TATA KELOLA" },
     { id: "principles", label: "EMPAT PRINSIP PANDUAN KAMI" },
@@ -51,7 +52,7 @@ function TentangContent() {
     { id: "leadership", label: "KEPEMIMPINAN DAN KAPASITAS TEKNIS ORGANISASI" },
     { id: "partnership", label: "KEMITRAAN LOKAL KAMI" },
     { id: "direction", label: "ARAH STRATEGIS KAMI" },
-    { id: "relevance", label: "MENGAPA TIMANG RELEVAN UNTUK AKSI LINGKUNGAN BERBASIS MASYARAKAT" },
+    { id: "relevance", label: "MENGAPA BUMG RELEVAN UNTUK AKSI LINGKUNGAN BERBASIS MASYARAKAT" },
     { id: "contact", label: "KONTAK & REFERENSI" },
   ];
 
@@ -109,9 +110,9 @@ function TentangContent() {
 
   if (loading) {
     return (
-      <main className="min-h-screen bg-[#f8f9fa] py-12 md:py-20">
+      <div className="min-h-screen bg-[#F8FAFC] py-12 md:py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="bg-[#f8f9fa] p-8 rounded-2xl animate-pulse">
+          <div className="bg-[#F8FAFC] p-8 rounded-2xl animate-pulse">
             <div className="h-10 w-48 bg-gray-200 rounded mb-6"></div>
             <div className="space-y-4">
               {[1, 2, 3].map((i) => (
@@ -120,34 +121,34 @@ function TentangContent() {
             </div>
           </div>
         </div>
-      </main>
+      </div>
     );
   }
 
   return (
-    <main className="min-h-screen bg-[#f8f9fa] py-12 md:py-20">
+    <div className="min-h-screen bg-[#F8FAFC] py-12 md:py-20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
-        <Link 
-          href="/" 
-          className="inline-flex items-center text-sm font-semibold text-[#1d4e89] hover:underline mb-8 uppercase tracking-wider"
+
+        <Link
+          href="/"
+          className="inline-flex items-center text-sm font-semibold text-[#026FA8] hover:underline mb-8 uppercase tracking-wider"
         >
           &larr; KEMBALI KE BERANDA
         </Link>
 
-        <div className="border-b border-[#1d4e89]/10 pb-6 mb-10">
-          <span className="text-[#1d4e89] font-bold text-xs uppercase tracking-widest bg-[#1d4e89]/10 px-3 py-1 rounded-full">
+        <div className="border-b border-[#026FA8]/10 pb-6 mb-10">
+          <span className="text-[#026FA8] font-bold text-xs uppercase tracking-widest bg-[#026FA8]/10 px-3 py-1 rounded-full">
             PROFIL RESMI ORGANISASI
           </span>
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-[#1d4e89] mt-3 uppercase">
-            PROFIL LENGKAP LSM TIMANG
+          <h1 className="text-3xl sm:text-4xl font-extrabold text-[#026FA8] mt-3 uppercase">
+            PROFIL LENGKAP BUMG GAMPONG MERDUATI
           </h1>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          
-          <div className="lg:col-span-4 bg-white p-3 rounded-2xl border border-[#1d4e89]/10 shadow-sm sticky top-24">
-            <h2 className="text-xs font-bold text-[#1d4e89] uppercase tracking-wider px-3 py-2 border-b border-[#1d4e89]/10 mb-2">
+
+          <div className="lg:col-span-4 bg-white p-3 rounded-2xl border border-[#026FA8]/10 shadow-sm sticky top-24">
+            <h2 className="text-xs font-bold text-[#026FA8] uppercase tracking-wider px-3 py-2 border-b border-[#026FA8]/10 mb-2">
               DAFTAR SUB-JUDUL PROFIL
             </h2>
             <nav className="space-y-1">
@@ -161,8 +162,8 @@ function TentangContent() {
                     onClick={() => setActiveTab(item.id)}
                     className={`w-full text-left px-3.5 py-2.5 rounded-xl text-xs sm:text-sm transition-all flex items-center justify-between uppercase tracking-wide ${
                       isActive
-                        ? "bg-[#1d4e89] text-white shadow-sm font-extrabold"
-                        : "text-[#1f2937]/80 font-bold hover:bg-[#1d4e89]/5 hover:text-[#1d4e89]"
+                        ? "bg-[#026FA8] text-white shadow-sm font-extrabold"
+                        : "text-[#1E293B]/80 font-bold hover:bg-[#0D3B66]/5 hover:text-[#026FA8]"
                     }`}
                   >
                     <span>{item.label}</span>
@@ -171,24 +172,24 @@ function TentangContent() {
                 );
               })}
               {availableMenuItems.length === 0 && (
-                <div className="text-center py-4 text-gray-400 text-xs">
+                <div className="text-center py-4 text-gray-500 text-xs">
                   Belum ada konten profil yang dipublikasikan.
                 </div>
               )}
             </nav>
           </div>
 
-          <div className="lg:col-span-8 bg-white p-6 sm:p-10 rounded-2xl border border-[#1d4e89]/10 shadow-sm min-h-[500px]">
+          <div className="lg:col-span-8 bg-white p-6 sm:p-10 rounded-2xl border border-[#026FA8]/10 shadow-sm min-h-[500px]">
             {activeSection ? (
               <div className="space-y-4">
-                <h2 className="text-2xl font-bold text-[#1d4e89] border-b pb-3 uppercase">
+                <h2 className="text-2xl font-bold text-[#026FA8] border-b pb-3 uppercase">
                   {language === "id" ? activeSection.title_id : activeSection.title_en}
                 </h2>
-                <div 
-                  className="prose prose-sm max-w-none text-[#1f2937]/80 leading-relaxed"
-                  dangerouslySetInnerHTML={{ 
-                    __html: language === "id" ? activeSection.content_id : activeSection.content_en 
-                  }} 
+                <div
+                  className="prose prose-sm max-w-none text-[#1E293B]/80 leading-relaxed"
+                  dangerouslySetInnerHTML={{
+                    __html: sanitizeHtml(language === "id" ? activeSection.content_id : activeSection.content_en)
+                  }}
                 />
               </div>
 ) : (
@@ -202,13 +203,13 @@ function TentangContent() {
         </div>
 
       </div>
-    </main>
+    </div>
   );
 }
 
 export default function TentangPage() {
   return (
-    <Suspense fallback={<div className="p-10 text-center text-sm font-bold">LOADING PROFIL TIMANG...</div>}>
+    <Suspense fallback={<div className="p-10 text-center text-sm font-bold">LOADING PROFIL BUMG...</div>}>
       <TentangContent />
     </Suspense>
   );

@@ -50,7 +50,7 @@ export default function AdminInterventionMap({ lat, lng, onLocationChange }: Pro
   };
 
   return (
-    <div className="space-y-2 bg-blue-50 p-3 rounded-xl border-2 border-blue-200 overflow-hidden">
+    <div className="space-y-2 bg-[#DBEAFE] p-3 rounded-xl border-2 border-[#DBEAFE] overflow-hidden">
       <label className="block text-[11px] font-bold text-gray-700">
         🔍 Cari & Pilih Lokasi di Peta
       </label>

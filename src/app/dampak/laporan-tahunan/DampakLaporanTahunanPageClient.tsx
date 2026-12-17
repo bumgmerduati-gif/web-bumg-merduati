@@ -31,7 +31,7 @@ export default function LaporanTahunanPage() {
 
   return (
     <section className="py-12 px-4 max-w-5xl mx-auto">
-      <h1 className="text-3xl font-bold text-center mb-8 text-[#1d4e89]">
+      <h1 className="text-3xl font-bold text-center mb-8 text-[#026FA8]">
         {language === "id" ? "Laporan Tahunan" : "Annual Reports"}
       </h1>
 
@@ -62,7 +62,7 @@ export default function LaporanTahunanPage() {
                   <p className="text-xs text-gray-500">{language === "id" ? "Tahun" : "Year"} {item.year}</p>
                 </div>
               </div>
-              <span className="text-[#1d4e89] text-sm font-bold whitespace-nowrap">
+              <span className="text-[#026FA8] text-sm font-bold whitespace-nowrap">
                 {language === "id" ? "Unduh PDF" : "Download PDF"} →
               </span>
             </a>

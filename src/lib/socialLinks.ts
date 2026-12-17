@@ -33,13 +33,13 @@ function withCompanySlash(url: string): string {
  *
  * | Masukan | Hasil |
  * | --- | --- |
- * | `timang` | `https://www.linkedin.com/company/timang/` |
- * | `@timang` | `https://www.linkedin.com/company/timang/` |
- * | `company/timang` | `https://www.linkedin.com/company/timang/` |
+ * | `bumg-merduati` | `https://www.linkedin.com/company/bumg-merduati/` |
+ * | `@bumg-merduati` | `https://www.linkedin.com/company/bumg-merduati/` |
+ * | `company/bumg-merduati` | `https://www.linkedin.com/company/bumg-merduati/` |
  * | `company/107828798/` | `https://www.linkedin.com/company/107828798/` |
  * | `in/nama-orang` | `https://www.linkedin.com/in/nama-orang` |
- * | `linkedin.com/company/timang` | `https://www.linkedin.com/company/timang/` |
- * | `https://www.linkedin.com/company/timang/` | dipakai apa adanya |
+ * | `linkedin.com/company/bumg-merduati` | `https://www.linkedin.com/company/bumg-merduati/` |
+ * | `https://www.linkedin.com/company/bumg-merduati/` | dipakai apa adanya |
  *
  * Kosong / tidak ada isi → `null`, supaya tautan disembunyikan alih-alih
  * menghasilkan tautan rusak.
@@ -52,17 +52,17 @@ export function linkedInUrl(raw?: string | null): string | null {
   // Sudah URL lengkap.
   if (/^https?:\/\//i.test(value)) return withCompanySlash(value);
 
-  // Domain tanpa skema, mis. "linkedin.com/company/timang" atau "www.linkedin.com/in/x".
+  // Domain tanpa skema, mis. "linkedin.com/company/bumg-merduati" atau "www.linkedin.com/in/x".
   if (/^(?:www\.)?linkedin\.com\//i.test(value)) {
     const path = value.replace(/^(?:www\.)?linkedin\.com\//i, "");
     return withCompanySlash(`${LINKEDIN_BASE}${path}`);
   }
 
-  // Sudah menyebut jenis halamannya: "company/timang" atau "in/nama-orang".
+  // Sudah menyebut jenis halamannya: "company/bumg-merduati" atau "in/nama-orang".
   if (/^(?:company|in)\//i.test(value)) {
     return withCompanySlash(`${LINKEDIN_BASE}${value}`);
   }
 
-  // Hanya nama/slug → perlakukan sebagai halaman perusahaan Timang.
+  // Hanya nama/slug → perlakukan sebagai halaman perusahaan BUMG Taman Siswa Merduati.
   return `${LINKEDIN_BASE}company/${value}/`;
 }

@@ -61,10 +61,10 @@ export default function InitiativesPage() {
   return (
     <section className="py-12 px-4 max-w-6xl mx-auto">
       <div className="text-center mb-10">
-        <p className="text-xs font-bold text-[#1d4e89] uppercase tracking-wider mb-2">
+        <p className="text-xs font-bold text-[#026FA8] uppercase tracking-wider mb-2">
           {language === "id" ? "Program & Inisiatif" : "Programs & Initiatives"}
         </p>
-        <h1 className="text-3xl md:text-4xl font-bold text-[#1d4e89]">
+        <h1 className="text-3xl md:text-4xl font-bold text-[#026FA8]">
           {language === "id" ? "Inisiatif Kami" : "Our Initiatives"}
         </h1>
       </div>
@@ -85,7 +85,7 @@ export default function InitiativesPage() {
               <div className="p-5">
                 <h2 className="text-lg font-bold text-gray-900">{item.title}</h2>
                 <p className="text-sm text-gray-600 mt-2 whitespace-pre-line">{item.description}</p>
-                {item.credit && <p className="text-[10px] text-gray-400 mt-4">📷 {item.credit}</p>}
+                {item.credit && <p className="text-[10px] text-gray-500 mt-4">📷 {item.credit}</p>}
               </div>
             </article>
           ))}

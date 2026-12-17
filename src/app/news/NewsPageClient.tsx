@@ -37,10 +37,10 @@ export default function NewsPage() {
   const totalPages = Math.ceil(filteredPosts.length / postsPerPage);
 
   return (
-    <main className="min-h-screen bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-6xl mx-auto space-y-8">
         <div className="text-center space-y-3">
-          <h1 className="text-3xl font-black text-gray-900 tracking-tight">KABAR & KEGIATAN TIMANG</h1>
+          <h1 className="text-3xl font-black text-gray-900 tracking-tight">KABAR &amp; KEGIATAN BUMG</h1>
           <p className="text-sm text-gray-500 max-w-xl mx-auto">Informasi publikasi, dokumentasi program pendampingan, dan kabar aksi sosial komunitas.</p>
           
           <div className="pt-2 max-w-md mx-auto">
@@ -49,7 +49,7 @@ export default function NewsPage() {
               placeholder="Cari berita atau artikel..."
               value={search}
               onChange={(e) => { setSearch(e.target.value); setCurrentPage(1); }}
-              className="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm shadow-sm focus:ring-2 focus:ring-[#1d4e89] focus:outline-none bg-white"
+              className="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm shadow-sm focus:ring-2 focus:ring-[#026FA8] focus:outline-none bg-white"
             />
           </div>
         </div>
@@ -63,17 +63,17 @@ export default function NewsPage() {
                 {post.image_url ? (
                   <img src={post.image_url} alt={post.title} className="w-full h-48 object-cover" loading="lazy" decoding="async" />
                 ) : (
-                  <div className="w-full h-48 bg-gray-100 flex items-center justify-center text-xs text-gray-400">Tanpa Foto</div>
+                  <div className="w-full h-48 bg-gray-100 flex items-center justify-center text-xs text-gray-500">Tanpa Foto</div>
                 )}
                 <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
                   <div>
-                    <span className="text-[10px] text-[#ff5722] font-bold uppercase">{new Date(post.created_at).toLocaleDateString("id-ID", { day: 'numeric', month: 'long', year: 'numeric' })}</span>
-                    <h2 className="text-base font-bold text-gray-900 leading-snug mt-1 hover:text-[#1d4e89]">
-                      <Link href={`/news/${post.id}`}>{post.title}</Link>
+                    <span className="text-[10px] text-[#026FA8] font-bold uppercase">{new Date(post.created_at).toLocaleDateString("id-ID", { day: 'numeric', month: 'long', year: 'numeric' })}</span>
+                    <h2 className="text-base font-bold text-gray-900 leading-snug mt-1 hover:text-[#026FA8]">
+                      <Link href={`/news/detail/?id=${post.id}`}>{post.title}</Link>
                     </h2>
                     <p className="text-xs text-gray-600 mt-2 line-clamp-3 leading-relaxed">{post.content}</p>
                   </div>
-                  <Link href={`/news/${post.id}`} className="inline-block text-xs font-bold text-[#1d4e89] hover:underline">
+                  <Link href={`/news/detail/?id=${post.id}`} className="inline-block text-xs font-bold text-[#026FA8] hover:underline">
                     Baca Selengkapnya &rarr;
                   </Link>
                 </div>
@@ -102,6 +102,6 @@ export default function NewsPage() {
           </div>
         )}
       </div>
-    </main>
+    </div>
   );
 }

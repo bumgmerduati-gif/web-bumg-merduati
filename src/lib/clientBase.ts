@@ -10,7 +10,7 @@ export function isRemoteConfigured(): boolean {
 
 if (!isRemoteConfigured()) {
   console.warn(
-    "[timang] NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY kosong. " +
+    "[bumg] NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY kosong. " +
       "Situs berjalan dari data lokal (/public/recovery-data + localStorage)."
   );
 }
@@ -75,9 +75,48 @@ function makeUnconfiguredClient(): SupabaseClient {
   return client as unknown as SupabaseClient;
 }
 
+/**
+ * Token sesi admin (kustom) yang disimpan di localStorage. Dibaca langsung
+ * (bukan lewat `lib/auth`) agar tidak ada impor melingkar.
+ */
+export const SESSION_STORAGE_KEYS = ["bumg-session-v1", "timang-session-v1"] as const;
+
+function currentSessionToken(): string {
+  if (typeof window === "undefined") return "";
+  try {
+    for (const key of SESSION_STORAGE_KEYS) {
+      const raw = window.localStorage.getItem(key);
+      if (!raw) continue;
+      const parsed = JSON.parse(raw) as { token?: unknown };
+      if (typeof parsed?.token === "string" && parsed.token) return parsed.token;
+    }
+  } catch {
+    /* localStorage korup / diblokir → anggap tanpa token */
+  }
+  return "";
+}
+
+/**
+ * Setiap request Supabase membawa header `x-bumg-token`. Policy RLS
+ * (supabase/rls_hardening_bumg.sql) memverifikasinya di server, sehingga anon
+ * key saja tidak lagi cukup untuk menulis data.
+ */
+const authAwareFetch: typeof fetch = (input, init) => {
+  const token = currentSessionToken();
+  if (!token) return fetch(input, init);
+  const headers = new Headers(init?.headers ?? undefined);
+  headers.set("x-bumg-token", token);
+  return fetch(input, { ...(init ?? {}), headers });
+};
+
 export const realClient: SupabaseClient = isRemoteConfigured()
-  ? createClient(supabaseUrl, supabaseAnonKey)
+  ? createClient(supabaseUrl, supabaseAnonKey, { global: { fetch: authAwareFetch } })
   : makeUnconfiguredClient();
+
+/** True bila login memakai Supabase Auth (lihat supabase/auth_bridge.sql). */
+export function isSupabaseAuthMode(): boolean {
+  return (process.env.NEXT_PUBLIC_BUMG_AUTH_MODE || "").trim().toLowerCase() === "supabase";
+}
 
 export const QUERY_METHODS = new Set([
   "select", "insert", "update", "upsert", "delete", "eq", "neq",

@@ -12,96 +12,68 @@ interface RichTextEditorProps {
   height?: number;
 }
 
+function safeLinkUrl(raw: string): string | null {
+  const url = raw.trim();
+  if (!url) return null;
+  // Hanya protokol yang aman untuk konten yang nanti dirender sebagai HTML.
+  if (/^(https?:|mailto:|tel:)/i.test(url)) return url;
+  // Tanpa skema: anggap https agar "example.com" tidak jadi relatif.
+  if (/^[a-z0-9.-]+\.[a-z]{2,}(\/.*)?$/i.test(url)) return `https://${url}`;
+  return null;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const MenuBar = ({ editor }: { editor: any }) => {
   if (!editor) return null;
 
+  const btn = (active: boolean) =>
+    `px-3 py-1 text-xs rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1565C0] ${
+      active ? "bg-[#1565C0] text-white" : "bg-gray-200 hover:bg-gray-300"
+    }`;
+
   return (
     <div className="flex flex-wrap gap-1 mb-2 p-2 border border-gray-200 rounded-lg bg-gray-50">
-      <button
-        onClick={() => editor.chain().focus().toggleBold().run()}
-        className={`px-3 py-1 text-xs rounded ${
-          editor.isActive("bold") ? "bg-[#1d4e89] text-white" : "bg-gray-200 hover:bg-gray-300"
-        }`}
-      >
+      <button type="button" aria-label="Tebal" aria-pressed={editor.isActive("bold")} onClick={() => editor.chain().focus().toggleBold().run()} className={btn(editor.isActive("bold"))}>
         <b>B</b>
       </button>
-      <button
-        onClick={() => editor.chain().focus().toggleItalic().run()}
-        className={`px-3 py-1 text-xs rounded ${
-          editor.isActive("italic") ? "bg-[#1d4e89] text-white" : "bg-gray-200 hover:bg-gray-300"
-        }`}
-      >
+      <button type="button" aria-label="Miring" aria-pressed={editor.isActive("italic")} onClick={() => editor.chain().focus().toggleItalic().run()} className={btn(editor.isActive("italic"))}>
         <i>I</i>
       </button>
-      <button
-        onClick={() => editor.chain().focus().toggleStrike().run()}
-        className={`px-3 py-1 text-xs rounded ${
-          editor.isActive("strike") ? "bg-[#1d4e89] text-white" : "bg-gray-200 hover:bg-gray-300"
-        }`}
-      >
+      <button type="button" aria-label="Coret" aria-pressed={editor.isActive("strike")} onClick={() => editor.chain().focus().toggleStrike().run()} className={btn(editor.isActive("strike"))}>
         <s>S</s>
       </button>
-      <button
-        onClick={() => editor.chain().focus().toggleBulletList().run()}
-        className={`px-3 py-1 text-xs rounded ${
-          editor.isActive("bulletList") ? "bg-[#1d4e89] text-white" : "bg-gray-200 hover:bg-gray-300"
-        }`}
-      >
+      <button type="button" aria-label="Daftar butir" aria-pressed={editor.isActive("bulletList")} onClick={() => editor.chain().focus().toggleBulletList().run()} className={btn(editor.isActive("bulletList"))}>
         • List
       </button>
-      <button
-        onClick={() => editor.chain().focus().toggleOrderedList().run()}
-        className={`px-3 py-1 text-xs rounded ${
-          editor.isActive("orderedList") ? "bg-[#1d4e89] text-white" : "bg-gray-200 hover:bg-gray-300"
-        }`}
-      >
+      <button type="button" aria-label="Daftar bernomor" aria-pressed={editor.isActive("orderedList")} onClick={() => editor.chain().focus().toggleOrderedList().run()} className={btn(editor.isActive("orderedList"))}>
         1. List
       </button>
-      <button
-        onClick={() => editor.chain().focus().setHeading({ level: 2 }).run()}
-        className={`px-3 py-1 text-xs rounded ${
-          editor.isActive("heading", { level: 2 }) ? "bg-[#1d4e89] text-white" : "bg-gray-200 hover:bg-gray-300"
-        }`}
-      >
+      <button type="button" aria-label="Judul tingkat 2" aria-pressed={editor.isActive("heading", { level: 2 })} onClick={() => editor.chain().focus().setHeading({ level: 2 }).run()} className={btn(editor.isActive("heading", { level: 2 }))}>
         H2
       </button>
-      <button
-        onClick={() => editor.chain().focus().setHeading({ level: 3 }).run()}
-        className={`px-3 py-1 text-xs rounded ${
-          editor.isActive("heading", { level: 3 }) ? "bg-[#1d4e89] text-white" : "bg-gray-200 hover:bg-gray-300"
-        }`}
-      >
+      <button type="button" aria-label="Judul tingkat 3" aria-pressed={editor.isActive("heading", { level: 3 })} onClick={() => editor.chain().focus().setHeading({ level: 3 }).run()} className={btn(editor.isActive("heading", { level: 3 }))}>
         H3
       </button>
-      <button
-        onClick={() => editor.chain().focus().toggleBlockquote().run()}
-        className={`px-3 py-1 text-xs rounded ${
-          editor.isActive("blockquote") ? "bg-[#1d4e89] text-white" : "bg-gray-200 hover:bg-gray-300"
-        }`}
-      >
+      <button type="button" aria-label="Kutipan" aria-pressed={editor.isActive("blockquote")} onClick={() => editor.chain().focus().toggleBlockquote().run()} className={btn(editor.isActive("blockquote"))}>
         “ Quote
       </button>
-      <button
-        onClick={() => editor.chain().focus().setHorizontalRule().run()}
-        className="px-3 py-1 text-xs rounded bg-gray-200 hover:bg-gray-300"
-      >
+      <button type="button" aria-label="Garis pemisah" onClick={() => editor.chain().focus().setHorizontalRule().run()} className={btn(false)}>
         —
       </button>
       <button
+        type="button"
+        aria-label="Tambah tautan"
+        aria-pressed={editor.isActive("link")}
         onClick={() => {
-          const url = prompt("Masukkan URL link");
-          if (url) editor.chain().focus().setLink({ href: url }).run();
+          const raw = prompt("Masukkan URL link (https://...)");
+          const url = raw ? safeLinkUrl(raw) : null;
+          if (url) editor.chain().focus().extendMarkRange("link").setLink({ href: url }).run();
         }}
-        className={`px-3 py-1 text-xs rounded ${
-          editor.isActive("link") ? "bg-[#1d4e89] text-white" : "bg-gray-200 hover:bg-gray-300"
-        }`}
+        className={btn(editor.isActive("link"))}
       >
         🔗 Link
       </button>
-      <button
-        onClick={() => editor.chain().focus().unsetLink().run()}
-        className="px-3 py-1 text-xs rounded bg-gray-200 hover:bg-gray-300"
-      >
+      <button type="button" aria-label="Hapus tautan" onClick={() => editor.chain().focus().unsetLink().run()} className={btn(false)}>
         🔗 Unlink
       </button>
     </div>
@@ -132,13 +104,17 @@ export default function RichTextEditor({
       Image,
     ],
     content: value,
+    // Next.js merender komponen ini di server lebih dulu; Tiptap v3 butuh
+    // `immediatelyRender: false` agar tidak memicu peringatan hydration.
+    immediatelyRender: false,
     onUpdate: ({ editor }) => {
       const html = editor.getHTML();
       onChange(html);
     },
     editorProps: {
       attributes: {
-        class: `prose prose-sm max-w-none focus:outline-none p-4 min-h-[${height}px] border border-gray-300 rounded-lg bg-white`,
+        class: "prose prose-sm max-w-none focus:outline-none p-4 border border-gray-300 rounded-lg bg-white",
+        "aria-label": "Area konten",
       },
     },
   });
@@ -201,7 +177,7 @@ export default function RichTextEditor({
           color: #666;
         }
         .rich-text-editor :global(.ProseMirror a) {
-          color: #1d4e89;
+          color: #1565C0;
           text-decoration: underline;
         }
       `}</style>

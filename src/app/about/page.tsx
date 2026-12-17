@@ -6,7 +6,7 @@ import AboutPageClient from "./AboutPageClient";
 // bagian profil yang pertama (lihat AboutPageClient).
 export const metadata: Metadata = staticPageMetadata(
   "Tentang Kami",
-  "Profil organisasi Yayasan Timang / LSM Timang — diarahkan ke bagian profil yang tersedia.",
+  "Profil organisasi BUMG Taman Siswa Merduati — diarahkan ke bagian profil yang tersedia.",
   "/about/"
 );
 

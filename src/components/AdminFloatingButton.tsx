@@ -31,11 +31,11 @@ export default function AdminFloatingButton() {
     return (
       <Link
         href="/admin"
-        className="fixed bottom-6 right-6 z-50 flex items-center gap-2 bg-[#1d4e89] hover:bg-[#153a66] text-white px-4 py-3 rounded-full shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 group"
+        className="fixed bottom-4 right-4 z-50 flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-full bg-[#026FA8] px-3 py-2.5 text-white shadow-lg transition-all duration-300 hover:scale-105 hover:bg-[#0D3B66] hover:shadow-xl group sm:bottom-6 sm:right-6 sm:px-4 sm:py-3"
         aria-label="Buka Panel Admin"
       >
-        <FaUserShield className="text-sm" />
-        <span className="text-sm font-bold tracking-wide">Panel Admin</span>
+        <FaUserShield className="shrink-0 text-sm" />
+        <span className="truncate text-xs font-bold tracking-wide sm:text-sm">Panel Admin</span>
       </Link>
     );
   }
@@ -43,11 +43,11 @@ export default function AdminFloatingButton() {
   return (
     <Link
       href="/login"
-      className="fixed bottom-6 right-6 z-50 flex items-center gap-2 bg-[#1d4e89] hover:bg-[#153a66] text-white px-4 py-3 rounded-full shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 group"
+      className="fixed bottom-4 right-4 z-50 flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-full bg-[#026FA8] px-3 py-2.5 text-white shadow-lg transition-all duration-300 hover:scale-105 hover:bg-[#0D3B66] hover:shadow-xl group sm:bottom-6 sm:right-6 sm:px-4 sm:py-3"
       aria-label="Login Admin"
     >
-      <FaSignInAlt className="text-sm group-hover:translate-x-0.5 transition-transform duration-300" />
-      <span className="text-sm font-bold tracking-wide">Login</span>
+      <FaSignInAlt className="shrink-0 text-sm transition-transform duration-300 group-hover:translate-x-0.5" />
+      <span className="truncate text-xs font-bold tracking-wide sm:text-sm">Login</span>
     </Link>
   );
 }

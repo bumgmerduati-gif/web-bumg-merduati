@@ -2,6 +2,7 @@
 
 import React from "react";
 import type { InterventionArea } from "@/types";
+import { getProgramColor } from "@/lib/programColors";
 
 interface LegendProps {
   areas: InterventionArea[];
@@ -10,66 +11,28 @@ interface LegendProps {
   showKabupaten: boolean;
 }
 
-export default function Legend({
-  areas,
-  filteredAreas,
-  showGeoJSON,
-  showKabupaten,
-}: LegendProps) {
-  const programTypesInMap = Array.from(
-    new Set(filteredAreas.map((a) => a.program_type))
-  ).sort();
+export default function Legend({ filteredAreas, showGeoJSON, showKabupaten }: LegendProps) {
+  const programTypes = Array.from(new Set(filteredAreas.map((area) => area.program_type).filter(Boolean))).sort();
+
+  const rows = [
+    { key: "gampong-merduati", label: "Batas Gampong Merduati", color: "#10B981" },
+    ...(showGeoJSON ? [{ key: "batas-wilayah", label: "Batas Wilayah", color: "#10B981" }] : []),
+    ...(showKabupaten ? [{ key: "batas-kabupaten", label: "Batas Kabupaten", color: "#026FA8" }] : []),
+    ...programTypes.map((type) => ({ key: `program-${type}`, label: type, color: getProgramColor(type) })),
+  ];
 
   return (
-    <div>
-      <p className="font-medium text-gray-700 mb-1">Legenda</p>
-      <div className="space-y-1">
-        {programTypesInMap.length === 0 ? (
-          <p className="text-gray-500 text-xs">Tidak ada marker di peta</p>
-        ) : (
-          programTypesInMap.map((pt) => (
-            <div key={pt} className="flex items-center gap-2">
-              <span
-                className="w-3 h-3 rounded-full"
-                style={{ backgroundColor: getProgramColor(pt) }}
-              />
-              <span className="truncate text-xs">{pt}</span>
-            </div>
-          ))
-        )}
-
-        {showGeoJSON && (
-          <div className="flex items-center gap-2 pt-0.5">
-            <span
-              className="w-3 h-3 rounded-full"
-              style={{ backgroundColor: "#f59e0b" }}
-            />
-            <span className="text-xs">Batas Wilayah</span>
-          </div>
-        )}
-
-        {showKabupaten && (
-          <div className="flex items-center gap-2">
-            <span
-              className="w-3 h-3 rounded-full"
-              style={{ backgroundColor: "#fbbf24" }}
-            />
-            <span className="text-xs">Batas Kabupaten</span>
-          </div>
-        )}
-      </div>
-    </div>
+    <section aria-label="Legenda peta" className="border-t border-gray-200 pt-2">
+      <h4 className="mb-2 text-xs font-bold text-[#0D3B66]">Legenda</h4>
+      <ul className="space-y-1.5">
+        {rows.map((row) => (
+          <li key={row.key} className="flex min-w-0 items-center gap-2 text-xs text-slate-600">
+            <span className="h-3 w-3 flex-shrink-0 rounded-full" style={{ backgroundColor: row.color }} aria-hidden="true" />
+            <span className="truncate" title={row.label}>{row.label}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 text-[10px] leading-relaxed text-slate-500">Batas Gampong Merduati · OpenStreetMap · ODbL</p>
+    </section>
   );
-}
-
-function getProgramColor(type: string): string {
-  const colors: Record<string, string> = {
-    "Pendampingan Sosial": "#3b82f6",
-    "Edukasi & Pelatihan": "#10b981",
-    "Advokasi Hak": "#f59e0b",
-    "Kesehatan & Gizi": "#ef4444",
-    "Pemberdayaan Ekonomi": "#8b5cf6",
-    "Mitigasi Bencana": "#ec4899",
-  };
-  return colors[type] || "#64748b";
 }

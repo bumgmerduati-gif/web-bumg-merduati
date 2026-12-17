@@ -4,7 +4,7 @@ import GalleryPageClient from "./GalleryPageClient";
 
 export const metadata: Metadata = staticPageMetadata(
   "Galeri Kegiatan",
-  "Dokumentasi foto kegiatan dan program Yayasan Timang / LSM Timang yang dikelola melalui admin panel galeri.",
+  "Dokumentasi foto kegiatan dan program BUMG Taman Siswa Merduati yang dikelola melalui admin panel galeri.",
   "/galeri/"
 );
 

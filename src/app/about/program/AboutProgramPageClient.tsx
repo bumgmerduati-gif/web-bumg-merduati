@@ -152,7 +152,7 @@ function ProgramContent() {
             }}
             className={`px-4 py-2 text-sm font-bold rounded-lg transition-all ${
               activeFilter === cat.id
-                ? "bg-[#1d4e89] text-white shadow-md"
+                ? "bg-[#0284C7] text-white shadow-md"
                 : "bg-gray-100 text-gray-600 hover:bg-gray-200"
             }`}
           >
@@ -174,16 +174,20 @@ function ProgramContent() {
               className="bg-white rounded-2xl shadow-md overflow-hidden hover:shadow-lg transition-shadow"
             >
               {program.image_url && (
-                <img
-                  src={program.image_url}
-                  alt={program.title}
-                  className="w-full h-48 object-cover"
-                  loading="lazy"
-                  decoding="async"
-                />
+                /* Rasio 16:10 + object-contain: gambar program selalu
+                   proporsional (rasio asli terjaga) dan tidak terpotong. */
+                <div className="relative aspect-[16/10] overflow-hidden bg-[#F4F6F9]">
+                  <img
+                    src={program.image_url}
+                    alt={program.title}
+                    className="h-full w-full object-contain"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </div>
               )}
               <div className="p-4">
-                <span className="text-xs font-bold text-[#1d4e89] bg-blue-100 px-2 py-1 rounded-full">
+                <span className="text-xs font-bold text-[#0284C7] bg-[#E6F2FB] px-2 py-1 rounded-full">
                   {program.category}
                 </span>
                 <h3 className="text-lg font-bold mt-2">{program.title}</h3>

@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { useLanguage } from "@/context/LanguageContext";
 import { translateText } from "@/lib/translate";
+import { sanitizeHtml } from "@/lib/sanitizeHtml";
 
 // Cache hasil terjemahan di memori agar tidak memanggil API berulang kali.
 const translationCache = new Map<string, string>();
@@ -67,7 +68,7 @@ export function TranslatedHTML({
   return (
     <div
       className={className}
-      dangerouslySetInnerHTML={{ __html: rendered }}
+      dangerouslySetInnerHTML={{ __html: sanitizeHtml(rendered) }}
     />
   );
 }

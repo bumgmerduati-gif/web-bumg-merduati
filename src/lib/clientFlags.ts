@@ -21,7 +21,7 @@ export async function isLocalOnly(): Promise<boolean> {
       if (window.localStorage.getItem(LEGACY_BROWSER_FLAG) !== null) {
         window.localStorage.removeItem(LEGACY_BROWSER_FLAG);
         console.info(
-          '[timang] Saklar lama localStorage["timang-force-local"] dihapus; ' +
+          '[bumg] Saklar lama localStorage["timang-force-local"] dihapus; ' +
             "mode data mengikuti NEXT_PUBLIC_FORCE_LOCAL + kredensial Supabase."
         );
       }

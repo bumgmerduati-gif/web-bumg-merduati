@@ -98,7 +98,7 @@ export default function PartnersManager({
             className="w-full border rounded-lg p-2 text-xs"
             placeholder="Contoh: Logo resmi partner"
           />
-          <p className="text-[10px] text-gray-400 mt-1">Akan ditampilkan di sisi kiri gambar.</p>
+          <p className="text-[10px] text-gray-500 mt-1">Akan ditampilkan di sisi kiri gambar.</p>
         </div>
 
         {(partnerLogoUrl || partnerLogoFile) && (
@@ -116,7 +116,7 @@ export default function PartnersManager({
           type="submit"
           disabled={loading}
           className={`font-bold text-xs px-4 py-2.5 rounded-lg w-full text-white transition-colors ${
-            editingPartnerId ? "bg-amber-600 hover:bg-amber-700" : "bg-[#1d4e89] hover:bg-[#153a66]"
+            editingPartnerId ? "bg-[#1565C0] hover:bg-[#142D4E]" : "bg-[#1565C0] hover:bg-[#142D4E]"
           }`}
         >
           {loading ? "Menyimpan..." : editingPartnerId ? "Update Partner" : "Simpan Partner"}
@@ -126,7 +126,7 @@ export default function PartnersManager({
       <div className="md:col-span-2 bg-white p-6 rounded-2xl border border-gray-200 shadow-sm space-y-4">
         <h2 className="text-sm font-bold text-gray-900 border-b pb-2">Daftar Mitra / Partners</h2>
         {partners.length === 0 ? (
-          <p className="text-xs text-gray-400 py-4 text-center">Belum ada partner terdaftar.</p>
+          <p className="text-xs text-gray-500 py-4 text-center">Belum ada partner terdaftar.</p>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
             {partners.map((item) => (
@@ -138,7 +138,7 @@ export default function PartnersManager({
                   <div>
                     <span className="text-xs font-bold text-gray-800">{item.name}</span>
                     {item.credit && (
-                      <p className="text-[10px] text-gray-400">📷 {item.credit}</p>
+                      <p className="text-[10px] text-gray-500">📷 {item.credit}</p>
                     )}
                   </div>
                 </div>
@@ -146,11 +146,11 @@ export default function PartnersManager({
                   <button
                     type="button"
                     onClick={() => handleToggleVisibility(item)}
-                    className={`text-xs font-bold hover:underline ${item.is_visible === false ? "text-green-600" : "text-amber-600"}`}
+                    className={`text-xs font-bold hover:underline ${item.is_visible === false ? "text-[#1565C0]" : "text-[#1565C0]"}`}
                   >
                     {item.is_visible === false ? "Tampilkan" : "Sembunyikan"}
                   </button>
-                  <button onClick={() => handleStartEditPartner(item)} className="text-amber-600 text-xs font-bold hover:underline">Edit</button>
+                  <button onClick={() => handleStartEditPartner(item)} className="text-[#1565C0] text-xs font-bold hover:underline">Edit</button>
                   <button onClick={() => handleDelete("partners", item.id, fetchPartners)} className="text-red-600 text-xs font-bold hover:underline">Hapus</button>
                 </div>
               </div>

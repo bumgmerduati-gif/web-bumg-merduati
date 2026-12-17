@@ -1,22 +1,184 @@
 @import "tailwindcss";
 
+@theme {
+  /* BUMG modern palette (navy #0A2540 / cyan #0284C7 / #0EA5E9 aksen) */
+  --color-primary: #0284C7;
+  --color-secondary: #10B981;
+  --color-navy: #0A2540;
+  --color-background: #F5F7FA;
+  --color-surface: #FFFFFF;
+  --color-accent: #E6F2FB;
+  --color-text: #1E293B;
+
+  /* Kompatibilitas komponen lama — jangan diubah */
+  --color-brand: #026FA8;
+  --color-brand-dark: #0D3B66;
+  --color-brand-soft: #E6F2FB;
+}
+
+/* Utilitas kecil yang dipakai di beberapa komponen tetapi bukan bawaan Tailwind. */
+.scrollbar-hide {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+/* ==========================================================================
+   Prose: gaya konten HTML dari RichTextEditor / artikel.
+   `@tailwindcss/typography` tidak terpasang, jadi kelas `prose` di seluruh
+   aplikasi tidak menghasilkan CSS apa pun. Blok ini menggantikannya secukup
+   kebutuhan konten (paragraf, heading, list, kutipan, tabel, gambar, kode).
+   ========================================================================== */
+.prose {
+  color: #1E293B;
+  font-size: 1rem;
+  line-height: 1.75;
+}
+
+.prose > * + * {
+  margin-top: 1em;
+}
+
+.prose h1,
+.prose h2,
+.prose h3,
+.prose h4 {
+  color: #1E293B;
+  font-weight: 700;
+  line-height: 1.25;
+  margin-top: 1.6em;
+  margin-bottom: 0.6em;
+}
+
+.prose h1 { font-size: 2rem; }
+.prose h2 { font-size: 1.5rem; }
+.prose h3 { font-size: 1.25rem; }
+.prose h4 { font-size: 1.1rem; }
+
+.prose p {
+  margin-top: 0.85em;
+  margin-bottom: 0.85em;
+}
+
+.prose a {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.prose a:hover {
+  color: var(--primary-hover);
+}
+
+.prose strong { color: #1E293B; font-weight: 700; }
+
+.prose ul,
+.prose ol {
+  padding-left: 1.5em;
+  margin-top: 0.85em;
+  margin-bottom: 0.85em;
+}
+
+.prose ul { list-style: disc; }
+.prose ol { list-style: decimal; }
+.prose li { margin-top: 0.35em; margin-bottom: 0.35em; }
+
+.prose blockquote {
+  border-left: 4px solid rgba(2, 111, 168, 0.35);
+  padding-left: 1em;
+  color: #1E293B;
+  font-style: italic;
+}
+
+.prose img {
+  border-radius: 0.75rem;
+  margin-top: 1.25em;
+  margin-bottom: 1.25em;
+}
+
+.prose hr {
+  border: 0;
+  border-top: 1px solid #e5e7eb;
+  margin: 2em 0;
+}
+
+.prose table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.925rem;
+}
+
+.prose th,
+.prose td {
+  border: 1px solid #e5e7eb;
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+}
+
+.prose th { background: #F8FAFC; font-weight: 600; }
+
+.prose code {
+  background: #F8FAFC;
+  border-radius: 0.25rem;
+  padding: 0.15em 0.35em;
+  font-size: 0.9em;
+}
+
+.prose pre {
+  background: #1E293B;
+  color: #F8FAFC;
+  border-radius: 0.75rem;
+  padding: 1rem;
+  overflow-x: auto;
+}
+
+.prose pre code {
+  background: transparent;
+  padding: 0;
+  color: inherit;
+}
+
+.prose-sm { font-size: 0.925rem; line-height: 1.7; }
+
+.prose :where(h1, h2, h3, h4):first-child { margin-top: 0; }
+
+
 @layer base {
   :root {
-    --primary: #1d4e89;
-    --primary-hover: #153a66;
-    --secondary: #c05c46;
-    --accent: #7ea0c7;
-    --bg-light: #f8f9fa;
-    --text-main: #1f2937;
+    --primary: #026FA8;
+    --primary-hover: #0D3B66;
+    --secondary: #10B981;
+    --accent: #E6F2FB;
+    --bg-light: #F5F7FA;
+    --text-main: #1E293B;
   }
 
   body {
     background-color: var(--bg-light);
     color: var(--text-main);
     font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: rgba(2, 111, 168, 0.18);
+    color: #0D3B66;
+  }
+
+  :focus-visible {
+    outline: 3px solid rgba(2, 111, 168, 0.28);
+    outline-offset: 3px;
   }
 
   html {
+    scroll-behavior: smooth;
+  }
+
+  html[data-scroll-behavior="smooth"] {
     scroll-behavior: smooth;
   }
 
@@ -65,7 +227,7 @@
   }
 
   .btn-lang-active {
-    background-color: #1d4e89;
+    background-color: #026FA8;
     color: white;
   }
 
@@ -78,11 +240,11 @@
   }
 
   .shadow-glow {
-    box-shadow: 0 0 30px -5px rgba(29, 78, 137, 0.1);
+    box-shadow: 0 0 30px -5px rgba(2, 111, 168, 0.1);
   }
 
   .shadow-glow:hover {
-    box-shadow: 0 0 40px -5px rgba(29, 78, 137, 0.2);
+    box-shadow: 0 0 40px -5px rgba(2, 111, 168, 0.2);
   }
 
   @keyframes teamMarquee {
@@ -103,10 +265,35 @@
     animation: partnerMarquee 30s linear infinite;
   }
 
+  .surface-card {
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    background: rgba(255, 255, 255, 0.92);
+    box-shadow: 0 12px 36px -24px rgba(13, 59, 102, 0.28);
+    backdrop-filter: blur(12px);
+  }
+
+  .surface-card:hover {
+    box-shadow: 0 24px 48px -28px rgba(13, 59, 102, 0.38);
+  }
+
+  @media (min-width: 1024px) {
+    .section-shell {
+      padding-top: 6.5rem;
+      padding-bottom: 6.5rem;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .team-marquee-track,
     .partner-marquee-track {
       animation: none;
+    }
+
+    *, *::before, *::after {
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
     }
   }
 
@@ -129,8 +316,8 @@
   position: relative;
   overflow: hidden;
   background: transparent;
-  border: 2px solid #1d4e89;
-  color: #1d4e89;
+  border: 2px solid #026FA8;
+  color: #026FA8;
   transition: color 0.4s ease;
   z-index: 2;
 }
@@ -142,7 +329,7 @@
   left: -100%;
   width: 100%;
   height: 100%;
-  background: #1d4e89;
+  background: #026FA8;
   transition: left 0.4s ease;
   z-index: -1;
 }
@@ -155,13 +342,102 @@
   left: 0;
 }
 
+/* ===== BUMG Merduati UI Mockup palette ===== */
+@theme {
+  --color-bumg-navy: #0A2540;
+  --color-bumg-navy-dark: #0D3B66;
+  --color-bumg-cyan: #0284C7;
+  --color-bumg-cyan-light: #0EA5E9;
+  --color-bumg-slate: #F8FAFC;
+  --color-bumg-bg: #F4F6F9;
+}
+
+/* ==========================================================================
+   Bento grid — basis visual kartu bersama (refinement, bukan redesign).
+   Dipakai kartu Hero/Metric/Photo/Program/Pendekatan/Berita agar shadow,
+   border, radius, dan transisi hover seragam. Struktur grid TIDAK diubah.
+   Catatan: aturan di lapisan ini tidak berlapis (unlayered), jadi utility
+   Tailwind `rounded-*`/`border-*`/`shadow-*` pada elemen yang sama akan
+   kalah — cukup tambahkan kelas `bento-card` saja.
+   ========================================================================== */
+.bento-card {
+  border-radius: 16px;
+  border: 1px solid rgba(148, 163, 184, 0.32);
+  background-color: #ffffff;
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 14px 30px -24px rgba(15, 23, 42, 0.4);
+  transition:
+    transform 0.35s cubic-bezier(0.22, 0.7, 0.3, 1),
+    box-shadow 0.35s cubic-bezier(0.22, 0.7, 0.3, 1),
+    border-color 0.35s ease;
+}
+
+.bento-card:hover,
+.bento-card:focus-within {
+  transform: translateY(-3px);
+  border-color: rgba(2, 132, 199, 0.35);
+  box-shadow:
+    0 2px 4px rgba(15, 23, 42, 0.05),
+    0 26px 48px -28px rgba(10, 37, 64, 0.5);
+}
+
+/* Aksen judul kartu: garis gradien biru → hijau lembut */
+.bento-accent {
+  display: block;
+  height: 3px;
+  width: 2.25rem;
+  border-radius: 9999px;
+  background-image: linear-gradient(90deg, #0284c7 0%, #10b981 100%);
+}
+
+/* Mutu foto konsisten (sedikit lebih hidup, tetap natural) */
+.bento-photo {
+  filter: saturate(1.06) contrast(1.03);
+}
+
+/* Mutu foto hero: sedikit lebih tajam & hidup karena ditimpa overlay navy */
+.bento-hero-photo {
+  filter: saturate(1.15) contrast(1.08) brightness(1.03);
+}
+
+
+
+/* Acehnese geometric watermark — subtle repeating pattern for hero card */
+.bumg-watermark {
+  mask-image: radial-gradient(circle at 25% 25%, #000 12%, transparent 13%),
+    radial-gradient(circle at 75% 75%, #000 12%, transparent 13%);
+  mask-size: 40px 40px;
+  opacity: 0.06;
+}
+
+/* Browser window traffic-light controls */
+.window-control {
+  @apply relative flex h-4 w-4 items-center justify-center rounded-full border border-slate-300/60 bg-white/60 shadow-xs;
+}
+.window-control:hover {
+  @apply border-slate-400 bg-slate-100;
+}
+.window-control.red::after {
+  content: "";
+  @apply absolute h-2 w-2 rounded-full bg-red-500 opacity-90;
+}
+.window-control.yellow::after {
+  content: "";
+  @apply absolute h-2 w-2 rounded-full bg-yellow-500 opacity-90;
+}
+.window-control.green::after {
+  content: "";
+  @apply absolute h-2 w-2 rounded-full bg-emerald-500 opacity-90;
+}
+
 /* ===== Button: Outline Slide Fill (Amber variant) ===== */
 .btn-outline-slide-fill-amber {
   position: relative;
   overflow: hidden;
   background: transparent;
-  border: 2px solid #d97706;
-  color: #d97706;
+  border: 2px solid #026FA8;
+  color: #026FA8;
   transition: color 0.4s ease;
   z-index: 2;
 }
@@ -173,7 +449,7 @@
   left: -100%;
   width: 100%;
   height: 100%;
-  background: #d97706;
+  background: #026FA8;
   transition: left 0.4s ease;
   z-index: -1;
 }
@@ -185,3 +461,142 @@
 .btn-outline-slide-fill-amber:hover::before {
   left: 0;
 }
+
+/* ==========================================================================
+   Bagan organisasi otomatis (/struktur-organisasi).
+   Markup: `.org-chart ul > li > (kartu + ul > li …)`.
+   Garis penghubung antar-kartu murni pseudo-element, jadi tidak perlu gambar
+   atau perhitungan posisi di JavaScript.
+   ========================================================================== */
+.org-chart {
+  --org-line: #cbd5e1;
+  --org-gap: 1.5rem;
+}
+
+.org-chart ul {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  position: relative;
+  margin: 0;
+  padding: var(--org-gap) 0 0;
+  list-style: none;
+}
+
+.org-chart > ul {
+  padding-top: 0;
+}
+
+.org-chart li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--org-gap) 0.5rem 0;
+}
+
+/* Garis turun dari kartu induk ke garis horizontal anak-anaknya. */
+.org-chart ul ul::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 0;
+  height: var(--org-gap);
+  border-left: 2px solid var(--org-line);
+  transform: translateX(-1px);
+}
+
+/* ::before = setengah garis horizontal kiri, ::after = kanan + garis turun. */
+.org-chart li::before,
+.org-chart li::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  width: 50%;
+  height: var(--org-gap);
+  border-top: 2px solid var(--org-line);
+}
+
+.org-chart li::before {
+  right: 50%;
+}
+
+.org-chart li::after {
+  left: 50%;
+  border-left: 2px solid var(--org-line);
+}
+
+/* Anak pertama: tidak ada garis ke kiri; anak terakhir: tidak ada garis ke kanan. */
+.org-chart li:first-child::before,
+.org-chart li:last-child::after {
+  border-top-color: transparent;
+}
+
+/* Anak tunggal: cukup satu garis lurus dari induk. */
+.org-chart li:only-child::before {
+  display: none;
+}
+
+.org-chart li:only-child::after {
+  width: 0;
+  border-top-color: transparent;
+}
+
+/* Puncak bagan tidak punya garis di atasnya (dan aman untuk lebih dari satu akar). */
+.org-chart > ul > li {
+  padding-top: 0;
+}
+
+.org-chart > ul > li::before,
+.org-chart > ul > li::after,
+.org-chart > ul::before {
+  content: none;
+}
+
+/* ==========================================================================
+   Label inventaris aset (Panel Admin → Aset & Inventaris).
+   Area label dipindahkan ke <body> lewat portal dan diletakkan di luar layar,
+   sehingga tidak mengganggu tata letak. Saat mencetak, hanya area ini yang
+   terlihat dan mengalir dari pojok kiri atas halaman.
+   ========================================================================== */
+.asset-print-area {
+  position: fixed;
+  top: 0;
+  left: -10000px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4mm;
+  width: 190mm;
+  pointer-events: none;
+}
+
+@media print {
+  /* Sembunyikan seluruh UI, kecuali label aset. */
+  body * {
+    visibility: hidden;
+  }
+
+  .asset-print-area,
+  .asset-print-area * {
+    visibility: visible;
+  }
+
+  .asset-print-area {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    pointer-events: auto;
+  }
+
+  .asset-label {
+    break-inside: avoid;
+  }
+
+  @page {
+    size: A4;
+    margin: 10mm;
+  }
+}
+

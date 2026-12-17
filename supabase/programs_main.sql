@@ -1,4 +1,4 @@
--- Program utama LSM Timang.
+-- Program utama BUMG Gampong Merduati.
 -- Jalankan setelah tabel public.programs tersedia.
 
 alter table public.programs

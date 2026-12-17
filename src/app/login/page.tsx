@@ -6,7 +6,7 @@ import LoginPageClient from "./LoginPageClient";
 export const metadata: Metadata = {
   ...staticPageMetadata(
     "Masuk Admin",
-    "Halaman masuk panel admin Yayasan Timang.",
+    "Halaman masuk panel admin BUMG Taman Siswa Merduati.",
     "/login/"
   ),
   robots: { index: false, follow: false },

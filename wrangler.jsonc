@@ -10,7 +10,7 @@
   //   - html_handling "auto-trailing-slash" melayani `/berita/` dari
   //     `out/berita/index.html` dan mengalihkan `/berita` → `/berita/`,
   //     sejalan dengan `trailingSlash: true` di next.config.ts.
-  "name": "web-organisasi-timang",
+  "name": "bumg-merduati",
   "compatibility_date": "2026-09-30",
   "assets": {
     "directory": "./out",

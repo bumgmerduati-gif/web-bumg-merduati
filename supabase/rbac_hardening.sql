@@ -1,5 +1,5 @@
 -- ============================================================================
---  RBAC HARDENING — LSM Timang
+--  RBAC HARDENING — BUMG Gampong Merduati
 --  Jalankan SETELAH supabase/rbac.sql (idempoten, aman dijalankan ulang).
 --
 --  Masalah yang diperbaiki:

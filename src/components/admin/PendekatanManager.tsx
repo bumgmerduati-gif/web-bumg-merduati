@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { uploadMedia } from "@/lib/uploadMedia";
 import { translateText } from "@/lib/translate";
 import { APPROACH_ICONS, APPROACH_ICON_OPTIONS } from "@/lib/approachIcons";
+import { approachGradient } from "@/lib/approachGradient";
 
 interface ApproachItem {
   id: number;
@@ -21,10 +22,10 @@ interface ApproachItem {
 }
 
 const THEMES: Record<string, { color: string; bg: string }> = {
-  blue: { color: "from-blue-400 to-blue-500", bg: "bg-blue-50" },
-  emerald: { color: "from-emerald-400 to-emerald-500", bg: "bg-emerald-50" },
-  purple: { color: "from-purple-400 to-purple-500", bg: "bg-purple-50" },
-  amber: { color: "from-amber-400 to-amber-500", bg: "bg-amber-50" },
+  blue: { color: "from-[#1565C0] to-[#142D4E]", bg: "bg-[#DBEAFE]" },
+  emerald: { color: "from-[#10B981] to-[#1565C0]", bg: "bg-[#DBEAFE]" },
+  purple: { color: "from-[#142D4E] to-[#1565C0]", bg: "bg-[#DBEAFE]" },
+  amber: { color: "from-[#1565C0] to-[#10B981]", bg: "bg-[#DBEAFE]" },
 };
 
 function themeFromColor(color: string): string {
@@ -32,6 +33,40 @@ function themeFromColor(color: string): string {
   if (color.includes("purple")) return "purple";
   if (color.includes("amber")) return "amber";
   return "blue";
+}
+
+function payloadFromItem(item: ApproachItem): Record<string, unknown> {
+  const titleId = (item.title_id || item.title_en || "").trim();
+  return {
+    title_id: titleId || "Item Pendekatan",
+    title_en: item.title_en || titleId,
+    desc_id: item.desc_id || "",
+    desc_en: item.desc_en || "",
+    icon: item.icon || "hands",
+    icon_type: item.icon_type === "custom" ? "custom" : "builtin",
+    icon_url: item.icon_url || "",
+    color: item.color || "from-[#1565C0] to-[#1565C0]",
+    bg: item.bg || "bg-[#DBEAFE]",
+    display_order: Number(item.display_order) || 0,
+  };
+}
+
+async function remoteApproachIds(): Promise<Set<number>> {
+  const { realClient } = await import("@/lib/clientBase");
+  const { data, error } = await realClient.from("approach_items").select("id").limit(1000);
+  if (error) throw error;
+  return new Set(((data || []) as { id: number }[]).map((row) => Number(row.id)));
+}
+
+async function translateBestEffort(text: string, fallback = ""): Promise<string> {
+  if (!text.trim()) return "";
+  try {
+    const translated = (await translateText(text.trim(), "en")).trim();
+    return translated || fallback || text.trim();
+  } catch (error) {
+    console.warn("Terjemahan otomatis dilewati; simpan data tetap dijalankan.", error);
+    return fallback || text.trim();
+  }
 }
 
 export default function PendekatanManager() {
@@ -50,8 +85,31 @@ export default function PendekatanManager() {
   const [iconType, setIconType] = useState<"builtin" | "custom">("builtin");
   const [customIconUrl, setCustomIconUrl] = useState("");
   const [customIconFile, setCustomIconFile] = useState<File | null>(null);
+  /**
+   * Setelah pengguna mengubah/menambah/menghapus di sesi ini, jangan tampilkan
+   * recovered-data lagi kalau remote kosong. (Recovered-data hanya untuk
+   * menawarkan migrasi awal; pengguna yang sengaja menghapus item terakhir
+   * tidak ingin item recovered muncul ulang.)
+   */
+  const recoveredSuppressedRef = useRef(false);
 
   async function fetchItems() {
+    // Sudah ada mutasi di sesi ini → tampilkan kebenaran remote saja.
+    if (recoveredSuppressedRef.current) {
+      try {
+        const { realClient, isRemoteConfigured } = await import("@/lib/clientBase");
+        const { isLocalOnly } = await import("@/lib/clientFlags");
+        if (isRemoteConfigured() && !(await isLocalOnly())) {
+          const { data, error } = await realClient
+            .from("approach_items")
+            .select("*")
+            .order("display_order", { ascending: true })
+            .order("id", { ascending: true });
+          if (!error && data) { setItems(data as ApproachItem[]); return; }
+        }
+      } catch { /* fallback hybrid di bawah */ }
+    }
+
     const { data, error } = await supabase
       .from("approach_items")
       .select("*")
@@ -121,9 +179,12 @@ export default function PendekatanManager() {
 
     try {
       const theme = THEMES[formData.theme] || THEMES.blue;
+      const titleId = formData.title_id.trim();
+      const descId = formData.desc_id.trim();
+      const currentItem = editingId ? items.find((item) => item.id === editingId) : undefined;
       const [titleEn, descEn] = await Promise.all([
-        translateText(formData.title_id.trim(), "en"),
-        translateText(formData.desc_id.trim(), "en"),
+        translateBestEffort(titleId, currentItem?.title_en || titleId),
+        translateBestEffort(descId, currentItem?.desc_en || descId),
       ]);
 
       const iconTypeToSave = iconType;
@@ -139,9 +200,9 @@ export default function PendekatanManager() {
       }
 
       const payload = {
-        title_id: formData.title_id.trim(),
+        title_id: titleId,
         title_en: titleEn,
-        desc_id: formData.desc_id.trim(),
+        desc_id: descId,
         desc_en: descEn,
         icon: iconTypeToSave === "builtin" ? formData.icon : "custom",
         icon_type: iconTypeToSave,
@@ -152,17 +213,45 @@ export default function PendekatanManager() {
         updated_at: new Date().toISOString(),
       };
 
-      const result = editingId
-        ? await supabase.from("approach_items").update(payload).eq("id", editingId)
-        : await supabase.from("approach_items").insert([payload]);
+      // --- Sumber data: remote kosong? items yang tampil = recovered-data. ---
+      // Kalau remote `approach_items` kosong, UPDATE/DELETE/INSERT per id
+      // no-op. Salin dulu item recovered (id recovered TIDAK dikirim; remote
+      // memberi id baru), dengan item ini diganti / ditambahkan.
+      let remoteIds: Set<number>;
+      try {
+        remoteIds = await remoteApproachIds();
+      } catch {
+        remoteIds = new Set();
+      }
+      const remoteEmpty = remoteIds.size === 0;
+      let result;
+
+      if (editingId && remoteIds.has(editingId)) {
+        result = await supabase.from("approach_items").update(payload).eq("id", editingId);
+      } else if (editingId && remoteEmpty) {
+        // Recovered-data item belum punya baris remote. Salin/migrasi semua
+        // recovered item, item ini diganti payload baru; id recovered tidak dikirim.
+        const recoveredInserts = items
+          .filter((item) => item.id !== editingId)
+          .map(payloadFromItem);
+        recoveredInserts.push(payload);
+        result = await supabase.from("approach_items").insert(recoveredInserts);
+      } else if (!editingId && remoteEmpty) {
+        // Pertahankan item recovered-data kalau remote kosong + tambahkan baru.
+        const inserts = [...items.map(payloadFromItem), payload];
+        result = await supabase.from("approach_items").insert(inserts);
+      } else {
+        result = await supabase.from("approach_items").insert([payload]);
+      }
 
       if (result.error) throw result.error;
 
+      recoveredSuppressedRef.current = true;
       setMessage({ type: "success", text: editingId ? "Item pendekatan diperbarui!" : "Item pendekatan ditambahkan!" });
       resetForm();
-      fetchItems();
+      await fetchItems();
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : "Terjadi kesalahan yang tidak diketahui.";
+      const errorMessage = err instanceof Error ? err.message : typeof err === "object" && err !== null && "message" in err ? String(err.message) : "Terjadi kesalahan yang tidak diketahui.";
       setMessage({ type: "error", text: "Gagal menyimpan: " + errorMessage });
     } finally {
       setLoading(false);
@@ -186,11 +275,44 @@ export default function PendekatanManager() {
 
   const handleDelete = async (id: number) => {
     if (!confirm("Yakin ingin menghapus item pendekatan ini?")) return;
-    const { error } = await supabase.from("approach_items").delete().eq("id", id);
-    if (error) alert("Gagal menghapus: " + error.message);
-    else {
-      fetchItems();
+    try {
+      recoveredSuppressedRef.current = true;
+      let remoteIds: Set<number>;
+      try {
+        remoteIds = await remoteApproachIds();
+      } catch {
+        remoteIds = new Set();
+      }
+
+      if (remoteIds.has(id)) {
+        // Item ada di remote: hapus baris nyata.
+        const { error } = await supabase.from("approach_items").delete().eq("id", id);
+        if (error) throw error;
+        await fetchItems();
+      } else if (remoteIds.size === 0) {
+        // Remote kosong: items yang tampil = recovered-data. Agar penghapusan
+        // persisten, salin item recovered lainnya ke remote MINUS item ini.
+        const keep = items.filter((item) => item.id !== id).map(payloadFromItem);
+        if (keep.length > 0) {
+          const { error } = await supabase.from("approach_items").insert(keep);
+          if (error) throw error;
+          await fetchItems();
+        } else {
+          // Item recovered terakhir dihapus; kosongkan tampilan. (File
+          // recovered-data bawaan tidak disentuh; remote kosong + recovered
+          // akan muncul lagi hanya bila halaman dimuat ulang.)
+          setItems([]);
+        }
+      } else {
+        // Remote punya data tetapi id ini tidak ada di remote (id recovered
+        // lama). Cukup refresh supaya tampilan mengikuti remote.
+        await fetchItems();
+      }
+
       if (editingId === id) resetForm();
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : typeof err === "object" && err !== null && "message" in err ? String(err.message) : "Gagal menghapus.";
+      alert("Gagal menghapus: " + errorMessage);
     }
   };
 
@@ -230,7 +352,7 @@ export default function PendekatanManager() {
   return (
     <div className="space-y-6">
       {message && (
-        <div className={`p-3 rounded-lg text-sm ${message.type === "success" ? "bg-green-100 text-green-700" : message.type === "error" ? "bg-red-100 text-red-700" : "bg-blue-100 text-blue-700"}`}>
+        <div className={`p-3 rounded-lg text-sm ${message.type === "success" ? "bg-[#DBEAFE] text-[#1565C0]" : message.type === "error" ? "bg-red-100 text-red-700" : "bg-[#DBEAFE] text-[#1565C0]"}`}>
           {message.text}
         </div>
       )}
@@ -243,10 +365,10 @@ export default function PendekatanManager() {
             <input type="text" value={sectionTitleId} onChange={(e) => setSectionTitleId(e.target.value)} className="w-full border rounded-lg p-2 text-sm" />
           </div>
           <div>
-            <p className="text-xs text-gray-400 mt-2">Versi English diterjemahkan otomatis saat disimpan.</p>
+            <p className="text-xs text-gray-500 mt-2">Versi English diterjemahkan otomatis saat disimpan.</p>
           </div>
         </div>
-        <button onClick={handleSaveTitle} disabled={loading} className="bg-[#1d4e89] text-white font-bold text-xs px-4 py-2 rounded-lg hover:bg-[#153a66] disabled:opacity-50">
+        <button type="button" onClick={handleSaveTitle} disabled={loading} className="bg-[#1565C0] text-white font-bold text-xs px-4 py-2 rounded-lg hover:bg-[#142D4E] disabled:opacity-50">
           {loading ? "Menyimpan..." : "Simpan Judul"}
         </button>
       </div>
@@ -274,7 +396,7 @@ export default function PendekatanManager() {
             <div>
               <label className="block text-xs font-bold text-gray-700 mb-1">Deskripsi (Indonesia)</label>
               <textarea rows={3} value={formData.desc_id} onChange={(e) => setFormData({ ...formData, desc_id: e.target.value })} className="w-full border rounded-lg p-2 text-sm" />
-              <p className="text-[10px] text-gray-400 mt-1">Judul dan deskripsi English diterjemahkan otomatis saat disimpan.</p>
+              <p className="text-[10px] text-gray-500 mt-1">Judul dan deskripsi English diterjemahkan otomatis saat disimpan.</p>
             </div>
             <div className="md:col-span-2">
               <label className="block text-xs font-bold text-gray-700 mb-1">Ikon</label>
@@ -283,14 +405,14 @@ export default function PendekatanManager() {
                 <button
                   type="button"
                   onClick={() => setIconType("builtin")}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold border ${iconType === "builtin" ? "border-[#1d4e89] bg-[#1d4e89]/10 text-[#1d4e89]" : "border-gray-200 text-gray-500"}`}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold border ${iconType === "builtin" ? "border-[#1565C0] bg-[#1565C0]/10 text-[#1565C0]" : "border-gray-200 text-gray-500"}`}
                 >
                   Ikon Bawaan
                 </button>
                 <button
                   type="button"
                   onClick={() => setIconType("custom")}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold border ${iconType === "custom" ? "border-[#1d4e89] bg-[#1d4e89]/10 text-[#1d4e89]" : "border-gray-200 text-gray-500"}`}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold border ${iconType === "custom" ? "border-[#1565C0] bg-[#1565C0]/10 text-[#1565C0]" : "border-gray-200 text-gray-500"}`}
                 >
                   Ikon Kustom (Upload / URL)
                 </button>
@@ -307,7 +429,7 @@ export default function PendekatanManager() {
                         type="button"
                         onClick={() => setFormData({ ...formData, icon: opt.key })}
                         title={opt.label}
-                        className={`flex flex-col items-center gap-1 p-2 rounded-lg border text-xs transition-colors ${active ? "border-[#1d4e89] bg-[#1d4e89]/10 text-[#1d4e89]" : "border-gray-200 text-gray-500 hover:border-gray-300"}`}
+                        className={`flex flex-col items-center gap-1 p-2 rounded-lg border text-xs transition-colors ${active ? "border-[#1565C0] bg-[#1565C0]/10 text-[#1565C0]" : "border-gray-200 text-gray-500 hover:border-gray-300"}`}
                       >
                         <Icon className="text-lg" />
                         <span className="text-[9px] leading-tight">{opt.label}</span>
@@ -364,7 +486,7 @@ export default function PendekatanManager() {
             </div>
           </div>
 
-          <button type="submit" disabled={loading} className={`font-bold text-sm px-6 py-2 rounded-lg text-white ${editingId ? "bg-amber-600 hover:bg-amber-700" : "bg-[#1d4e89] hover:bg-[#153a66]"} disabled:opacity-50`}>
+          <button type="submit" disabled={loading} className={`font-bold text-sm px-6 py-2 rounded-lg text-white ${editingId ? "bg-[#1565C0] hover:bg-[#142D4E]" : "bg-[#1565C0] hover:bg-[#142D4E]"} disabled:opacity-50`}>
             {loading ? "Menyimpan..." : editingId ? "Update Item" : "Tambah Item"}
           </button>
         </form>
@@ -380,7 +502,7 @@ export default function PendekatanManager() {
                 const isCustom = item.icon_type === "custom" && item.icon_url;
                 return (
                   <div key={item.id} className="border rounded-xl p-3 flex flex-col sm:flex-row sm:items-center gap-3">
-                    <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${item.color} text-white flex items-center justify-center text-lg flex-shrink-0 overflow-hidden`}>
+                    <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${approachGradient(item.color)} text-white flex items-center justify-center text-lg flex-shrink-0 overflow-hidden`}>
                       {isCustom ? (
                         <img src={item.icon_url} alt="icon" className="w-6 h-6 object-contain" />
                       ) : (
@@ -390,13 +512,13 @@ export default function PendekatanManager() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="text-sm font-bold text-gray-800">{item.title_id}</span>
-                        <span className="text-[10px] text-gray-400">#{item.display_order}</span>
+                        <span className="text-[10px] text-gray-500">#{item.display_order}</span>
                       </div>
                       <p className="text-xs text-gray-500 line-clamp-1">{item.title_en}</p>
                     </div>
                     <div className="flex items-center gap-3 flex-shrink-0">
-                      <button onClick={() => handleEdit(item)} className="text-amber-600 text-xs font-bold hover:underline">Edit</button>
-                      <button onClick={() => handleDelete(item.id)} className="text-red-600 text-xs font-bold hover:underline">Hapus</button>
+                      <button type="button" onClick={() => handleEdit(item)} className="text-[#1565C0] text-xs font-bold hover:underline">Edit</button>
+                      <button type="button" onClick={() => handleDelete(item.id)} className="text-red-600 text-xs font-bold hover:underline">Hapus</button>
                     </div>
                   </div>
                 );
@@ -406,7 +528,7 @@ export default function PendekatanManager() {
         </div>
 
         <div className="border-t border-gray-200 pt-3">
-          <p className="text-xs text-gray-400">
+          <p className="text-xs text-gray-500">
             💡 Item ini tampil pada section <b>Pendekatan Kami</b> di halaman beranda.
           </p>
         </div>

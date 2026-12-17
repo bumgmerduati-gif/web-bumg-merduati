@@ -19,7 +19,7 @@ export default function Map() {
       <LeafletMap
         lat={4.7}
         lng={96.85}
-        title="Peta LSM Timang"
+        title="Peta BUMG Taman Siswa Merduati"
         address="Aceh, Indonesia"
       />
     </div>

@@ -79,7 +79,7 @@ const priorityKeywords = new Set([
 ]);
 
 // ===== FUNGSI UTAMA =====
-export async function autoTagPost(postId: number, title: string, content: string): Promise<void> {
+export async function autoTagPost(postId: number, title: string, content: string): Promise<boolean> {
   try {
     // 1. Gabungkan judul dan konten, bersihkan HTML
     const fullText = `${title} ${content}`;
@@ -92,7 +92,7 @@ export async function autoTagPost(postId: number, title: string, content: string
 
     if (topics.length === 0) {
       console.log('Tidak ada topik yang ditemukan.');
-      return;
+      return false;
     }
 
     // 3. Ambil semua tag yang sudah ada di database
@@ -102,7 +102,7 @@ export async function autoTagPost(postId: number, title: string, content: string
 
     if (fetchError) {
       console.error('Gagal mengambil tag yang sudah ada:', fetchError);
-      return;
+      return false;
     }
 
     const existingTagMap = new Map<string, Tag>();
@@ -192,17 +192,32 @@ export async function autoTagPost(postId: number, title: string, content: string
     // 10. Jika tidak ada tag, keluar
     if (uniqueTags.length === 0) {
       console.log('Tidak ada tag yang cocok atau dapat dibuat.');
-      return;
+      return false;
     }
 
     // 11. Hapus tag lama dari post
-    await supabase
+    const { error: deleteError } = await supabase
       .from('post_tags')
       .delete()
       .eq('post_id', postId);
+    if (deleteError) {
+      console.error('Gagal menghapus tag lama dari post:', deleteError);
+      return false;
+    }
+
+    // 12. Validasi: pastikan semua tag memiliki id yang valid (angka)
+    const validTags = uniqueTags.filter(
+      (t): t is { id: number; name: string; isExisting: boolean } =>
+        typeof t.id === 'number' && Number.isFinite(t.id) && t.id > 0
+    );
+
+    if (validTags.length === 0) {
+      console.error('Gagal menambahkan tag ke berita: tidak ada tag dengan id yang valid');
+      return false;
+    }
 
     // 12. Insert tag baru
-    const tagInserts = uniqueTags.map(tag => ({
+    const tagInserts = validTags.map(tag => ({
       post_id: postId,
       tag_id: tag.id,
     }));
@@ -212,13 +227,20 @@ export async function autoTagPost(postId: number, title: string, content: string
       .insert(tagInserts);
 
     if (insertError) {
-      console.error('Gagal menambahkan tag ke berita:', insertError);
-    } else {
-      console.log(`Berhasil menambahkan ${uniqueTags.length} tag ke berita ${postId}`);
+      console.error(
+        'Gagal menambahkan tag ke berita:',
+        typeof insertError === 'object' && insertError !== null
+          ? JSON.stringify(insertError)
+          : insertError
+      );
+      return false;
     }
+    console.log(`Berhasil menambahkan ${validTags.length} tag ke berita ${postId}`);
+    return true;
 
   } catch (error) {
     console.error('Error dalam autoTagPost:', error);
+    return false;
   }
 }
 

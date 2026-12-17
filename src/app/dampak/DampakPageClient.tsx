@@ -66,20 +66,20 @@ export default function DampakPage() {
 
       {stats && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-          <div className="bg-blue-50 rounded-2xl p-6 text-center shadow-sm border border-blue-100">
-            <div className="text-3xl font-black text-[#1d4e89]">{stats.total_desa}</div>
-            <div className="text-sm text-gray-600 mt-1">{language === "id" ? "Total Desa" : "Total Villages"}</div>
+          <div className="bg-[#E6F2FB] rounded-2xl p-6 text-center shadow-sm border border-[#E6F2FB]">
+            <div className="text-3xl font-black text-[#026FA8]">{stats.total_desa}</div>
+            <div className="text-sm text-gray-600 mt-1">{language === "id" ? "Total Jurong" : "Total Jurong"}</div>
           </div>
-          <div className="bg-green-50 rounded-2xl p-6 text-center shadow-sm border border-green-100">
-            <div className="text-3xl font-black text-[#1d4e89]">{stats.desa_aktif}</div>
-            <div className="text-sm text-gray-600 mt-1">{language === "id" ? "Desa Aktif" : "Active Villages"}</div>
+          <div className="bg-[#E6F2FB] rounded-2xl p-6 text-center shadow-sm border border-[#E6F2FB]">
+            <div className="text-3xl font-black text-[#026FA8]">{stats.desa_aktif}</div>
+            <div className="text-sm text-gray-600 mt-1">{language === "id" ? "Jurong Aktif" : "Active Jurong"}</div>
           </div>
-          <div className="bg-purple-50 rounded-2xl p-6 text-center shadow-sm border border-purple-100">
-            <div className="text-3xl font-black text-[#1d4e89]">{stats.total_kelompok}</div>
+          <div className="bg-[#E6F2FB] rounded-2xl p-6 text-center shadow-sm border border-[#E6F2FB]">
+            <div className="text-3xl font-black text-[#026FA8]">{stats.total_kelompok}</div>
             <div className="text-sm text-gray-600 mt-1">{language === "id" ? "Total Kelompok" : "Total Groups"}</div>
           </div>
           <div className="bg-yellow-50 rounded-2xl p-6 text-center shadow-sm border border-yellow-100">
-            <div className="text-3xl font-black text-[#1d4e89]">{stats.penerima_manfaat}</div>
+            <div className="text-3xl font-black text-[#026FA8]">{stats.penerima_manfaat}</div>
             <div className="text-sm text-gray-600 mt-1">{language === "id" ? "Penerima Manfaat" : "Beneficiaries"}</div>
           </div>
         </div>

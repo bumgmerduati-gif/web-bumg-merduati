@@ -41,7 +41,7 @@ export default function TeamSection() {
 
   if (loading) {
     return (
-      <section className="py-20 px-4 max-w-6xl mx-auto bg-gray-50/50">
+      <section className="py-16 sm:py-24 px-4 max-w-6xl mx-auto bg-gray-50/50">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
           {[1, 2, 3, 4].map((i) => (
             <div key={i} className="bg-gray-200 rounded-2xl h-48 animate-pulse" />
@@ -56,12 +56,12 @@ export default function TeamSection() {
   }
 
   return (
-    <section id="tim" className="py-20 px-4 max-w-6xl mx-auto bg-gradient-to-br from-purple-50/40 via-white to-pink-50/30">
+    <section id="tim" className="py-20 px-4 max-w-6xl mx-auto bg-gradient-to-br from-[#E6F2FB]/40 via-white to-pink-50/30">
       <div className="flex items-center gap-3 mb-4">
-        <div className="w-12 h-1 bg-[#1d4e89]/60 rounded-full"></div>
-        <span className="text-xs font-bold text-[#1d4e89] uppercase tracking-wider">Tim</span>
+        <div className="w-12 h-1 bg-[#0284C7]/60 rounded-full"></div>
+        <span className="text-xs font-bold text-[#0284C7] uppercase tracking-wider">Tim</span>
       </div>
-      <h2 className="text-3xl md:text-4xl font-bold text-[#1d4e89] mb-12">Tim Kami</h2>
+      <h2 className="text-3xl md:text-4xl font-bold text-[#0284C7] mb-12">Tim Kami</h2>
 
       <div className="relative overflow-hidden -mx-4 px-4">
         <div className="team-marquee-track flex w-max gap-6 hover:[animation-play-state:paused]">
@@ -81,7 +81,7 @@ export default function TeamSection() {
                   decoding="async"
                 />
               ) : (
-                <div className="w-full h-48 bg-gradient-to-br from-purple-100 to-pink-100 flex items-center justify-center text-purple-600 text-6xl font-black">
+                <div className="w-full h-48 bg-gradient-to-br from-[#E6F2FB] to-pink-100 flex items-center justify-center text-[#0284C7] text-6xl font-black">
                   {member.name.charAt(0)}
                 </div>
               )}
@@ -94,7 +94,7 @@ export default function TeamSection() {
               )}
             </div>
             <div className="p-4">
-              <h3 className="font-bold text-gray-800 text-sm group-hover:text-[#1d4e89] transition-colors">{member.name}</h3>
+              <h3 className="font-bold text-gray-800 text-sm group-hover:text-[#0284C7] transition-colors">{member.name}</h3>
               <p className="text-xs text-gray-500">{member.position}</p>
             </div>
           </Link>

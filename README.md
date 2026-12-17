@@ -1,16 +1,23 @@
-# Web Organisasi — Yayasan Timang
+# Web BUMG Gampong Merduati
 
-Situs statis (Next.js 16 App Router, `output: "export"`) untuk Yayasan/LSM Timang.
-Konten dikelola lewat panel `/admin` yang menulis ke **Supabase** (Postgres + RLS + RPC RBAC).
-Hasil build adalah folder `out/` — tanpa server — sehingga ditayangkan di Cloudflare Pages.
+Situs statis (Next.js 16 App Router, `output: "export"`) untuk **BUMG Gampong Merduati**,
+Pidie Jaya, Aceh. Konten dikelola lewat panel `/admin` yang menulis ke **Supabase**
+(Postgres + RLS + RPC RBAC). Hasil build adalah folder `out/` — tanpa server — sehingga
+ditayangkan di Cloudflare (Workers Static Assets / Pages).
 
-- Domain produksi: `https://timang.or.id` (`NEXT_PUBLIC_SITE_URL`)
+- Domain produksi: `https://bumgmerduati.id` (`NEXT_PUBLIC_SITE_URL`)
 - Project Supabase: `https://yagfjztcgeqoamfypeag.supabase.co`
 - Mode fallback: bila Supabase tidak dipasang, situs jalan dari `public/recovery-data/*.json` + `localStorage`
 
 > 📘 **Mau mengubah/memperbaiki situs yang sudah publish?** Ikuti
 > **[`docs/ALUR-UPDATE.md`](docs/ALUR-UPDATE.md)** — SOP langkah demi langkah
 > (uji lokal → pratinjau build → push → rollback bila perlu).
+>
+> 🖼️ **Upload gambar baru ke hosting cPanel DomaiNesia** (`public_html/uploads/`):
+> lihat **[`docs/UPLOAD-DOMANESIA.md`](docs/UPLOAD-DOMANESIA.md)**.
+>
+> 📰 **Form berita cepat 4W+1H + AI via webhook n8n**: lihat
+> **[`docs/BERITA-N8N.md`](docs/BERITA-N8N.md)**.
 
 ## Menjalankan di lokal
 
@@ -28,7 +35,7 @@ sudah benar sebelum build.
 | --- | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL` | ya (mode online) | `https://yagfjztcgeqoamfypeag.supabase.co` |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | ya (mode online) | anon key (publik, diamankan RLS) |
-| `NEXT_PUBLIC_SITE_URL` | ya | `https://timang.or.id` |
+| `NEXT_PUBLIC_SITE_URL` | ya | `https://bumgmerduati.id` |
 | `NEXT_PUBLIC_FORCE_LOCAL` | tidak | `0` (normal) / `1` (paksa data lokal) |
 
 ## Perintah
@@ -37,9 +44,10 @@ sudah benar sebelum build.
 | --- | --- |
 | `npm run dev` | Server pengembangan |
 | `npm run build` | Build produksi ke `out/` (menjalankan `prebuild`: test + typecheck) |
-| `npm test` | 26 smoke test kontrak arsitektur (`node:test`) |
+| `npm test` | 39 smoke test kontrak arsitektur (`node:test`) |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run lint` | ESLint |
+| `npm run db:bundle` | Regenerasi bundel SQL `supabase/RUN-ALL-BUMG*.sql` |
 | `npm run check:supabase` | Verifikasi koneksi, tabel, RPC RBAC, bucket media |
 | `npm run check:image-transform` | Cek transformasi gambar dari storage |
 
@@ -60,13 +68,12 @@ dilayani dari `out/berita/index.html`, dan request tak cocok dijawab `out/404.ht
 3. **Environment variables** (Settings → Environment variables) — isi sebelum build:
    `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_FORCE_LOCAL=0`
    Nilai `NEXT_PUBLIC_*` disematkan saat build; kalau diisi belakangan, ubah lalu redeploy.
-4. Deploy pertama → uji di `https://web-organisasi-timang.<subdomain>.workers.dev`.
-5. **Settings → Domains & Routes → Add → Custom Domain** → `timang.or.id` (lalu `www`).
-   Karena zona DNS `timang.or.id` sudah di Cloudflare, record dibuat otomatis; hapus record lama (Google Sites).
-6. Bila kanonik `timang.or.id`, arahkan `www` → apex lewat **Rules → Redirect Rules**.
+4. Deploy pertama → uji di `https://bumg-merduati.<subdomain>.workers.dev`.
+5. **Settings → Domains & Routes → Add → Custom Domain** → `bumgmerduati.id` (lalu `www`).
+6. Bila kanonik `bumgmerduati.id`, arahkan `www` → apex lewat **Rules → Redirect Rules**.
 
-`public/_headers` (nosniff, `X-Frame-Options: DENY`, referrer policy) tetap dihormati
-karena ikut ter-export ke `out/_headers`.
+`public/_headers` (nosniff, `X-Frame-Options: DENY`, referrer policy, HSTS, CSP) tetap
+dihormati karena ikut ter-export ke `out/_headers`.
 
 ### Tanpa Git (deploy dari laptop)
 
@@ -97,7 +104,10 @@ langsung berubah; hanya halaman detail artikel baru yang butuh build ulang.
 
 ## Sebelum go-live
 
-- Ganti password admin (seed awal `admin123`) melalui panel RBAC.
-- Pastikan `npm run check:supabase` hijau.
-- Periksa `https://timang.or.id/robots.txt` dan `/sitemap.xml` setelah domain aktif.
-- `public/_headers` (nosniff, `X-Frame-Options: DENY`, referrer policy) otomatis dipakai Cloudflare Pages.
+- Ganti password admin default melalui panel RBAC (seed lokal memakai hash `admin123`).
+- Jalankan `supabase/rls_hardening_bumg.sql` agar policy RLS tidak lagi `using (true)`.
+  Opsional (disarankan): `supabase/auth_bridge.sql` + `NEXT_PUBLIC_BUMG_AUTH_MODE=supabase`
+  untuk memakai Supabase Auth (bcrypt) sebagai verifikasi login.
+- Pastikan `npm run check:supabase` hijau **dan** policy RLS sudah diketatkan (lihat `supabase/`).
+- Periksa `https://bumgmerduati.id/robots.txt` dan `/sitemap.xml` setelah domain aktif.
+- `public/_headers` (nosniff, `X-Frame-Options: DENY`, referrer policy, HSTS, CSP) otomatis dipakai Cloudflare.

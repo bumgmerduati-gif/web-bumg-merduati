@@ -4,7 +4,7 @@ import DonasiPageClient from "./DonasiPageClient";
 
 export const metadata: Metadata = staticPageMetadata(
   "Donasi & Kemitraan",
-  "Cara berdonasi dan bermitra dengan Yayasan Timang: transfer bank resmi, QRIS, dan konfirmasi bukti transfer.",
+  "Cara berdonasi dan bermitra dengan BUMG Taman Siswa Merduati: transfer bank resmi, QRIS, dan konfirmasi bukti transfer.",
   "/donasi/"
 );
 

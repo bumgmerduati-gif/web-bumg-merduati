@@ -20,7 +20,8 @@ interface AboutItem {
 export default function AboutManager() {
   const [items, setItems] = useState<AboutItem[]>([]);
   const [loading, setLoading] = useState(false);
-  const [translating, setTranslating] = useState<"id2en" | "en2id" | "id2en_title" | "en2id_title" | null>(null);
+  const [translating, setTranslating] = useState<"id2en" | "en2id" | null>(null);
+  const [translationTab, setTranslationTab] = useState<"title" | "content">("title");
   const [editingId, setEditingId] = useState<number | null>(null);
   const [formData, setFormData] = useState({
     key: "",
@@ -32,36 +33,31 @@ export default function AboutManager() {
     is_active: true,
   });
   const [message, setMessage] = useState<{ type: 'success' | 'error' | 'info'; text: string } | null>(null);
+  const [showKeyGuide, setShowKeyGuide] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
 
-  const handleTranslateTitle = async (direction: "id2en" | "en2id") => {
-    const sourceText = direction === "id2en" ? formData.title_id : formData.title_en;
-    if (!sourceText.trim()) return;
-    setTranslating(direction);
-    try {
-      const translated = await translateText(sourceText, direction === "id2en" ? "en" : "id");
-      setFormData(prev => ({
-        ...prev,
-        [direction === "id2en" ? "title_en" : "title_id"]: translated
-      }));
-      setMessage({ type: 'success', text: 'Judul berhasil diterjemahkan!' });
-    } catch (error: any) {
-      setMessage({ type: 'error', text: error.message });
-    } finally {
-      setTranslating(null);
+  const handleTranslate = async (tab: "title" | "content", direction: "id2en" | "en2id") => {
+    let sourceText, targetField, successMsg;
+
+    if (tab === "title") {
+      sourceText = direction === "id2en" ? formData.title_id : formData.title_en;
+      targetField = direction === "id2en" ? "title_en" : "title_id";
+      successMsg = 'Judul berhasil diterjemahkan!';
+    } else {
+      sourceText = direction === "id2en" ? formData.content_id : formData.content_en;
+      targetField = direction === "id2en" ? "content_en" : "content_id";
+      successMsg = 'Konten berhasil diterjemahkan!';
     }
-  };
 
-  const handleTranslateContent = async (direction: "id2en" | "en2id") => {
-    const sourceText = direction === "id2en" ? formData.content_id : formData.content_en;
     if (!sourceText.trim()) return;
     setTranslating(direction);
     try {
       const translated = await translateText(sourceText, direction === "id2en" ? "en" : "id");
       setFormData(prev => ({
         ...prev,
-        [direction === "id2en" ? "content_en" : "content_id"]: translated
+        [targetField]: translated
       }));
-      setMessage({ type: 'success', text: 'Konten berhasil diterjemahkan!' });
+      setMessage({ type: 'success', text: successMsg });
     } catch (error: any) {
       setMessage({ type: 'error', text: error.message });
     } finally {
@@ -83,6 +79,21 @@ export default function AboutManager() {
     { key: "relevance", label_id: "Mengapa Timang Relevan", label_en: "Why Timang Is Relevant" },
     { key: "contact", label_id: "Kontak & Referensi", label_en: "Contact & References" },
   ];
+
+  const presets: Record<string, { key: string; title_id: string; title_en: string }> = {
+    tentang: { key: "tentang", title_id: "Tentang BUMG Taman Siswa Merduati", title_en: "About BUMG Taman Siswa Merduati" },
+    visi_misi: { key: "visi_misi", title_id: "Visi & Misi BUMG Taman Siswa Merduati", title_en: "Vision & Mission BUMG Taman Siswa Merduati" },
+    legal_status: { key: "legal_status", title_id: "Status Hukum & Tata Kelola", title_en: "Legal Status & Governance" },
+    nilai: { key: "nilai", title_id: "Empat Prinsip Panduan Kami", title_en: "Our Four Guiding Principles" },
+    geography: { key: "geography", title_id: "Wilayah Kerja", title_en: "Geographic Areas of Work" },
+    summary: { key: "summary", title_id: "Ringkasan Pengalaman Lapangan", title_en: "Summary of Field Experience" },
+    experiences: { key: "experiences", title_id: "Pengalaman Terpilih", title_en: "Selected Experience" },
+    leadership: { key: "leadership", title_id: "Kepemimpinan & Kapasitas Teknis", title_en: "Leadership & Technical Capacity" },
+    partnership: { key: "partnership", title_id: "Kemitraan Lokal Kami", title_en: "Our Local Partnerships" },
+    direction: { key: "direction", title_id: "Arah Strategis Kami", title_en: "Our Strategic Direction" },
+    relevance: { key: "relevance", title_id: "Mengapa BUMG Taman Siswa Merduati Relevan", title_en: "Why BUMG Taman Siswa Merduati Is Relevant" },
+    contact: { key: "contact", title_id: "Kontak & Referensi", title_en: "Contact & References" },
+  };
 
   const generateKey = (title: string) => {
     return title.toLowerCase().replace(/[^a-z0-9]+/g, '_');
@@ -265,25 +276,27 @@ export default function AboutManager() {
     <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm space-y-4">
       <h2 className="text-sm font-bold text-gray-900 border-b pb-2">Kelola Konten &ldquo;Tentang Kami&rdquo;</h2>
 
-      <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 text-sm">
-        <p className="font-bold text-blue-800 mb-2">📌 Key yang Direkomendasikan untuk Menu Tentang:</p>
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+      <details className="bg-[#DBEAFE] border border-[#BDD7EE] rounded-lg p-4">
+        <summary className="cursor-pointer text-sm font-medium text-[#1565C0]">
+          <span>Key yang Direkomendasikan untuk Menu Tentang</span>
+        </summary>
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-2 text-xs mt-2">
           {keyGuide.map((guide) => (
-            <div key={guide.key} className="flex items-center gap-2 text-xs">
-              <span className={`px-2 py-0.5 rounded ${existingKeys.includes(guide.key) ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-gray-500'}`}>
+            <div key={guide.key} className="flex items-center gap-1.5">
+              <span className={`px-2 py-0.5 rounded ${existingKeys.includes(guide.key) ? 'bg-[#DBEAFE] text-[#1565C0]' : 'bg-gray-200 text-gray-500'}`}>
                 {guide.key}
               </span>
-              <span className="text-gray-600">{guide.label_id}</span>
-              {existingKeys.includes(guide.key) && <span className="text-green-500">✓</span>}
+              <span className="text-gray-500">{guide.label_id}</span>
+              {existingKeys.includes(guide.key) && <span className="text-[#1565C0]">✓</span>}
             </div>
           ))}
         </div>
         {missingKeys.length > 0 && (
-          <p className="text-xs text-blue-600 mt-2">
+          <p className="text-xs text-blue-600 mt-1">
             💡 Belum ada data untuk: {missingKeys.map(k => k.key).join(', ')}. Silakan tambahkan.
           </p>
         )}
-      </div>
+      </details>
 
       {message && (
         <div className={`p-3 rounded-lg text-sm ${message.type === 'success' ? 'bg-green-100 text-green-700' : message.type === 'error' ? 'bg-red-100 text-red-700' : 'bg-blue-100 text-blue-700'}`}>
@@ -303,30 +316,58 @@ export default function AboutManager() {
           )}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {/* Preset Selector + Key Field */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
           <div>
-            <label className="block text-xs font-bold text-gray-700 mb-1">Key (identifier)</label>
+            <label className="block text-xs font-bold text-gray-700 mb-2">Pilih Key (Preset)</label>
+            <select
+              value={formData.key}
+              onChange={(e) => {
+                const selected = presets[e.target.value];
+                if (selected) {
+                  setFormData(prev => ({
+                    ...prev,
+                    key: selected.key,
+                    title_id: selected.title_id,
+                    title_en: selected.title_en,
+                  }));
+                }
+              }}
+              className="w-full border rounded-lg p-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1565C0]"
+            >
+              <option value="" disabled>-- Pilih preset --</option>
+              <option value="tentang">tentang</option>
+              <option value="visi_misi">visi_misi</option>
+              <option value="legal_status">legal_status</option>
+              <option value="nilai">nilai</option>
+              <option value="geography">geography</option>
+              <option value="summary">summary</option>
+              <option value="experiences">experiences</option>
+              <option value="leadership">leadership</option>
+              <option value="partnership">partnership</option>
+              <option value="direction">direction</option>
+              <option value="relevance">relevance</option>
+              <option value="contact">contact</option>
+              <option value="custom">Custom key</option>
+            </select>
+            <p className="text-[10px] text-gray-500 mt-1">
+              Setiap preset mengisi Key, Judul ID, dan Judul EN. Pilih "Custom key" untuk manual.
+            </p>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-gray-700 mb-2">Key Manual</label>
             <input
               type="text"
               value={formData.key}
               onChange={(e) => setFormData({ ...formData, key: e.target.value })}
-              className="w-full border rounded-lg p-2 text-sm"
-              placeholder="tentang, sejarah, visi_misi, nilai, struktur, penghargaan"
+              className="w-full border rounded-lg p-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1565C0]"
+              placeholder="tentang, visi_misi, dll. (opsional jika preset dipilih)"
               disabled={!!editingId}
             />
-            <p className="text-[10px] text-gray-400 mt-1">
-              Gunakan key yang direkomendasikan di atas. Jika kosong, akan otomatis dibuat dari judul.
+            <p className="text-[10px] text-gray-500 mt-1">
+              Jika kosong dan preset dipilih, key akan otomatis terisi. Kosongkan untuk manual.
             </p>
-          </div>
-          <div>
-            <label className="block text-xs font-bold text-gray-700 mb-1">Urutan Tampil</label>
-            <input
-              type="number"
-              value={formData.display_order}
-              onChange={(e) => setFormData({ ...formData, display_order: parseInt(e.target.value) || 0 })}
-              className="w-full border rounded-lg p-2 text-sm"
-            />
-            <p className="text-[10px] text-gray-400 mt-1">Semakin kecil angka, semakin atas tampilannya.</p>
           </div>
         </div>
 
@@ -347,22 +388,22 @@ export default function AboutManager() {
               className="w-full border rounded-lg p-2 text-sm"
               placeholder="Sejarah Kami"
             />
-            <div className="mt-1 flex gap-2">
+            <div className="flex gap-2">
               <button
                 type="button"
-                onClick={() => handleTranslateTitle("id2en")}
-                disabled={translating === "id2en" || translating === "id2en_title" || !formData.title_id.trim()}
-                className="text-xs px-3 py-1 bg-green-100 text-green-700 rounded hover:bg-green-200 disabled:opacity-50 transition"
+                onClick={() => handleTranslate("title", "id2en")}
+                disabled={translating === "id2en" || !formData.title_id.trim()}
+                className="text-xs px-2 py-1 bg-[#DBEAFE] text-[#1565C0] rounded hover:bg-[#DBEAFE] disabled:opacity-50 transition"
               >
-                {translating === "id2en" ? "Menerjemahkan..." : "🇮🇩 → 🇺🇸 Terjemahkan ke EN"}
+                {translating === "id2en" ? "Menerjemahkan..." : "🇮🇩 → 🇺🇸"}
               </button>
               <button
                 type="button"
-                onClick={() => handleTranslateTitle("en2id")}
-                disabled={translating === "en2id" || translating === "en2id_title" || !formData.title_en.trim()}
-                className="text-xs px-3 py-1 bg-blue-100 text-blue-700 rounded hover:bg-blue-200 disabled:opacity-50 transition"
+                onClick={() => handleTranslate("title", "en2id")}
+                disabled={translating === "en2id" || !formData.title_en.trim()}
+                className="text-xs px-2 py-1 bg-[#DBEAFE] text-[#1565C0] rounded hover:bg-[#DBEAFE] disabled:opacity-50 transition"
               >
-                {translating === "en2id" ? "Menerjemahkan..." : "🇺🇸 → 🇮🇩 Terjemahkan ke ID"}
+                {translating === "en2id" ? "Menerjemahkan..." : "🇺🇸 → 🇮🇩"}
               </button>
             </div>
           </div>
@@ -388,22 +429,22 @@ export default function AboutManager() {
               placeholder="Tulis konten dalam bahasa Indonesia..."
               height={250}
             />
-            <div className="mt-1 flex gap-2">
+            <div className="flex gap-2">
               <button
                 type="button"
-                onClick={() => handleTranslateContent("id2en")}
+                onClick={() => handleTranslate("content", "id2en")}
                 disabled={translating === "id2en" || !formData.content_id.trim()}
-                className="text-xs px-3 py-1 bg-green-100 text-green-700 rounded hover:bg-green-200 disabled:opacity-50 transition"
+                className="text-xs px-2 py-1 bg-[#DBEAFE] text-[#1565C0] rounded hover:bg-[#DBEAFE] disabled:opacity-50 transition"
               >
-                {translating === "id2en" ? "Menerjemahkan..." : "🇮🇩 → 🇺🇸 Terjemahkan ke EN"}
+                {translating === "id2en" ? "Menerjemahkan..." : "🇮🇩 → 🇺🇸"}
               </button>
               <button
                 type="button"
-                onClick={() => handleTranslateContent("en2id")}
+                onClick={() => handleTranslate("content", "en2id")}
                 disabled={translating === "en2id" || !formData.content_en.trim()}
-                className="text-xs px-3 py-1 bg-blue-100 text-blue-700 rounded hover:bg-blue-200 disabled:opacity-50 transition"
+                className="text-xs px-2 py-1 bg-[#DBEAFE] text-[#1565C0] rounded hover:bg-[#DBEAFE] disabled:opacity-50 transition"
               >
-                {translating === "en2id" ? "Menerjemahkan..." : "🇺🇸 → 🇮🇩 Terjemahkan ke ID"}
+                {translating === "en2id" ? "Menerjemahkan..." : "🇺🇸 → 🇮🇩"}
               </button>
             </div>
           </div>
@@ -440,7 +481,25 @@ export default function AboutManager() {
       <div>
         <h3 className="text-sm font-bold text-gray-700 mb-2">Daftar Konten</h3>
         {items.length === 0 ? (
-          <p className="text-gray-500 text-sm">Belum ada konten.</p>
+          <div className="bg-[#F8FAFC] border border-[#BDD7EE] rounded-lg p-8 text-center">
+            <p className="text-gray-400 text-lg mb-4">Belum ada konten.</p>
+            <p className="text-gray-500 text-sm mb-6">Mulai menambah visi, misi, atau bagian lain dari profil BUMG Taman Siswa Merduati.</p>
+            <div>
+              <button
+                onClick={() => setShowKeyGuide(true)}
+                className="bg-[#1565C0] text-white font-semibold px-4 py-2 rounded-lg hover:bg-[#142D4E] transition-colors"
+                style={{ marginRight: '8px' }}
+              >
+                Mulai dengan key "tentang"
+              </button>
+              <button
+                onClick={() => setShowHelp(true)}
+                className="bg-[#1565C0] text-white font-semibold px-4 py-2 rounded-lg hover:bg-[#142D4E] transition-colors"
+              >
+                Lihat bantuan singkat
+              </button>
+            </div>
+          </div>
         ) : (
           <div className="divide-y space-y-2 max-h-[500px] overflow-y-auto pr-2">
             {items.map((item) => {
@@ -501,18 +560,20 @@ export default function AboutManager() {
         )}
       </div>
 
-      <div className="border-t border-gray-200 pt-4">
-        <h3 className="text-xs font-bold text-gray-700 mb-2">📌 Catatan</h3>
-        <ul className="text-xs text-gray-500 space-y-1 list-disc pl-4">
-          <li>Setiap konten membutuhkan <strong>Key</strong> yang unik sebagai identifier.</li>
-          <li>Key digunakan untuk menentukan halaman mana yang akan menampilkan konten tersebut.</li>
-          <li>Untuk menu &ldquo;Profil Timang&rdquo; di halaman /tentang, gunakan key: <strong>tentang, visi_misi, legal_status, nilai, geography, summary, experiences, leadership, partnership, direction, relevance, contact</strong>.</li>
-          <li>Konten akan muncul di halaman <code>/about/[key]</code> (contoh: <code>/about/visi_misi</code>).</li>
-          <li>Konten yang <strong>Aktif</strong> akan muncul di halaman depan dan menu tentang.</li>
-          <li>Urutan tampil menentukan posisi tab di halaman tentang.</li>
-          <li>📝 <strong>Rich Text Editor</strong> mendukung bold, italic, heading, list, link, image, dan lainnya.</li>
-        </ul>
-      </div>
+      <details className="bg-[#F8FAFC] border border-[#BDD7EE] rounded-lg p-4">
+        <summary className="cursor-pointer text-sm font-medium text-[#1565C0]">
+          <span>Bantuan &amp; Catatan</span>
+        </summary>
+        <div className="mt-2 text-xs text-gray-500 line-clamp-8">
+          <p><strong>Setiap konten membutuhkan Key</strong> yang unik sebagai identifier.</p>
+          <p><strong>Key</strong> digunakan untuk menentukan halaman mana yang akan menampilkan konten tersebut.</p>
+          <p>Untuk menu &ldquo;Profil BUMG Taman Siswa Merduati&rdquo; di halaman /tentang, gunakan key: <code>tentang, visi_misi, legal_status, nilai, geography, summary, experiences, leadership, partnership, direction, relevance, contact</code>.</p>
+          <p>Konten akan muncul di halaman <code>/about/[key]</code> (contoh: <code>/about/visi_misi</code>).</p>
+          <p><strong>Aktif</strong> akan membuat konten muncul di halaman depan dan menu tentang.</p>
+          <p>Urutan tampil menentukan posisi tab di halaman tentang.</p>
+          <p><strong>Rich Text Editor</strong> mendukung bold, italic, heading, list, link, image, dan lainnya.</p>
+        </div>
+      </details>
     </div>
   );
 }

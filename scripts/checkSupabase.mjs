@@ -31,8 +31,19 @@ const TABLES = [
   "hero_slides", "about_content", "approach_items", "company_info", "site_settings",
   "stats", "gallery", "gallery_categories", "stories", "reports",
   "contact_messages", "donation_info", "intervention_areas", "initiatives",
-  "capaian_stats", "categories", "map_layers", "rbac_users", "rbac_roles",
+  "capaian_stats", "categories", "map_layers", "bumg_profile", "bumg_management", "announcements", "documents", "audit_logs", "business_units", "financial_categories", "financial_transactions", "assets", "asset_maintenance", "rbac_users", "rbac_roles",
   "rbac_permissions",
+  // Tahap 3 — pelayanan & UMKM
+  "customers", "service_requests", "complaints", "umkm",
+  // Tahap 4 — smart waste
+  "waste_customers", "waste_officers", "waste_schedules", "waste_transactions",
+  "waste_bank", "waste_bank_records",
+  // Tahap 5 — donasi & M&E
+  "donors", "donation_payments", "donation_allocations",
+  "performance_indicators", "performance_realizations", "performance_evaluations",
+  "public_donation_summary", "public_unit_finance",
+  // Public Monitoring kolom terbatas
+  "public_performance_indicators", "public_performance_realizations", "public_performance_evaluations",
 ];
 
 /** RPC yang dipanggil aplikasi (src/lib/auth.ts, RbacManager.tsx). */
@@ -145,15 +156,23 @@ async function main() {
     warn("anon key tidak berbentuk JWT (eyJ...); format baru sb_publishable_... juga didukung.");
   }
 
-  const probe = await tableInfo("posts");
+  // Probe pada tabel inti BUMG. Bila project benar-benar baru dan tabel
+  // konten lama (posts) belum ada, jangan jadikan itu kegagalan keras:
+  // peringatan per-tabel di bawah sudah menyebutnya.
+  let probeTable = "bumg_profile";
+  let probe = await tableInfo(probeTable);
+  if (!probe.ok) {
+    probeTable = "posts";
+    probe = await tableInfo(probeTable);
+  }
   if (!probe.ok) {
     bad(`REST tidak bisa dipakai: ${probe.reason}.`);
     process.exit(1);
   }
-  ok(`REST + anon key diterima (posts: ${probe.rows} baris).`);
+  ok(`REST + anon key diterima (${probeTable}: ${probe.rows} baris).`);
 
-  const counts = new Map([["posts", probe.rows]]);
-  for (const table of TABLES.filter((t) => t !== "posts")) {
+  const counts = new Map([[probeTable, probe.rows]]);
+  for (const table of TABLES.filter((t) => t !== probeTable)) {
     const r = await tableInfo(table);
     if (r.ok) counts.set(table, r.rows);
     else if (r.reason === "anon key ditolak") bad(`${table}: anon key ditolak.`);
@@ -177,7 +196,28 @@ async function main() {
     .catch(() => []);
   const imageUrl = Array.isArray(post) ? post[0]?.image_url : undefined;
   if (!imageUrl) {
-    warn("Tidak ada posts.image_url untuk menguji bucket media.");
+    // Tidak ada gambar di `posts` → uji bucket diri sendiri dengan probe
+    // upload + read + delete agar bucket tidak dibiarkan tak teruji.
+    const probeName = `__check_media_${Date.now()}.txt`;
+    const probeUpload = await fetch(`${url}/storage/v1/object/media/${probeName}`, {
+      method: "POST",
+      headers: { ...headers, "Content-Type": "text/plain", "x-upsert": "true" },
+      body: "ok",
+    }).catch(() => null);
+    if (!probeUpload?.ok) {
+      const detail = probeUpload ? `HTTP ${probeUpload.status}` : "jaringan";
+      bad(`Bucket media tidak menerima upload (${detail}).`);
+    } else {
+      const read = await fetch(`${url}/storage/v1/object/public/media/${probeName}`).catch(() => null);
+      const readOk = read?.ok;
+      if (!readOk) {
+        bad(`Bucket media tidak bisa dibaca publik (HTTP ${read?.status ?? "jaringan"}).`);
+      } else {
+        ok("Bucket media publik OK (probe upload + read).");
+      }
+      await fetch(`${url}/storage/v1/object/media/${probeName}`, { method: "DELETE", headers })
+        .catch(() => null);
+    }
   } else {
     const media = await fetch(imageUrl);
     const type = media.headers.get("content-type") ?? "";

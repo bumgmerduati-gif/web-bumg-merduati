@@ -52,18 +52,37 @@ export function makeHybridBuilder(table: string) {
               let res: unknown;
               try {
                 res = await runRemote();
-              } catch {
+              } catch (err) {
+                // Mutasi TIDAK boleh "sukses palsu" lewat fallback lokal saat
+                // remote dikonfigurasi tetapi gagal. Hanya mode lokal eksplisit
+                // (env kosong / FORCE_LOCAL) yang boleh menulis ke localStorage.
+                if (mutationOp && !(await localOnly())) {
+                  const reason = err instanceof Error ? err.message : "jaringan gagal";
+                  return {
+                    data: null,
+                    error: { message: `Gagal menyimpan ke server: ${reason}` },
+                  };
+                }
                 return runLocal();
               }
-              const r = res as { data?: unknown; error?: { message?: string } | null };
+              const r = res as { data?: unknown; error?: { message?: string } | null; count?: number | null };
               const msg = r?.error ? String(r.error?.message ?? r.error) : "";
-              const empty = r?.data === null || (Array.isArray(r?.data) && r.data.length === 0);
+              // Query `head: true` sengaja mengembalikan data kosong beserta
+              // count; jangan dianggap "remote kosong" lalu fallback lokal.
+              const selectWithHead = ops.some(
+                (o) => o.kind === "select" && (o.args[1] as { head?: boolean } | undefined)?.head === true
+              );
+              const empty =
+                !mutationOp &&
+                !selectWithHead &&
+                (r?.data === null || (Array.isArray(r?.data) && r.data.length === 0));
               const dead = !!r?.error && /failed to fetch|fetch failed|network|timeout/i.test(msg);
               if (dead || empty) {
+                // Mutasi remote yang gagal tidak dialihkan ke lokal (lihat di atas).
+                if (mutationOp && !(await localOnly())) return res;
                 try {
                   const local = await runLocal();
-                  const ld = (local as { data?: unknown; error?: { message?: string } | null })?.data;
-                  const le = (local as { data?: unknown; error?: { message?: string } | null })?.error;
+                  const le = (local as { error?: { message?: string } | null })?.error;
                   // If local query succeeded (no error), return local result even if empty.
                   // Only fall back to remote if local also errored.
                   if (!le) return local;

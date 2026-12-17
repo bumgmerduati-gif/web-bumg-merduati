@@ -54,13 +54,13 @@ export default function GalleryPage() {
   );
 
   return (
-    <main className="min-h-screen bg-gradient-to-b from-pink-50/50 via-white to-rose-50/40 py-16">
+    <div className="min-h-screen bg-gradient-to-b from-pink-50/50 via-white to-rose-50/40 py-16">
       <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center gap-3 mb-4">
-          <div className="w-12 h-1 bg-[#1d4e89]/60 rounded-full" />
-          <span className="text-xs font-bold text-[#1d4e89] uppercase tracking-wider">Galeri Foto</span>
+          <div className="w-12 h-1 bg-[#026FA8]/60 rounded-full" />
+          <span className="text-xs font-bold text-[#026FA8] uppercase tracking-wider">Galeri Foto</span>
         </div>
-        <h1 className="text-3xl md:text-4xl font-bold text-[#1d4e89] mb-4">Galeri Kegiatan</h1>
+        <h1 className="text-3xl md:text-4xl font-bold text-[#026FA8] mb-4">Galeri Kegiatan</h1>
         <p className="text-gray-600 mb-8 max-w-2xl">
           Dokumentasi kegiatan yang dikelola langsung melalui Admin Panel Galeri.
         </p>
@@ -69,7 +69,7 @@ export default function GalleryPage() {
           <div className="flex flex-wrap gap-2 mb-8">
             <button
               onClick={() => setSelectedProgram(null)}
-              className={`px-4 py-2 rounded-full text-xs font-bold ${selectedProgram === null ? "bg-[#1d4e89] text-white" : "bg-white text-[#1d4e89] border"}`}
+              className={`px-4 py-2 rounded-full text-xs font-bold ${selectedProgram === null ? "bg-[#026FA8] text-white" : "bg-white text-[#026FA8] border"}`}
             >
               Semua Program
             </button>
@@ -77,7 +77,7 @@ export default function GalleryPage() {
               <button
                 key={program.id}
                 onClick={() => setSelectedProgram(program.id)}
-                className={`px-4 py-2 rounded-full text-xs font-bold ${selectedProgram === program.id ? "bg-[#1d4e89] text-white" : "bg-white text-[#1d4e89] border"}`}
+                className={`px-4 py-2 rounded-full text-xs font-bold ${selectedProgram === program.id ? "bg-[#026FA8] text-white" : "bg-white text-[#026FA8] border"}`}
               >
                 {program.title}
               </button>
@@ -103,13 +103,13 @@ export default function GalleryPage() {
                 <figcaption className="p-4">
                   <h2 className="font-bold text-sm text-gray-900 line-clamp-2">{item.title}</h2>
                   <p className="mt-1 text-xs text-gray-500">{item.category || "Kegiatan"}{item.program?.title ? ` · ${item.program.title}` : ""}</p>
-                  {item.credit && <p className="mt-2 text-[10px] text-gray-400">📷 {item.credit}</p>}
+                  {item.credit && <p className="mt-2 text-[10px] text-gray-500">📷 {item.credit}</p>}
                 </figcaption>
               </figure>
             ))}
           </div>
         )}
       </section>
-    </main>
+    </div>
   );
 }

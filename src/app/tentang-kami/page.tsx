@@ -4,7 +4,7 @@ import TentangKamiPageClient from "./TentangKamiPageClient";
 
 export const metadata: Metadata = staticPageMetadata(
   "Tentang Kami & Profil Yayasan",
-  "Mengenal lebih dekat Yayasan Timang: sebaran wilayah intervensi, struktur pengurus, dan tim kerja organisasi.",
+  "Mengenal lebih dekat BUMG Taman Siswa Merduati: sebaran wilayah intervensi, struktur pengurus, dan tim kerja organisasi.",
   "/tentang-kami/"
 );
 

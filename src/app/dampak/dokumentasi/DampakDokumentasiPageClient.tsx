@@ -31,7 +31,7 @@ export default function DokumentasiPage() {
 
   return (
     <section className="py-12 px-4 max-w-6xl mx-auto">
-      <h1 className="text-3xl font-bold text-center mb-8 text-[#1d4e89]">
+      <h1 className="text-3xl font-bold text-center mb-8 text-[#026FA8]">
         {language === "id" ? "Dokumentasi" : "Documentation"}
       </h1>
 
@@ -52,7 +52,7 @@ export default function DokumentasiPage() {
               <img src={item.image_url} alt={item.title} className="w-full h-40 object-cover" />
               <figcaption className="p-3">
                 <p className="text-sm font-bold text-gray-800 line-clamp-2"><TranslatedText text={item.title} /></p>
-                {item.credit && <p className="text-[10px] text-gray-400 mt-1">📷 {item.credit}</p>}
+                {item.credit && <p className="text-[10px] text-gray-500 mt-1">📷 {item.credit}</p>}
               </figcaption>
             </figure>
           ))}

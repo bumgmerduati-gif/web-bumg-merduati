@@ -147,7 +147,7 @@ export default function StoriesManager() {
       <h2 className="text-sm font-bold text-gray-900 border-b pb-2">Kelola Cerita dari Masyarakat</h2>
 
       {message && (
-        <div className={`p-3 rounded-lg text-sm ${message.type === "success" ? "bg-green-100 text-green-700" : message.type === "error" ? "bg-red-100 text-red-700" : "bg-blue-100 text-blue-700"}`}>
+        <div className={`p-3 rounded-lg text-sm ${message.type === "success" ? "bg-[#DBEAFE] text-[#1565C0]" : message.type === "error" ? "bg-red-100 text-red-700" : "bg-[#DBEAFE] text-[#1565C0]"}`}>
           {message.text}
         </div>
       )}
@@ -216,7 +216,7 @@ export default function StoriesManager() {
             onChange={(e) => setImageFile(e.target.files?.[0] || null)}
             className="w-full text-xs text-gray-500"
           />
-          <p className="text-[10px] text-gray-400 mt-1">
+          <p className="text-[10px] text-gray-500 mt-1">
             {editingId ? "Kosongkan bila ingin mempertahankan foto saat ini." : "Pilih foto untuk cerita (opsional)."}
           </p>
         </div>
@@ -228,7 +228,7 @@ export default function StoriesManager() {
             value={formData.credit}
             onChange={(e) => setFormData({ ...formData, credit: e.target.value })}
             className="w-full border rounded-lg p-2 text-sm"
-            placeholder="Contoh: Dokumentasi LSM Timang"
+            placeholder="Contoh: Dokumentasi BUMG Taman Siswa Merduati"
           />
         </div>
 
@@ -256,7 +256,7 @@ export default function StoriesManager() {
           type="submit"
           disabled={loading}
           className={`font-bold text-sm px-6 py-2 rounded-lg transition-colors ${
-            editingId ? "bg-amber-600 hover:bg-amber-700" : "bg-[#1d4e89] hover:bg-[#153a66]"
+            editingId ? "bg-[#1565C0] hover:bg-[#142D4E]" : "bg-[#1565C0] hover:bg-[#142D4E]"
           } text-white disabled:opacity-50`}
         >
           {loading ? "Menyimpan..." : editingId ? "Update Cerita" : "Tambah Cerita"}
@@ -284,11 +284,11 @@ export default function StoriesManager() {
                 <div className="flex items-center gap-3 flex-shrink-0">
                   <button
                     onClick={() => handleToggle(item.id, !!item.is_active)}
-                    className={`text-xs font-bold hover:underline ${item.is_active ? "text-gray-500" : "text-green-600"}`}
+                    className={`text-xs font-bold hover:underline ${item.is_active ? "text-gray-500" : "text-[#1565C0]"}`}
                   >
                     {item.is_active ? "Sembunyikan" : "Tampilkan"}
                   </button>
-                  <button onClick={() => handleEdit(item)} className="text-amber-600 text-xs font-bold hover:underline">Edit</button>
+                  <button onClick={() => handleEdit(item)} className="text-[#1565C0] text-xs font-bold hover:underline">Edit</button>
                   <button onClick={() => handleDelete(item.id)} className="text-red-600 text-xs font-bold hover:underline">Hapus</button>
                 </div>
               </div>
@@ -298,7 +298,7 @@ export default function StoriesManager() {
       </div>
 
       <div className="border-t border-gray-200 pt-3">
-        <p className="text-xs text-gray-400">
+        <p className="text-xs text-gray-500">
           💡 Cerita ini akan ditampilkan pada halaman <b>/dampak/cerita</b> (Cerita dari Masyarakat).
         </p>
       </div>

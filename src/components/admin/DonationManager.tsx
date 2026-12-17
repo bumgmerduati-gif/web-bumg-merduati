@@ -32,7 +32,7 @@ export default function DonationManager({
       </div>
       <div>
         <label className="block text-xs font-bold text-gray-700 mb-1">Atas Nama Rekening</label>
-        <input type="text" value={donation.account_holder} onChange={(e) => setDonation({ ...donation, account_holder: e.target.value })} className="w-full border rounded-lg p-2 text-xs" placeholder="LSM Timang" />
+        <input type="text" value={donation.account_holder} onChange={(e) => setDonation({ ...donation, account_holder: e.target.value })} className="w-full border rounded-lg p-2 text-xs" placeholder="BUMG Taman Siswa Merduati" />
       </div>
       <div>
         <label className="block text-xs font-bold text-gray-700 mb-1">Gambar QRIS (Opsional)</label>
@@ -40,11 +40,11 @@ export default function DonationManager({
       </div>
       {donation.qris_image_url && (
         <div className="mt-2">
-          <p className="text-[10px] text-gray-400 mb-1">Gambar QRIS Saat Ini:</p>
+          <p className="text-[10px] text-gray-500 mb-1">Gambar QRIS Saat Ini:</p>
           <img src={donation.qris_image_url} alt="QRIS" className="w-32 h-32 object-contain border rounded-lg" />
         </div>
       )}
-      <button type="submit" disabled={loading} className="bg-[#1d4e89] text-white font-bold text-xs px-4 py-2 rounded-lg w-full hover:bg-[#153a66]">
+      <button type="submit" disabled={loading} className="bg-[#1565C0] text-white font-bold text-xs px-4 py-2 rounded-lg w-full hover:bg-[#142D4E]">
         {loading ? "Menyimpan..." : "Simpan Pengaturan Donasi"}
       </button>
     </form>

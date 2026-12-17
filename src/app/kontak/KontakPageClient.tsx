@@ -18,6 +18,7 @@ import {
   FaGlobe,
 } from "react-icons/fa";
 import { linkedInUrl } from "@/lib/socialLinks";
+import ContactMessageForm from "@/components/ContactMessageForm";
 
 // Dynamic import untuk LeafletMap (tanpa SSR)
 const LeafletMap = dynamic(
@@ -45,6 +46,34 @@ interface CompanyInfo {
   map_lng?: number;
 }
 
+/** Buang nilai contoh seed lama agar tidak tampil sebagai kontak resmi. */
+const PLACEHOLDER_PATTERN = /contoh|812[- ]?3456[- ]?7890|81234567890/i;
+
+function cleanValue(value: unknown): string {
+  const text = typeof value === "string" ? value.trim() : "";
+  return !text || PLACEHOLDER_PATTERN.test(text) ? "" : text;
+}
+
+/** Email default yang selaras dengan halaman beranda dan /profil-bumg/. */
+const DEFAULT_EMAIL = "bumgmerduati@gmail.com";
+
+function sanitizeInfo(raw: Partial<CompanyInfo>): CompanyInfo {
+  return {
+    address: cleanValue(raw.address),
+    email: cleanValue(raw.email),
+    phone: cleanValue(raw.phone),
+    hours: cleanValue(raw.hours),
+    facebook: cleanValue(raw.facebook),
+    instagram: cleanValue(raw.instagram),
+    youtube: cleanValue(raw.youtube),
+    linkedin: cleanValue(raw.linkedin),
+    twitter: cleanValue(raw.twitter),
+    whatsapp: cleanValue(raw.whatsapp),
+    map_lat: typeof raw.map_lat === "number" && Number.isFinite(raw.map_lat) ? raw.map_lat : undefined,
+    map_lng: typeof raw.map_lng === "number" && Number.isFinite(raw.map_lng) ? raw.map_lng : undefined,
+  };
+}
+
 export default function KontakPage() {
   const { language } = useLanguage();
   const [info, setInfo] = useState<CompanyInfo | null>(null);
@@ -61,7 +90,7 @@ export default function KontakPage() {
     if (error) {
       console.error("Gagal mengambil info kontak:", error);
     } else if (data) {
-      setInfo(data);
+      setInfo(sanitizeInfo(data as Partial<CompanyInfo>));
     }
     setLoading(false);
   }
@@ -87,19 +116,19 @@ export default function KontakPage() {
 
   // Data sosial media dengan ikon
   const socialLinks = [
-    { key: "facebook", icon: FaFacebook, label: "Facebook", color: "#1877F2", url: info?.facebook ? `https://facebook.com/${info.facebook}` : null },
-    { key: "instagram", icon: FaInstagram, label: "Instagram", color: "#E4405F", url: info?.instagram ? `https://instagram.com/${info.instagram.replace('@', '')}` : null },
-    { key: "youtube", icon: FaYoutube, label: "YouTube", color: "#FF0000", url: info?.youtube ? `https://youtube.com/@${info.youtube}` : null },
-    { key: "linkedin", icon: FaLinkedin, label: "LinkedIn", color: "#0A66C2", url: linkedInUrl(info?.linkedin) },
-    { key: "twitter", icon: FaTwitter, label: "Twitter/X", color: "#1DA1F2", url: info?.twitter ? `https://twitter.com/${info.twitter.replace('@', '')}` : null },
-    { key: "whatsapp", icon: FaWhatsapp, label: "WhatsApp", color: "#25D366", url: info?.whatsapp ? `https://wa.me/${info.whatsapp.replace(/[^0-9+]/g, '')}` : null },
+    { key: "facebook", icon: FaFacebook, label: "Facebook", color: "#026FA8", url: info?.facebook ? `https://facebook.com/${info.facebook}` : null },
+    { key: "instagram", icon: FaInstagram, label: "Instagram", color: "#026FA8", url: info?.instagram ? `https://instagram.com/${info.instagram.replace('@', '')}` : null },
+    { key: "youtube", icon: FaYoutube, label: "YouTube", color: "#026FA8", url: info?.youtube ? `https://youtube.com/@${info.youtube}` : null },
+    { key: "linkedin", icon: FaLinkedin, label: "LinkedIn", color: "#026FA8", url: linkedInUrl(info?.linkedin) },
+    { key: "twitter", icon: FaTwitter, label: "Twitter/X", color: "#026FA8", url: info?.twitter ? `https://twitter.com/${info.twitter.replace('@', '')}` : null },
+    { key: "whatsapp", icon: FaWhatsapp, label: "WhatsApp", color: "#026FA8", url: info?.whatsapp ? `https://wa.me/${info.whatsapp.replace(/[^0-9+]/g, '')}` : null },
   ];
 
   const hasMap = info?.map_lat && info?.map_lng;
 
   return (
     <section className="py-12 px-4 max-w-6xl mx-auto">
-      <h1 className="text-3xl font-bold text-center mb-8 text-[#1d4e89]">
+      <h1 className="text-3xl font-bold text-center mb-8 text-[#026FA8]">
         {language === "id" ? "Hubungi Kami" : "Contact Us"}
       </h1>
 
@@ -109,7 +138,7 @@ export default function KontakPage() {
           {/* Alamat */}
           <div className="bg-white rounded-2xl shadow-md p-6 border border-gray-200 hover:shadow-lg transition-shadow">
             <div className="flex items-center gap-3 mb-3">
-              <FaMapMarkerAlt className="text-[#1d4e89] text-xl" />
+              <FaMapMarkerAlt className="text-[#026FA8] text-xl" />
               <h3 className="text-sm font-bold text-gray-500 uppercase tracking-wider">
                 {language === "id" ? "Alamat" : "Address"}
               </h3>
@@ -120,7 +149,7 @@ export default function KontakPage() {
           {/* Jam Buka */}
           <div className="bg-white rounded-2xl shadow-md p-6 border border-gray-200 hover:shadow-lg transition-shadow">
             <div className="flex items-center gap-3 mb-3">
-              <FaClock className="text-[#1d4e89] text-xl" />
+              <FaClock className="text-[#026FA8] text-xl" />
               <h3 className="text-sm font-bold text-gray-500 uppercase tracking-wider">
                 {language === "id" ? "Jam Buka" : "Hours"}
               </h3>
@@ -131,7 +160,7 @@ export default function KontakPage() {
           {/* Kontak Utama */}
           <div className="bg-white rounded-2xl shadow-md p-6 border border-gray-200 hover:shadow-lg transition-shadow">
             <div className="flex items-center gap-3 mb-3">
-              <FaPhone className="text-[#1d4e89] text-xl" />
+              <FaPhone className="text-[#026FA8] text-xl" />
               <h3 className="text-sm font-bold text-gray-500 uppercase tracking-wider">
                 {language === "id" ? "Kontak" : "Contact"}
               </h3>
@@ -139,24 +168,25 @@ export default function KontakPage() {
             <div className="space-y-2 text-sm">
               {info?.phone && (
                 <p className="flex items-center gap-2">
-                  <FaPhone className="text-gray-400 text-xs" />
-                  <a href={`tel:${info.phone}`} className="text-[#1d4e89] hover:underline">
+                  <FaPhone className="text-gray-500 text-xs" />
+                  <a href={`tel:${info.phone}`} className="text-[#026FA8] hover:underline">
                     {info.phone}
                   </a>
                 </p>
               )}
-              {info?.email && (
-                <p className="flex items-center gap-2">
-                  <FaEnvelope className="text-gray-400 text-xs" />
-                  <a href={`mailto:${info.email}`} className="text-[#1d4e89] hover:underline">
-                    {info.email}
-                  </a>
-                </p>
-              )}
+              <p className="flex items-center gap-2">
+                <FaEnvelope className="text-gray-500 text-xs" />
+                <a
+                  href={`mailto:${info?.email || DEFAULT_EMAIL}`}
+                  className="text-[#026FA8] hover:underline"
+                >
+                  {info?.email || DEFAULT_EMAIL}
+                </a>
+              </p>
               {info?.whatsapp && (
                 <p className="flex items-center gap-2">
-                  <FaWhatsapp className="text-green-500 text-xs" />
-                  <a href={`https://wa.me/${info.whatsapp.replace(/[^0-9+]/g, '')}`} className="text-[#1d4e89] hover:underline">
+                  <FaWhatsapp className="text-[#026FA8] text-xs" />
+                  <a href={`https://wa.me/${info.whatsapp.replace(/[^0-9+]/g, '')}`} className="text-[#026FA8] hover:underline">
                     {info.whatsapp}
                   </a>
                 </p>
@@ -167,7 +197,7 @@ export default function KontakPage() {
           {/* Media Sosial */}
           <div className="bg-white rounded-2xl shadow-md p-6 border border-gray-200 hover:shadow-lg transition-shadow">
             <div className="flex items-center gap-3 mb-4">
-              <FaGlobe className="text-[#1d4e89] text-xl" />
+              <FaGlobe className="text-[#026FA8] text-xl" />
               <h3 className="text-sm font-bold text-gray-500 uppercase tracking-wider">
                 {language === "id" ? "Media Sosial" : "Social Media"}
               </h3>
@@ -198,7 +228,7 @@ export default function KontakPage() {
         <div className="space-y-4">
           <div className="bg-white rounded-2xl shadow-md p-4 border border-gray-200 hover:shadow-lg transition-shadow">
             <div className="flex items-center gap-3 mb-3">
-              <FaMapMarkerAlt className="text-[#1d4e89] text-xl" />
+              <FaMapMarkerAlt className="text-[#026FA8] text-xl" />
               <h3 className="text-sm font-bold text-gray-500 uppercase tracking-wider">
                 {language === "id" ? "Lokasi Kami" : "Our Location"}
               </h3>
@@ -209,7 +239,7 @@ export default function KontakPage() {
                   lat={info.map_lat!}
                   lng={info.map_lng!}
                   address={info.address || ""}
-                  title="LSM Timang"
+                  title="BUMG Taman Siswa Merduati"
                 />
               ) : (
                 <div className="w-full h-full bg-gray-200 flex items-center justify-center text-gray-500 text-sm">
@@ -219,6 +249,10 @@ export default function KontakPage() {
             </div>
           </div>
         </div>
+      </div>
+
+      <div className="mt-6">
+        <ContactMessageForm />
       </div>
     </section>
   );

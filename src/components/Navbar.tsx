@@ -22,13 +22,28 @@ interface MenuGroup {
   submenu?: MenuItem[];
 }
 
+function pathOnly(href: string): string {
+  return href.split(/[?#]/)[0] || "/";
+}
+
+const FALLBACK_LOGO = "/bumg-merduati-logo.png";
+
+/**
+ * Logo berasal dari tabel site_settings dan bisa saja berisi nilai rusak
+ * (mis. `blob:` hasil upload admin yang belum tersimpan). Hanya terima path
+ * lokal atau URL http(s); selain itu pakai logo bawaan di /public.
+ */
+function resolveLogo(value?: string | null): string {
+  if (!value) return FALLBACK_LOGO;
+  if (value.startsWith("/") || /^https?:\/\//i.test(value)) return value;
+  return FALLBACK_LOGO;
+}
+
 export default function Navbar() {
   const { language, setLanguage } = useLanguage();
   const pathname = usePathname();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [logoSimbol, setLogoSimbol] = useState<string>("/timangsimbol.png");
-  const [logoFont, setLogoFont] = useState<string>("/timangfont.png");
-  const [tagline, setTagline] = useState<string>("Kolaborasi - Berkelanjutan - Inklusi - Resiliensi");
+  const [logoSimbol, setLogoSimbol] = useState<string>(FALLBACK_LOGO);
   const [timestamp, setTimestamp] = useState<number>(0);
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -40,7 +55,14 @@ export default function Navbar() {
       {
         label: "Seuramô",
         submenu: [
-          { label: "Profil Timang", href: "/tentang" },
+          { label: "Profil BUMG Taman Siswa Merduati", href: "/profil-bumg" },
+          { label: "Susunan Pengurus", href: "/struktur-organisasi" },
+          { label: "Pengumuman", href: "/pengumuman" },
+          { label: "Agenda", href: "/pengumuman#agenda" },
+          { label: "Dokumen Kelembagaan", href: "/profil-bumg#dokumen-publik" },
+          { label: "Unit Usaha", href: "/unit-usaha" },
+          { label: "Monitoring & Evaluasi", href: "/monitoring" },
+          { label: "Donasi", href: "/donasi" },
         ],
       },
       {
@@ -48,6 +70,13 @@ export default function Navbar() {
         submenu: [
           { label: "Program", href: "/program" },
           { label: "Inisiatif", href: "/inisiatif" },
+        ],
+      },
+      {
+        label: "Layanan & UMKM",
+        submenu: [
+          { label: "Layanan Masyarakat", href: "/layanan" },
+          { label: "Direktori UMKM", href: "/umkm" },
         ],
       },
       {
@@ -78,7 +107,14 @@ export default function Navbar() {
       {
         label: "Seuramô",
         submenu: [
-          { label: "Timang Profile", href: "/tentang" },
+          { label: "Profil BUMG Taman Siswa Merduati", href: "/profil-bumg" },
+          { label: "Susunan Pengurus", href: "/struktur-organisasi" },
+          { label: "Announcements", href: "/pengumuman" },
+          { label: "Agenda", href: "/pengumuman#agenda" },
+          { label: "Institutional Documents", href: "/profil-bumg#dokumen-publik" },
+          { label: "Unit Usaha", href: "/unit-usaha" },
+          { label: "Monitoring & Evaluation", href: "/monitoring" },
+          { label: "Donate", href: "/donasi" },
         ],
       },
       {
@@ -86,6 +122,13 @@ export default function Navbar() {
         submenu: [
           { label: "Programs", href: "/program" },
           { label: "Initiatives", href: "/inisiatif" },
+        ],
+      },
+      {
+        label: "Services & UMKM",
+        submenu: [
+          { label: "Community Services", href: "/layanan" },
+          { label: "UMKM Directory", href: "/umkm" },
         ],
       },
       {
@@ -121,26 +164,20 @@ export default function Navbar() {
       const { data, error } = await supabase
         .from("site_settings")
         .select("*")
-        .in("key", ["logo_symbol", "logo_font", "tagline"]);
+        .in("key", ["logo_symbol"]);
 
       if (error) {
         console.error("Gagal mengambil setting:", error);
         return;
       }
 
-      let newSimbol = "/timangsimbol.png";
-      let newFont = "/timangfont.png";
-      let newTagline = "Kolaborasi - Berkelanjutan - Inklusi - Resiliensi";
+      let newSimbol = FALLBACK_LOGO;
 
       data?.forEach((item: SiteSetting) => {
-        if (item.key === "logo_symbol" && item.value) newSimbol = item.value;
-        if (item.key === "logo_font" && item.value) newFont = item.value;
-        if (item.key === "tagline" && item.value) newTagline = item.value;
+        if (item.key === "logo_symbol" && item.value) newSimbol = resolveLogo(item.value);
       });
 
       setLogoSimbol(newSimbol);
-      setLogoFont(newFont);
-      setTagline(newTagline);
       setTimestamp(Date.now());
     } catch (err) {
       console.error("Error fetching settings:", err);
@@ -197,7 +234,7 @@ export default function Navbar() {
   const renderMenuItem = (item: MenuGroup, index: number, isMobile: boolean = false) => {
     if (item.submenu) {
       const isOpen = openDropdown === item.label;
-      const hasActiveSub = item.submenu.some((sub) => pathname === sub.href || pathname.startsWith(sub.href.split("?")[0]));
+      const hasActiveSub = item.submenu.some((sub) => pathname === pathOnly(sub.href) || pathname.startsWith(pathOnly(sub.href)));
 
       return (
         <div
@@ -209,9 +246,9 @@ export default function Navbar() {
           <button
             onClick={() => isMobile && toggleDropdown(item.label)}
             className={`flex items-center gap-1 whitespace-nowrap text-xs xl:text-sm font-medium transition-colors ${
-              hasActiveSub || (pathname && item.submenu.some((s) => pathname === s.href))
-                ? "text-[#1d4e89]"
-                : "text-gray-700 hover:text-[#1d4e89]"
+              hasActiveSub || (pathname && item.submenu.some((s) => pathname === pathOnly(s.href)))
+                ? "text-[#0A2540] font-semibold"
+                : "text-slate-600 hover:text-[#0A2540]"
             }`}
           >
             {item.label}
@@ -231,19 +268,19 @@ export default function Navbar() {
               className={`${
                 isMobile
                   ? "relative pl-4 mt-1 space-y-1"
-                  : "absolute left-0 mt-2 w-56 bg-white rounded-lg shadow-lg border border-gray-100 py-2 z-50"
+                  : "absolute left-0 mt-2 w-56 bg-[#0A2540] rounded-lg shadow-lg border border-white/10 py-2 z-50"
               }`}
             >
               {item.submenu.map((sub, idx) => {
-                const isActive = pathname === sub.href || pathname === sub.href.split("?")[0];
+                const isActive = pathname === pathOnly(sub.href);
                 return (
                   <Link
                     key={idx}
                     href={sub.href}
                     className={`block px-4 py-2 text-sm transition-colors ${
                       isActive
-                        ? "bg-[#1d4e89]/10 text-[#1d4e89] font-medium"
-                        : "text-gray-700 hover:bg-gray-50 hover:text-[#1d4e89]"
+                        ? "bg-white/10 text-white font-medium"
+                        : "text-white/85 hover:bg-white/10 hover:text-white"
                     }`}
                     onClick={() => {
                       if (isMobile) setOpenDropdown(null);
@@ -261,13 +298,13 @@ export default function Navbar() {
     }
 
     // Direct link
-    const isActive = pathname === item.href || pathname === item.href?.split("?")[0];
+    const isActive = pathname === pathOnly(item.href || "") || pathname === item.href;
     return (
       <Link
         key={index}
         href={item.href || "#"}
         className={`whitespace-nowrap text-xs xl:text-sm font-medium transition-colors ${
-          isActive ? "text-[#1d4e89]" : "text-gray-700 hover:text-[#1d4e89]"
+          isActive ? "text-[#0A2540] font-semibold" : "text-slate-600 hover:text-[#0A2540]"
         }`}
         onClick={() => setIsMenuOpen(false)}
       >
@@ -277,60 +314,59 @@ export default function Navbar() {
   };
 
   return (
-    <nav className="bg-white shadow-md border-b border-[#1d4e89]/10 sticky top-0 z-50">
+    <nav className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/95 shadow-[0_8px_30px_-26px_rgba(13,59,102,0.45)] backdrop-blur-xl">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-         <div className="flex justify-between items-center min-h-16 py-2">
+         <div className="flex justify-between items-center min-h-[76px] gap-3 py-2">
            {/* Logo Section */}
-            <div className="flex flex-col flex-shrink-0 mr-3">
-              <Link href="/" className="flex items-center gap-1">
+            <div className="flex flex-col flex-shrink-0 mr-2">
+              <Link href="/" className="flex items-center gap-2.5">
                <img
                  src={timestamp ? `${logoSimbol}?t=${timestamp}` : logoSimbol}
-                 alt="Logo Simbol"
-                 className="h-8 w-auto object-contain"
+                 alt="Logo BUMG Taman Siswa Merduati"
+                 className="h-11 w-11 shrink-0 object-contain"
                  onError={(e) => {
-                   (e.target as HTMLImageElement).src = "/timangsimbol.png";
+                   const img = e.currentTarget;
+                   // Hindari loop jika logo bawaan sendiri gagal dimuat
+                   if (!img.src.includes(FALLBACK_LOGO)) img.src = FALLBACK_LOGO;
                  }}
                />
-               <img
-                 src={timestamp ? `${logoFont}?t=${timestamp}` : logoFont}
-                 alt="Logo Font"
-                 className="h-8 w-auto object-contain"
-                 onError={(e) => {
-                   (e.target as HTMLImageElement).src = "/timangfont.png";
-                 }}
-               />
+               <span className="leading-tight">
+                 <span className="block whitespace-nowrap text-[15px] font-extrabold tracking-tight text-[#0A2540] xl:text-base">
+                   BUMG Taman Siswa Merduati
+                 </span>
+                 <span className="hidden text-[10.5px] font-medium text-slate-500 sm:block">
+                   Kec. Kutaraja, Banda Aceh
+                 </span>
+               </span>
              </Link>
-             <p className="text-[8px] font-medium text-[#1d4e89] italic leading-tight mt-0.5">
-               {tagline}
-             </p>
            </div>
 
            {/* Desktop Menu */}
           <div className="hidden lg:flex min-w-0 flex-1 items-center justify-end gap-2 xl:gap-3" ref={dropdownRef}>
             {currentMenu.map((item, index) => renderMenuItem(item, index, false))}
             <Link
-              href="/donasi"
-              className="ml-3 flex-shrink-0 btn-outline-slide-fill font-medium py-2 px-4 rounded-full text-xs xl:text-sm"
+              href="/kontak"
+              className="ml-3 flex-shrink-0 rounded-lg bg-[#0284C7] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0A2540] xl:text-[13px]"
             >
-              Donasi Sekarang
+              {language === "id" ? "Hubungi Kami" : "Contact Us"}
             </Link>
             <div className="flex flex-shrink-0 items-center gap-1 ml-1">
               <button
                 onClick={() => setLanguage("id")}
-                className={`text-xs font-bold px-3 py-1 rounded-full transition-colors ${
+                className={`text-xs font-bold px-2.5 py-1 rounded-full transition-colors ${
                   language === "id"
-                    ? "bg-[#1d4e89] text-white"
-                    : "bg-gray-200 text-gray-600 hover:bg-gray-300"
+                    ? "bg-[#E6F2FB] text-[#0A2540]"
+                    : "text-slate-500 hover:bg-slate-100"
                 }`}
               >
                 ID
               </button>
               <button
                 onClick={() => setLanguage("en")}
-                className={`text-xs font-bold px-3 py-1 rounded-full transition-colors ${
+                className={`text-xs font-bold px-2.5 py-1 rounded-full transition-colors ${
                   language === "en"
-                    ? "bg-[#1d4e89] text-white"
-                    : "bg-gray-200 text-gray-600 hover:bg-gray-300"
+                    ? "bg-[#E6F2FB] text-[#0A2540]"
+                    : "text-slate-500 hover:bg-slate-100"
                 }`}
               >
                 EN
@@ -341,9 +377,11 @@ export default function Navbar() {
           {/* Mobile Menu Button */}
           <button
             onClick={() => setIsMenuOpen(!isMenuOpen)}
-            className="lg:hidden text-gray-700 hover:text-[#1d4e89]"
+            aria-label={isMenuOpen ? "Tutup menu" : "Buka menu"}
+            aria-expanded={isMenuOpen}
+            className="grid h-10 w-10 place-items-center rounded-lg border border-slate-200 text-[#0A2540] transition hover:bg-slate-50 lg:hidden"
           >
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               {isMenuOpen ? (
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
               ) : (
@@ -355,16 +393,16 @@ export default function Navbar() {
 
         {/* Mobile Menu */}
         {isMenuOpen && (
-          <div className="lg:hidden py-4 border-t border-gray-100 space-y-3">
+          <div className="lg:hidden py-4 border-t border-slate-200 space-y-3">
             {currentMenu.map((item, index) => renderMenuItem(item, index, true))}
             <Link
-              href="/donasi"
-              className="block w-full text-center btn-outline-slide-fill font-medium py-2.5 px-4 rounded-full text-xs xl:text-sm mb-3"
+              href="/kontak"
+              className="block w-full text-center bg-[#0284C7] text-white hover:bg-[#0A2540] font-semibold py-2.5 px-4 rounded-lg text-xs xl:text-sm mb-3"
               onClick={() => setIsMenuOpen(false)}
             >
-              Donasi Sekarang
+              {language === "id" ? "Hubungi Kami" : "Contact Us"}
             </Link>
-            <div className="flex items-center gap-2 pt-2 border-t border-gray-100">
+            <div className="flex items-center gap-2 pt-2 border-t border-slate-200">
               <button
                 onClick={() => {
                   setLanguage("id");
@@ -372,8 +410,8 @@ export default function Navbar() {
                 }}
                 className={`text-xs font-bold px-4 py-1 rounded-full transition-colors ${
                   language === "id"
-                    ? "bg-[#1d4e89] text-white"
-                    : "bg-gray-200 text-gray-600"
+                    ? "bg-[#E6F2FB] text-[#0A2540]"
+                    : "text-slate-500 hover:bg-slate-100"
                 }`}
               >
                 ID
@@ -385,8 +423,8 @@ export default function Navbar() {
                 }}
                 className={`text-xs font-bold px-4 py-1 rounded-full transition-colors ${
                   language === "en"
-                    ? "bg-[#1d4e89] text-white"
-                    : "bg-gray-200 text-gray-600"
+                    ? "bg-[#E6F2FB] text-[#0A2540]"
+                    : "text-slate-500 hover:bg-slate-100"
                 }`}
               >
                 EN

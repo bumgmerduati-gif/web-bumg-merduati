@@ -41,14 +41,14 @@ if (supabaseUrl && !/^https:\/\/[a-z0-9-]+\.supabase\.(co|in)$/.test(supabaseUrl
 }
 if (!siteUrl) {
   envWarnings.push(
-    "NEXT_PUBLIC_SITE_URL belum diisi — canonical/OG/sitemap memakai default https://lsmtimang.org."
+    "NEXT_PUBLIC_SITE_URL belum diisi — canonical/OG/sitemap memakai default https://bumgmerduati.com."
   );
 }
 for (const warning of envWarnings) {
-  console.warn(`\n⚠️  [web-organisasi] ${warning}\n`);
+  console.warn(`\n⚠️  [bumg-merduati] ${warning}\n`);
 }
 if (supabaseUrl && supabaseAnonKey && !forceLocal) {
-  console.log(`\n✅ [web-organisasi] Supabase cloud aktif: ${supabaseUrl}\n`);
+  console.log(`\n✅ [bumg-merduati] Supabase cloud aktif: ${supabaseUrl}\n`);
 }
 
 const nextConfig: NextConfig = {
@@ -63,6 +63,27 @@ const nextConfig: NextConfig = {
   trailingSlash: true,
   reactCompiler: true,
   images: { unoptimized: true },
+  // Next.js hanya menyematkan NEXT_PUBLIC_* ke bundel klien (bukan VITE_*).
+  // Alias VITE_* (nama yang lazim di Vite) tetap diterima; bila keduanya diisi,
+  // VITE_* diprioritaskan agar mudah dioverride lewat environment saat build.
+  env: {
+    NEXT_PUBLIC_UPLOAD_ENDPOINT:
+      process.env.VITE_UPLOAD_ENDPOINT ||
+      process.env.NEXT_PUBLIC_UPLOAD_ENDPOINT ||
+      "/api/upload.php",
+    NEXT_PUBLIC_UPLOAD_TOKEN:
+      process.env.VITE_UPLOAD_TOKEN ||
+      process.env.NEXT_PUBLIC_UPLOAD_TOKEN ||
+      "",
+    NEXT_PUBLIC_N8N_WEBHOOK_URL:
+      process.env.VITE_N8N_WEBHOOK_URL ||
+      process.env.NEXT_PUBLIC_N8N_WEBHOOK_URL ||
+      "",
+    NEXT_PUBLIC_N8N_WEBHOOK_TOKEN:
+      process.env.VITE_N8N_WEBHOOK_TOKEN ||
+      process.env.NEXT_PUBLIC_N8N_WEBHOOK_TOKEN ||
+      "",
+  },
 };
 
 export default nextConfig;

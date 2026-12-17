@@ -4,7 +4,7 @@ import DampakCeritaPageClient from "./DampakCeritaPageClient";
 
 export const metadata: Metadata = staticPageMetadata(
   "Cerita dari Masyarakat",
-  "Kisah-kisah inspiratif dari masyarakat yang telah merasakan dampak program LSM Timang.",
+  "Kisah-kisah inspiratif dari masyarakat yang telah merasakan dampak program BUMG Taman Siswa Merduati.",
   "/dampak/cerita/"
 );
 

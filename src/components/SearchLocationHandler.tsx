@@ -40,7 +40,7 @@ export default function SearchLocationHandler({ onSearchResult }: SearchLocation
         )}&addressdetails=1&limit=5&polygongeometries=0&namedetails=1`,
         {
           headers: {
-            "User-Agent": "lsmtimang-webgis/1.0",
+            "User-Agent": "bumgmerduati-webgis/1.0",
           },
         }
       );
@@ -91,9 +91,9 @@ export default function SearchLocationHandler({ onSearchResult }: SearchLocation
             if (searchResults.length > 0) setShowSearchResults(true);
           }}
           placeholder="Ketik lokasi..."
-          className="w-full px-2 py-1.5 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#1d4e89] bg-white"
+          className="w-full px-2 py-1.5 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#026FA8] bg-white"
         />
-        <span className="absolute right-1 top-1/2 -translate-y-1/2 text-gray-400 text-xs">
+        <span className="absolute right-1 top-1/2 -translate-y-1/2 text-gray-500 text-xs">
           {searchLoading ? "⏳" : "🔍"}
         </span>
         {showSearchResults && searchResults.length > 0 && (
@@ -102,7 +102,7 @@ export default function SearchLocationHandler({ onSearchResult }: SearchLocation
               <button
                 key={i}
                 onClick={() => handleSearchResult(r)}
-                className="w-full text-left px-2 py-1.5 hover:bg-[#1d4e89]/10 transition-colors text-gray-700"
+                className="w-full text-left px-2 py-1.5 hover:bg-[#0D3B66]/10 transition-colors text-gray-700"
               >
                 <div className="truncate">{r.display_name}</div>
               </button>

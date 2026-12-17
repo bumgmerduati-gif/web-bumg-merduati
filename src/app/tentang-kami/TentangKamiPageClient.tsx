@@ -8,7 +8,7 @@ import dynamic from "next/dynamic";
 const InterventionMap = dynamic(() => import("@/components/InterventionMap"), {
   ssr: false,
   loading: () => (
-    <div className="h-96 w-full bg-gray-100 rounded-2xl animate-pulse flex items-center justify-center text-xs text-gray-400">
+    <div className="h-96 w-full bg-gray-100 rounded-2xl animate-pulse flex items-center justify-center text-xs text-gray-500">
       Memuat Peta Interaktif...
     </div>
   ),
@@ -52,7 +52,7 @@ export default function TentangKamiPage() {
   }, []);
 
   return (
-    <main className="min-h-screen bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-6xl mx-auto space-y-12">
         
         {/* HEADER */}
@@ -61,7 +61,7 @@ export default function TentangKamiPage() {
             Tentang Kami & Profil Yayasan
           </h1>
           <p className="text-sm sm:text-base text-gray-600 leading-relaxed">
-            Mengenal lebih dekat Yayasan Timang, sebaran wilayah intervensi pendampingan masyarakat, serta struktur pengurus dan tim kerja organisasi.
+            Mengenal lebih dekat BUMG Taman Siswa Merduati, sebaran wilayah intervensi pendampingan masyarakat, serta struktur pengurus dan tim kerja organisasi.
           </p>
         </section>
 
@@ -97,7 +97,7 @@ export default function TentangKamiPage() {
                   key={member.id}
                   className="bg-white rounded-2xl p-6 border border-gray-200 shadow-sm flex flex-col items-center text-center space-y-3 hover:shadow-md transition-shadow"
                 >
-                  <div className="w-28 h-28 rounded-full overflow-hidden bg-gray-100 border-2 border-[#1d4e89]/20 flex-shrink-0">
+                  <div className="w-28 h-28 rounded-full overflow-hidden bg-gray-100 border-2 border-[#026FA8]/20 flex-shrink-0">
                     {member.image_url ? (
                       <img
                         src={member.image_url}
@@ -107,21 +107,21 @@ export default function TentangKamiPage() {
                         decoding="async"
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center font-bold text-gray-400 text-3xl">
+                      <div className="w-full h-full flex items-center justify-center font-bold text-gray-500 text-3xl">
                         {member.name.charAt(0)}
                       </div>
                     )}
                   </div>
 
                   {member.role_category && (
-                    <span className="text-[10px] bg-blue-100 text-[#1d4e89] font-bold px-2.5 py-1 rounded-full">
+                    <span className="text-[10px] bg-[#E6F2FB] text-[#026FA8] font-bold px-2.5 py-1 rounded-full">
                       {member.role_category}
                     </span>
                   )}
 
                   <div>
                     <h3 className="text-base font-bold text-gray-900">{member.name}</h3>
-                    <p className="text-xs font-semibold text-[#1d4e89]">{member.position}</p>
+                    <p className="text-xs font-semibold text-[#026FA8]">{member.position}</p>
                   </div>
 
                   {member.bio && (
@@ -136,6 +136,6 @@ export default function TentangKamiPage() {
         </section>
 
       </div>
-    </main>
+    </div>
   );
 }

@@ -47,7 +47,7 @@ export default function CeritaPage() {
 
   return (
     <section className="py-12 px-4 max-w-6xl mx-auto">
-      <h1 className="text-3xl font-bold text-center mb-8 text-[#1d4e89]">
+      <h1 className="text-3xl font-bold text-center mb-8 text-[#026FA8]">
         {language === "id" ? "Cerita dari Masyarakat" : "Community Stories"}
       </h1>
 
@@ -72,7 +72,7 @@ export default function CeritaPage() {
               <div className="p-6 flex-1 flex flex-col">
                 <div className="flex items-center gap-2 flex-wrap mb-2">
                   {story.location && (
-                    <span className="text-[10px] bg-blue-100 text-[#1d4e89] font-bold px-2 py-1 rounded-full">
+                    <span className="text-[10px] bg-[#E6F2FB] text-[#026FA8] font-bold px-2 py-1 rounded-full">
                       📍 <TranslatedText text={story.location} />
                     </span>
                   )}

@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabaseClient";
-import { optimizeImage } from "@/lib/optimizeImage";
+import { uploadMedia } from "@/lib/uploadMedia";
 
 interface MainProgram {
   id: number;
@@ -13,16 +13,6 @@ interface MainProgram {
   is_active?: boolean;
   created_at?: string;
   updated_at?: string;
-}
-
-/**
- * Nama file unik untuk upload media.
- * Ditaruh di level modul (bukan di dalam komponen) karena memakai Date.now()
- * yang bersifat impure -- pola ini yang diminta oleh rule react-hooks/purity
- * pada React Compiler.
- */
-function makeMediaFileName(file: File): string {
-  return `${Date.now()}_${file.name.replace(/\s+/g, "_")}`;
 }
 
 export default function ProgramManager() {
@@ -91,12 +81,8 @@ export default function ProgramManager() {
 
     try {
       if (imageFile) {
-        // Kompresi di klien sebelum upload (foto bisa ratusan KB–MB).
-        const optimizedImage = await optimizeImage(imageFile);
-        const fileName = makeMediaFileName(optimizedImage);
-        const { error: uploadError } = await supabase.storage.from("media").upload(fileName, optimizedImage);
-        if (uploadError) throw uploadError;
-        payload.image_url = supabase.storage.from("media").getPublicUrl(fileName).data.publicUrl;
+        // Kompresi di klien + upload ke endpoint hosting cPanel (lihat lib/uploadMedia).
+        payload.image_url = await uploadMedia(imageFile);
       } else if (editingId) {
         const current = programs.find((program) => program.id === editingId);
         payload.image_url = current?.image_url || "";
@@ -183,7 +169,7 @@ export default function ProgramManager() {
       <h2 className="text-sm font-bold text-gray-900 border-b pb-2">Kelola Program</h2>
 
       {message && (
-        <div className={`p-3 rounded-lg text-sm ${message.type === 'success' ? 'bg-green-100 text-green-700' : message.type === 'error' ? 'bg-red-100 text-red-700' : 'bg-blue-100 text-blue-700'}`}>
+        <div className={`p-3 rounded-lg text-sm ${message.type === 'success' ? 'bg-[#DBEAFE] text-[#1565C0]' : message.type === 'error' ? 'bg-red-100 text-red-700' : 'bg-[#DBEAFE] text-[#1565C0]'}`}>
           {message.text}
         </div>
       )}
@@ -232,7 +218,7 @@ export default function ProgramManager() {
               className="w-full text-xs text-gray-500"
             />
             {editingId && !imageFile && (
-              <p className="text-[10px] text-gray-400 mt-1">Kosongkan jika ingin mempertahankan foto saat ini.</p>
+              <p className="text-[10px] text-gray-500 mt-1">Kosongkan jika ingin mempertahankan foto saat ini.</p>
             )}
           </div>
           <div>
@@ -256,7 +242,7 @@ export default function ProgramManager() {
           type="submit"
           disabled={loading}
           className={`font-bold text-sm px-6 py-2 rounded-lg transition-colors ${
-            editingId ? "bg-amber-600 hover:bg-amber-700" : "bg-[#1d4e89] hover:bg-[#153a66]"
+            editingId ? "bg-[#1565C0] hover:bg-[#142D4E]" : "bg-[#1565C0] hover:bg-[#142D4E]"
           } text-white disabled:opacity-50`}
         >
           {loading ? "Menyimpan..." : editingId ? "Update Program" : "Tambah Program"}
@@ -276,18 +262,18 @@ export default function ProgramManager() {
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-sm font-bold text-gray-800">{item.title}</span>
                     <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${
-                      item.status === "berjalan" ? "bg-green-100 text-green-700" : "bg-gray-200 text-gray-500"
+                      item.status === "berjalan" ? "bg-[#DBEAFE] text-[#1565C0]" : "bg-gray-200 text-gray-500"
                     }`}>
                       {item.status === "berjalan" ? "Sedang Berjalan" : "Sudah Selesai"}
                     </span>
-                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${item.is_active !== false ? "bg-blue-100 text-blue-700" : "bg-red-100 text-red-700"}`}>
+                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${item.is_active !== false ? "bg-[#DBEAFE] text-[#1565C0]" : "bg-red-100 text-red-700"}`}>
                       {item.is_active !== false ? "Tampil" : "Disembunyikan"}
                     </span>
                   </div>
                   {item.description && <p className="text-xs text-gray-500 mt-1 line-clamp-2">{item.description}</p>}
                 </div>
                 <div className="flex items-center gap-2 flex-shrink-0">
-                  <button onClick={() => handleEdit(item)} className="text-amber-600 text-xs font-bold hover:underline">Edit</button>
+                  <button onClick={() => handleEdit(item)} className="text-[#1565C0] text-xs font-bold hover:underline">Edit</button>
                   <button onClick={() => handleDelete(item.id)} className="text-red-600 text-xs font-bold hover:underline">Hapus</button>
                 </div>
               </div>
@@ -297,7 +283,7 @@ export default function ProgramManager() {
       </div>
 
       <div className="border-t border-gray-200 pt-4">
-        <p className="text-xs text-gray-400">
+        <p className="text-xs text-gray-500">
           💡 Program digunakan untuk menghubungkan berita dengan fokus program di halaman website.
         </p>
       </div>

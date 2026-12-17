@@ -1,11 +1,14 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import type { Slide } from "@/types";
+import type { GalleryItem, Slide } from "@/types";
 import RichTextEditor from "./RichTextEditor";
 
 interface Props {
   slides: Slide[];
+  gallery: GalleryItem[];
+  onAddFromGallery: (item: GalleryItem) => Promise<void>;
+  onAddAllFromGallery: () => Promise<void>;
   slideTitle: string;
   setSlideTitle: (v: string) => void;
   slideImage: File | null;
@@ -37,10 +40,14 @@ interface Props {
   editingSlideId: number | null;
   setEditingSlideId: (id: number | null) => void;
   handleUpdateSlide: (e: React.FormEvent) => Promise<void>;
+  handleClearPhoto: () => Promise<void>;
 }
 
 export default function HeroSlidesManager({
   slides,
+  gallery,
+  onAddFromGallery,
+  onAddAllFromGallery,
   slideTitle,
   setSlideTitle,
   slideImage,
@@ -72,6 +79,7 @@ export default function HeroSlidesManager({
   editingSlideId,
   setEditingSlideId,
   handleUpdateSlide,
+  handleClearPhoto,
 }: Props) {
   const [imagePreview, setImagePreview] = useState<string | null>(null);
 
@@ -151,7 +159,7 @@ export default function HeroSlidesManager({
             value={slideTitle}
             onChange={(e) => setSlideTitle(e.target.value)}
             className="w-full border rounded-lg p-2 text-xs"
-            placeholder="Seuramoe Timang"
+            placeholder="BUMG Taman Siswa Merduati"
           />
         </div>
 
@@ -223,7 +231,19 @@ export default function HeroSlidesManager({
             </div>
           )}
           {editingSlideId !== null && (
-            <p className="text-[10px] text-gray-400 mt-1">Biarkan kosong jika tidak ingin mengganti gambar.</p>
+            <div className="mt-1 flex items-center justify-between gap-3">
+              <p className="text-[10px] text-gray-500">Biarkan kosong jika tidak ingin mengganti gambar.</p>
+              {(imagePreview || currentSlide?.image_url) && (
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={() => { setSlideImage(null); void handleClearPhoto(); }}
+                  className="shrink-0 text-[11px] font-bold text-red-600 hover:underline disabled:opacity-50"
+                >
+                  Kosongkan Foto
+                </button>
+              )}
+            </div>
           )}
         </div>
 
@@ -234,7 +254,7 @@ export default function HeroSlidesManager({
             value={slideCredit}
             onChange={(e) => setSlideCredit(e.target.value)}
             className="w-full border rounded-lg p-2 text-xs"
-            placeholder="Dokumentasi Seuramoe Timang"
+            placeholder="Dokumentasi BUMG Taman Siswa Merduati"
           />
         </div>
 
@@ -302,8 +322,8 @@ export default function HeroSlidesManager({
           disabled={loading}
           className={`font-bold text-xs px-4 py-2 rounded-lg w-full transition-colors ${
             editingSlideId !== null
-              ? "bg-amber-600 hover:bg-amber-700"
-              : "bg-[#1d4e89] hover:bg-[#153a66]"
+              ? "bg-[#1565C0] hover:bg-[#142D4E]"
+              : "bg-[#1565C0] hover:bg-[#142D4E]"
           } text-white disabled:opacity-50`}
         >
           {loading ? "Menyimpan..." : editingSlideId !== null ? "Update Slide" : "Tambah Slide"}
@@ -315,7 +335,7 @@ export default function HeroSlidesManager({
           Daftar Slide ({slides.length})
         </h2>
         {slides.length === 0 ? (
-          <p className="text-xs text-gray-400 py-4 text-center">Belum ada slide. Tambahkan slide baru.</p>
+          <p className="text-xs text-gray-500 py-4 text-center">Belum ada slide. Tambahkan slide baru.</p>
         ) : (
           <div className="divide-y space-y-3 pt-2 max-h-[60vh] overflow-y-auto pr-2">
             {slides.map((item) => (
@@ -344,23 +364,23 @@ export default function HeroSlidesManager({
                       {item.title || "Tanpa Judul"}
                     </span>
                     <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${
-                      item.is_active !== false ? "bg-green-100 text-green-700" : "bg-gray-200 text-gray-500"
+                      item.is_active !== false ? "bg-[#DBEAFE] text-[#1565C0]" : "bg-gray-200 text-gray-500"
                     }`}>
                       {item.is_active !== false ? "Tampil" : "Disembunyikan"}
                     </span>
                   </div>
                   {item.subtitle && (
-                    <p className="text-[10px] text-gray-400 truncate">{item.subtitle}</p>
+                    <p className="text-[10px] text-gray-500 truncate">{item.subtitle}</p>
                   )}
                   {item.credit && (
-                    <p className="text-[10px] text-gray-400">📷 {item.credit}</p>
+                    <p className="text-[10px] text-gray-500">📷 {item.credit}</p>
                   )}
                 </div>
                 </div>
                 <div className="flex items-center gap-2 flex-shrink-0">
                   <button
                     onClick={() => handleEditClick(item)}
-                    className="text-amber-600 text-xs font-bold hover:underline"
+                    className="text-[#1565C0] text-xs font-bold hover:underline"
                   >
                     Edit
                   </button>
@@ -373,6 +393,70 @@ export default function HeroSlidesManager({
                 </div>
               </div>
             ))}
+          </div>
+        )}
+      </div>
+
+      {/* Galeri sebagai sumber foto: tidak perlu unggah ulang. */}
+      <div className="md:col-span-3 bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-2">
+          <div>
+            <h2 className="text-sm font-bold text-gray-900">Foto Galeri ({gallery.length})</h2>
+            <p className="mt-1 text-[11px] text-gray-500">
+              Pilih foto yang sudah ada di Galeri untuk dipakai di slideshow — tidak ada unggah ulang.
+              Semua foto galeri bisa ditampilkan di hero.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={loading || gallery.length === 0}
+            onClick={() => void onAddAllFromGallery()}
+            className="rounded-lg bg-[#026FA8] px-3 py-2 text-[11px] font-bold text-white transition-colors hover:bg-[#0D3B66] disabled:opacity-50"
+          >
+            Tambah semua ke slideshow
+          </button>
+        </div>
+
+        {gallery.length === 0 ? (
+          <p className="py-6 text-center text-xs text-gray-500">
+            Belum ada foto galeri. Unggah lewat tab <strong>Galeri</strong>; fotonya akan muncul di sini.
+          </p>
+        ) : (
+          <div className="mt-3 grid max-h-72 grid-cols-3 gap-3 overflow-y-auto pr-1 sm:grid-cols-4 lg:grid-cols-6">
+            {gallery.map((item) => {
+              const used = slides.some(
+                (slide) => (slide.image_url || "").trim() === item.image_url.trim()
+              );
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  disabled={used || loading}
+                  onClick={() => void onAddFromGallery(item)}
+                  title={used ? "Sudah tampil di slideshow" : `Tambah "${item.title}" ke slideshow`}
+                  className={`overflow-hidden rounded-lg border text-left transition-colors ${
+                    used
+                      ? "cursor-default border-emerald-200"
+                      : "border-gray-200 hover:border-[#026FA8]"
+                  }`}
+                >
+                  <img
+                    src={item.image_url}
+                    alt={item.title}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-20 w-full object-cover"
+                  />
+                  <span
+                    className={`block truncate px-1.5 py-1 text-[9.5px] font-bold ${
+                      used ? "bg-emerald-50 text-emerald-700" : "text-[#026FA8]"
+                    }`}
+                  >
+                    {used ? "✓ Tampil" : "+ Tambah"}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         )}
       </div>

@@ -32,7 +32,7 @@ export default function DampakNavigation() {
                 href={page.href}
                 className={`flex items-center gap-2 px-4 py-2 rounded-lg whitespace-nowrap text-sm font-bold transition-all ${
                   isActive
-                    ? "bg-[#1d4e89] text-white shadow-md"
+                    ? "bg-[#026FA8] text-white shadow-md"
                     : "bg-gray-100 text-gray-700 hover:bg-gray-200"
                 }`}
               >

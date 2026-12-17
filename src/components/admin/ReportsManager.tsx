@@ -56,7 +56,7 @@ export default function ReportsManager({
           <label className="block text-xs font-bold text-gray-700 mb-1">File Dokumen PDF</label>
           <input type="file" required accept=".pdf" onChange={(e) => setReportFile(e.target.files?.[0] || null)} className="w-full text-xs text-gray-500" />
         </div>
-        <button type="submit" disabled={loading} className="bg-[#1d4e89] text-white font-bold text-xs px-4 py-2 rounded-lg w-full hover:bg-[#153a66]">
+        <button type="submit" disabled={loading} className="bg-[#1565C0] text-white font-bold text-xs px-4 py-2 rounded-lg w-full hover:bg-[#142D4E]">
           {loading ? "Mengunggah..." : "Upload Laporan"}
         </button>
       </form>
@@ -64,7 +64,7 @@ export default function ReportsManager({
       <div className="md:col-span-2 bg-white p-6 rounded-2xl border border-gray-200 shadow-sm space-y-4">
         <h2 className="text-sm font-bold text-gray-900 border-b pb-2">Daftar Laporan Publikasi</h2>
         {reports.length === 0 ? (
-          <p className="text-xs text-gray-400 py-4 text-center">Belum ada berkas laporan.</p>
+          <p className="text-xs text-gray-500 py-4 text-center">Belum ada berkas laporan.</p>
         ) : (
           <div className="divide-y space-y-3 pt-2">
             {reports.map((item) => (
@@ -72,12 +72,12 @@ export default function ReportsManager({
                 <div>
                   <span className="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded">Tahun {item.year}</span>
                   {item.category === "laporan_tahunan" && (
-                    <span className="text-[10px] bg-purple-100 text-purple-800 font-bold px-2 py-0.5 rounded ml-1">Laporan Tahunan</span>
+                    <span className="text-[10px] bg-[#DBEAFE] text-[#1565C0] font-bold px-2 py-0.5 rounded ml-1">Laporan Tahunan</span>
                   )}
                   <h3 className="text-xs font-bold text-gray-800 mt-1">{item.title}</h3>
                 </div>
                 <div className="flex items-center gap-3">
-                  <a href={item.file_url} target="_blank" rel="noreferrer" className="text-blue-600 text-xs font-bold hover:underline">Unduh PDF</a>
+                  <a href={item.file_url} target="_blank" rel="noreferrer" className="text-[#1565C0] text-xs font-bold hover:underline">Unduh PDF</a>
                   <button onClick={() => handleDelete("reports", item.id, fetchReports)} className="text-red-600 text-xs font-bold hover:underline">Hapus</button>
                 </div>
               </div>

@@ -8,7 +8,6 @@
 
 /** SHA-256 murni JS (fallback tanpa crypto.subtle). Input: string UTF-8. */
 function sha256Sync(input: string): string {
-  // eslint-disable-next-line no-restricted-globals
   const ascii = unescape(encodeURIComponent(input)); // UTF-8 -> bytes
   const maxWord = Math.pow(2, 32);
   const words: number[] = [];

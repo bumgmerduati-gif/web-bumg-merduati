@@ -6,44 +6,44 @@ import BackToTop from "@/components/BackToTop";
 import AdminFloatingButton from "@/components/AdminFloatingButton";
 import "./globals.css";
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://lsmtimang.org";
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://bumgmerduati.com";
 const description =
-  "LSM Timang mendukung pemulihan pasca bencana di Aceh (Pidie Jaya & sekitarnya) melalui rehabilitasi air bersih, pemberdayaan masyarakat (terutama perempuan), dan kehutanan restoratif. Kolaborasi - Berkelanjutan - Inklusi - Resiliensi.";
+  "BUMG Taman Siswa Merduati mendukung pemulihan pasca bencana di Aceh (Pidie Jaya & sekitarnya) melalui rehabilitasi air bersih, pemberdayaan masyarakat (terutama perempuan), dan kehutanan restoratif. Kolaborasi - Berkelanjutan - Inklusi - Resiliensi.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-     default: "LSM Timang",
-    template: "%s | LSM Timang",
+     default: "BUMG Taman Siswa Merduati",
+    template: "%s | BUMG Taman Siswa Merduati",
   },
   description,
-  authors: [{ name: "Yayasan Timang" }],
-  creator: "Yayasan Timang",
-  publisher: "Yayasan Timang",
+  authors: [{ name: "BUMG Taman Siswa Merduati" }],
+  creator: "BUMG Taman Siswa Merduati",
+  publisher: "BUMG Taman Siswa Merduati",
   openGraph: {
     type: "website",
     locale: "id_ID",
     alternateLocale: ["en_US"],
     url: siteUrl,
-    siteName: "LSM Timang",
-     title: "LSM Timang",
+    siteName: "BUMG Taman Siswa Merduati",
+     title: "BUMG Taman Siswa Merduati",
     description,
     images: [
       {
-        url: "/LogoTimang.svg",
-        width: 1280,
-        height: 410,
-        alt: "Logo Timang",
+        url: "/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: "BUMG Taman Siswa Merduati",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    site: "@lsmtimang",
-    creator: "@lsmtimang",
-     title: "LSM Timang",
+    site: "@bumgmerduati",
+    creator: "@bumgmerduati",
+     title: "BUMG Taman Siswa Merduati",
     description,
-    images: ["/LogoTimang.svg"],
+    images: ["/og-image.png"],
   },
   robots: {
     index: true,
@@ -56,11 +56,10 @@ export const metadata: Metadata = {
       "max-snippet": -1,
     },
   },
-  icons: [
-    { rel: "icon", url: "/timangsimbol.png", type: "image/png" },
-    { rel: "shortcut icon", url: "/timangsimbol.png", type: "image/png" },
-    { rel: "apple-touch-icon", url: "/logo-timang.png", type: "image/png" },
-  ],
+  icons: {
+    icon: [{ url: "/bumg-merduati-symbol.png", type: "image/png", sizes: "256x256" }],
+    apple: "/apple-touch-icon.png",
+  },
 };
 
 export default function RootLayout({
@@ -69,7 +68,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="id" suppressHydrationWarning>
+    <html lang="id" data-scroll-behavior="smooth" suppressHydrationWarning>
       <body suppressHydrationWarning>
         <LanguageProvider>
           <Navbar />

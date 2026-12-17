@@ -376,7 +376,7 @@ export default function MapLayersManager() {
       )}
 
       {success && (
-        <div className="p-3 rounded-lg bg-green-100 text-green-700 text-sm flex items-center gap-2">
+        <div className="p-3 rounded-lg bg-[#DBEAFE] text-[#1565C0] text-sm flex items-center gap-2">
           <FaCheckCircle className="w-4 h-4" />
           {success}
         </div>
@@ -386,7 +386,7 @@ export default function MapLayersManager() {
       <div
         className={`border-2 border-dashed rounded-xl p-6 text-center transition-all ${
           isDragOver
-            ? "border-[#1d4e89] bg-blue-50/50"
+            ? "border-[#1565C0] bg-[#DBEAFE]/50"
             : "border-gray-300 hover:border-gray-400"
         }`}
         onDragOver={handleDragOver}
@@ -404,7 +404,7 @@ export default function MapLayersManager() {
           htmlFor="geojson-upload"
           className="cursor-pointer flex flex-col items-center gap-3"
         >
-          <FaMap className="w-8 h-8 text-gray-400" />
+          <FaMap className="w-8 h-8 text-gray-500" />
           <div>
             <span className="text-sm font-bold text-gray-700">
               {selectedFile ? selectedFile.name : "Pilih file GeoJSON atau Shapefile"}
@@ -428,7 +428,7 @@ export default function MapLayersManager() {
               value={formName || selectedFile.name.replace(/\.[^/.]+$/, "")}
               onChange={(e) => setFormName(e.target.value)}
               placeholder="Nama layer..."
-              className="w-full px-2 py-1.5 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#1d4e89]"
+              className="w-full px-2 py-1.5 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#1565C0]"
             />
           </div>
           <div>
@@ -440,7 +440,7 @@ export default function MapLayersManager() {
               onChange={(e) =>
                 setFormLayerType(e.target.value as "boundary" | "kabupaten")
               }
-              className="w-full px-2 py-1.5 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#1d4e89]"
+              className="w-full px-2 py-1.5 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#1565C0]"
             >
               <option value="boundary">Batas Wilayah</option>
               <option value="kabupaten">Batas Kabupaten</option>
@@ -455,7 +455,7 @@ export default function MapLayersManager() {
               value={formDescription}
               onChange={(e) => setFormDescription(e.target.value)}
               placeholder="Deskripsi layer..."
-              className="w-full px-2 py-1.5 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#1d4e89]"
+              className="w-full px-2 py-1.5 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#1565C0]"
             />
           </div>
           <div className="col-span-2 flex items-center gap-2">
@@ -464,14 +464,14 @@ export default function MapLayersManager() {
                 type="checkbox"
                 checked={formIsActive}
                 onChange={(e) => setFormIsActive(e.target.checked)}
-                className="w-3 h-3 rounded text-[#1d4e89]"
+                className="w-3 h-3 rounded text-[#1565C0]"
               />
               <span className="text-xs text-gray-600">Aktif</span>
             </label>
             <button
               onClick={handleUpload}
               disabled={uploading}
-              className="ml-auto bg-[#1d4e89] text-white font-bold text-xs px-4 py-1.5 rounded-lg hover:bg-[#153a66] disabled:opacity-50 transition-colors flex items-center gap-1"
+              className="ml-auto bg-[#1565C0] text-white font-bold text-xs px-4 py-1.5 rounded-lg hover:bg-[#142D4E] disabled:opacity-50 transition-colors flex items-center gap-1"
             >
               {uploading ? "Mengunggah..." : (
                 <>
@@ -505,7 +505,7 @@ export default function MapLayersManager() {
                       type="text"
                       value={formName}
                       onChange={(e) => setFormName(e.target.value)}
-                      className="px-2 py-1 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#1d4e89]"
+                      className="px-2 py-1 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#1565C0]"
                       placeholder="Nama"
                     />
                     <select
@@ -513,7 +513,7 @@ export default function MapLayersManager() {
                       onChange={(e) =>
                         setFormLayerType(e.target.value as "boundary" | "kabupaten")
                       }
-                      className="px-2 py-1 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#1d4e89]"
+                      className="px-2 py-1 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#1565C0]"
                     >
                       <option value="boundary">Batas Wilayah</option>
                       <option value="kabupaten">Batas Kabupaten</option>
@@ -522,7 +522,7 @@ export default function MapLayersManager() {
                       type="text"
                       value={formDescription}
                       onChange={(e) => setFormDescription(e.target.value)}
-                      className="col-span-2 px-2 py-1 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#1d4e89]"
+                      className="col-span-2 px-2 py-1 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#1565C0]"
                       placeholder="Deskripsi"
                     />
                     <label className="flex items-center gap-1">
@@ -530,14 +530,14 @@ export default function MapLayersManager() {
                         type="checkbox"
                         checked={formIsActive}
                         onChange={(e) => setFormIsActive(e.target.checked)}
-                        className="w-3 h-3 rounded text-[#1d4e89]"
+                        className="w-3 h-3 rounded text-[#1565C0]"
                       />
                       <span className="text-xs text-gray-600">Aktif</span>
                     </label>
                     <div className="flex gap-1 col-span-2">
                       <button
                         onClick={handleSaveEdit}
-                        className="flex-1 px-2 py-1 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors"
+                        className="flex-1 px-2 py-1 bg-[#1565C0] text-white rounded-lg hover:bg-[#142D4E] transition-colors"
                         title="Simpan"
                       >
                         <FaSave className="w-3 h-3 mx-auto" />
@@ -554,14 +554,14 @@ export default function MapLayersManager() {
                 ) : (
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <FaMap className="w-4 h-4 text-[#1d4e89]" />
+                      <FaMap className="w-4 h-4 text-[#1565C0]" />
                       <span className="text-sm font-medium text-gray-800 truncate">
                         {layer.name}
                       </span>
                       <span
                         className={`text-xs px-1.5 py-0.5 rounded-full ${
                           layer.is_active
-                            ? "bg-green-100 text-green-700"
+                            ? "bg-[#DBEAFE] text-[#1565C0]"
                             : "bg-gray-100 text-gray-600"
                         }`}
                       >
@@ -577,10 +577,10 @@ export default function MapLayersManager() {
                       <span className="text-[10px] bg-gray-100 text-gray-600 px-2 py-0.5 rounded">
                         {layer.file_type}
                       </span>
-                      <span className="text-[10px] text-gray-400 truncate max-w-[120px]">
+                      <span className="text-[10px] text-gray-500 truncate max-w-[120px]">
                         {layer.file_name}
                       </span>
-                      <span className="text-[10px] text-gray-400">
+                      <span className="text-[10px] text-gray-500">
                         {new Date(layer.updated_at).toLocaleDateString("id-ID")}
                       </span>
                     </div>
@@ -594,27 +594,35 @@ export default function MapLayersManager() {
 
                 <div className="flex items-center gap-1 flex-shrink-0 ml-2">
                   <button
+                    onClick={() => handleReorder(layer.id, "down")}
+                    disabled={idx === layers.length - 1 || editingId !== null}
+                    className="p-1 text-gray-500 hover:text-gray-600 disabled:opacity-30"
+                    title="Turunkan urutan"
+                  >
+                    <FaSort className="w-3 h-3 rotate-180" />
+                  </button>
+                  <button
                     onClick={() => handleReorder(layer.id, "up")}
                     disabled={idx === 0 || editingId !== null}
-                    className="p-1 text-gray-400 hover:text-gray-600 disabled:opacity-30"
+                    className="p-1 text-gray-500 hover:text-gray-600 disabled:opacity-30"
                     title="Naikkan urutan"
                   >
                     <FaSort className="w-3 h-3" />
                   </button>
                   <button
                     onClick={() => handleToggleActive(layer)}
-                    className="p-1 text-gray-400 hover:text-[#1d4e89]"
+                    className="p-1 text-gray-500 hover:text-[#1565C0]"
                     title={layer.is_active ? "Nonaktifkan" : "Aktifkan"}
                   >
                     <FaCheckCircle
                       className={`w-3 h-3 ${
-                        layer.is_active ? "text-green-500" : "text-gray-300"
+                        layer.is_active ? "text-[#1565C0]" : "text-gray-300"
                       }`}
                     />
                   </button>
                   <button
                     onClick={() => handleDownload(layer)}
-                    className="p-1 text-gray-400 hover:text-gray-600"
+                    className="p-1 text-gray-500 hover:text-gray-600"
                     title="Unduh"
                   >
                     <FaDownload className="w-3 h-3" />
@@ -622,7 +630,7 @@ export default function MapLayersManager() {
                   {editingId === layer.id ? null : (
                     <button
                       onClick={() => handleEdit(layer)}
-                      className="p-1 text-gray-400 hover:text-blue-600"
+                      className="p-1 text-gray-500 hover:text-[#1565C0]"
                       title="Edit"
                     >
                       <FaEdit className="w-3 h-3" />

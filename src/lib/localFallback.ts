@@ -109,24 +109,9 @@ const LOCAL_SEEDS: Record<string, Row[]> = {
   // kredensial bersalt + token sesi. Dibiarkan kosong — terisi saat login.
   rbac_credentials: [],
   rbac_sessions: [],
-  // Statistik homepage
-  stats: [
-    {
-      id: 1,
-      total_desa: 150,
-      desa_aktif: 87,
-      total_kelompok: 42,
-      penerima_manfaat: 3250,
-      created_at: new Date(0).toISOString(),
-      updated_at: new Date(0).toISOString(),
-    },
-  ],
-  capaian_stats: [
-    { id: 1, number: "150+", label: "Desa Terlayani", lokasi: "Seluruh Aceh", tampilkan: true, display_order: 1 },
-    { id: 2, number: "3.200+", label: "Penerima Manfaat", lokasi: "Perempuan & Anak", tampilkan: true, display_order: 2 },
-    { id: 3, number: "42", label: "Kelompok Masyarakat", lokasi: "Terbentuk & Mendiri", tampilkan: true, display_order: 3 },
-    { id: 4, number: "12", label: "Kabupaten/Kota", lokasi: "Cakupan Intervensi", tampilkan: true, display_order: 4 },
-  ],
+  // Statistik homepage sengaja TIDAK di-seed dengan angka karangan. Sumber
+  // angkanya adalah tabel `stats` remote atau `public/recovery-data/stats.json`
+  // (hasil pemulihan). Bila keduanya kosong, komponen menampilkan empty state.
 };
 
 async function loadManifest(): Promise<Record<string, { file: string }>> {
@@ -241,8 +226,31 @@ function liveSupabaseOrigin(): string {
  * tak pernah dipakai dan berkas tanpa salinan lokal (mis. 1787702796466_RO.jpg)
  * malah 404.
  */
+/** Origin situs untuk URL upload lokal (dev) yang ikut ter-deploy. */
+function siteOrigin(): string {
+  try {
+    if (typeof window !== "undefined" && window.location?.origin) {
+      return window.location.origin;
+    }
+    const url = (process.env.NEXT_PUBLIC_SITE_URL || "").trim();
+    return url ? new URL(url).origin : "";
+  } catch {
+    return "";
+  }
+}
+
+/** URL hasil upload lokal (php -S :8080 / dev) → path /uploads/... */
+const LOCAL_UPLOAD_URL = /^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?(\/uploads\/[^\s"'<>]+)$/i;
+
 export function rewriteMediaUrl(value: unknown): unknown {
   if (typeof value !== "string") return value;
+  // Foto yang diunggah saat pengembangan menyimpan origin lokal di database.
+  // Di produksi, arahkan ke origin situs aktif agar gambar tetap tampil.
+  const localUpload = value.match(LOCAL_UPLOAD_URL);
+  if (localUpload) {
+    const origin = siteOrigin();
+    if (origin) return `${origin}${localUpload[1]}`;
+  }
   const live = liveSupabaseOrigin();
   if (live && value.startsWith(live)) return value;
   if (!value.includes(RECOVERY_HOST)) return value;

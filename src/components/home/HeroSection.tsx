@@ -6,42 +6,38 @@ import Link from "next/link";
 import { useLanguage } from "@/context/LanguageContext";
 import type { Slide } from "@/types";
 
+/**
+ * Hero beranda.
+ *
+ * Teks utama sengaja statis (mengikuti desain): headline + subteks + dua CTA.
+ * Sumber foto latar: `hero_slides` (pilihan admin). Bila belum ada slide
+ * berfoto, foto Galeri dipakai sebagai cadangan sehingga foto yang sudah
+ * diunggah ke Galeri bisa langsung tampil tanpa unggah ulang.
+ */
 const fallbackSlides: Slide[] = [
   {
     id: -1,
-    image_url: "/hero1.jpg",
-    title: "Seuramoe Timang",
+    image_url: "/home/hero.jpg",
+    title: "BUMG Taman Siswa Merduati",
     subtitle: "Kolaborasi - Berkelanjutan - Inklusi - Resiliensi",
-    description: "Kami percaya bahwa keberlanjutan hanya dapat terwujud ketika masyarakat menjadi pelaku utama dalam setiap proses pembangunan.",
+    description: "",
     button_text: "Tentang Kami",
-    button_link: "/about",
+    button_link: "/tentang/",
     text_color: "#ffffff",
     text_size: "md",
-    text_alignment: "center",
+    text_alignment: "left",
   },
   {
     id: -2,
-    image_url: "/hero2.jpg",
-    title: "Seuramoe Timang",
+    image_url: "/recovery-media/1788266965163_proses.jpeg",
+    title: "BUMG Taman Siswa Merduati",
     subtitle: "Kolaborasi - Berkelanjutan - Inklusi - Resiliensi",
-    description: "Kami percaya bahwa keberlanjutan hanya dapat terwujud ketika masyarakat menjadi pelaku utama dalam setiap proses pembangunan.",
+    description: "",
     button_text: "Tentang Kami",
-    button_link: "/about",
+    button_link: "/tentang/",
     text_color: "#ffffff",
     text_size: "md",
-    text_alignment: "center",
-  },
-  {
-    id: -3,
-    image_url: "/hero3.jpg",
-    title: "Seuramoe Timang",
-    subtitle: "Kolaborasi - Berkelanjutan - Inklusi - Resiliensi",
-    description: "Kami percaya bahwa keberlanjutan hanya dapat terwujud ketika masyarakat menjadi pelaku utama dalam setiap proses pembangunan.",
-    button_text: "Tentang Kami",
-    button_link: "/about",
-    text_color: "#ffffff",
-    text_size: "md",
-    text_alignment: "center",
+    text_alignment: "left",
   },
 ];
 
@@ -49,11 +45,12 @@ export default function HeroSection() {
   const { language } = useLanguage();
   const [slides, setSlides] = useState<Slide[]>([]);
   const [currentSlide, setCurrentSlide] = useState(0);
-  const [loading, setLoading] = useState(true);
   const [imageFailed, setImageFailed] = useState(false);
+  const [overlayVisible, setOverlayVisible] = useState(false);
+  const [portrait, setPortrait] = useState(false);
+  const [paused, setPaused] = useState(false);
 
   async function fetchSlides() {
-    setLoading(true);
     const { data, error } = await supabase
       .from("hero_slides")
       .select("*")
@@ -63,23 +60,41 @@ export default function HeroSection() {
     if (error) {
       console.error("Gagal mengambil slides:", error);
       setSlides(fallbackSlides);
-    } else if (data && data.length > 0) {
-      const validSlides = data.filter(
-        (slide) =>
-          slide.is_active !== false &&
-          typeof slide.image_url === "string" &&
-          slide.image_url.trim() !== ""
-      );
-      setSlides(validSlides.length > 0 ? validSlides : fallbackSlides);
-    } else {
-      setSlides(fallbackSlides);
+      return;
     }
-    setLoading(false);
+
+    const active = (data || []).filter((slide) => slide.is_active !== false && slide.image_url);
+    if (active.length > 0) {
+      setSlides(active);
+      return;
+    }
+
+    // Cadangan: pakai foto Galeri (foto yang sama, tanpa unggah ulang).
+    const { data: galleryData } = await supabase
+      .from("gallery")
+      .select("id,title,category,image_url,credit")
+      .order("id", { ascending: false })
+      .limit(20);
+
+    const gallerySlides: Slide[] = (galleryData || [])
+      .filter((photo) => photo.image_url)
+      .map((photo, index) => ({
+        id: -1000 - index,
+        image_url: photo.image_url,
+        title: photo.title || "Galeri BUMG",
+        subtitle: photo.category || undefined,
+        credit: photo.credit || undefined,
+        is_active: true,
+      }));
+
+    setSlides(gallerySlides.length > 0 ? gallerySlides : fallbackSlides);
   }
 
   useEffect(() => {
     setImageFailed(false);
-  }, [currentSlide]);
+    setOverlayVisible(false);
+    setPortrait(false);
+  }, [currentSlide, slides[currentSlide]?.id, slides[currentSlide]?.image_url]);
 
   useEffect(() => {
     setCurrentSlide((previous) => Math.min(previous, Math.max(slides.length - 1, 0)));
@@ -90,145 +105,132 @@ export default function HeroSection() {
     const channel = supabase
       .channel("hero_slides_changes")
       .on("postgres_changes", { event: "*", schema: "public", table: "hero_slides" }, fetchSlides)
+      .on("postgres_changes", { event: "*", schema: "public", table: "gallery" }, fetchSlides)
       .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, []);
 
   useEffect(() => {
-    if (slides.length === 0) return;
+    if (slides.length <= 1 || paused) return;
+    // Hormati preferensi pengguna yang mengurangi animasi.
+    if (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
     const interval = setInterval(() => {
       setCurrentSlide((prev) => (prev + 1) % slides.length);
-    }, 5000);
+    }, 7000);
     return () => clearInterval(interval);
-  }, [slides]);
+  }, [slides, paused]);
 
-  if (loading || slides.length === 0) {
-    return <div className="h-screen bg-gray-100 animate-pulse" />;
-  }
-
-  const slide = slides[currentSlide];
-  const title = slide.title || "Seuramoe Timang";
-  const subtitle = slide.subtitle || "Kolaborasi - Berkelanjutan - Inklusi - Resiliensi";
-  const description = slide.description || "";
-  const buttonText = slide.button_text || (language === "id" ? "Tentang Kami" : "About Us");
-  const buttonLink = slide.button_link || "/about";
-  const textColor = slide.text_color || "#ffffff";
-  const textSize = slide.text_size || "md";
-  const textAlignment = slide.text_alignment || "center";
-
-  const sizeClasses = {
-    sm: "text-2xl md:text-4xl lg:text-5xl",
-    md: "text-3xl md:text-5xl lg:text-6xl",
-    lg: "text-4xl md:text-6xl lg:text-7xl",
-  };
-
-  const titleSize = sizeClasses[textSize as keyof typeof sizeClasses] || sizeClasses.md;
+  const slide = slides[currentSlide] ?? fallbackSlides[0];
+  // Slide tanpa foto / foto gagal dimuat → tampilkan banner placeholder lokal.
+  const showPlaceholder = !slide.image_url || imageFailed;
 
   return (
-    <section className="relative w-full h-screen overflow-hidden">
-      <div className="absolute inset-0 bg-gray-900">
-        {imageFailed ? (
-          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#1a2940] to-[#2a5fa8] text-6xl font-black text-white/80">
-            {title.charAt(0)}
-          </div>
-        ) : (
-          <img
-            key={slide.id}
-            src={slide.image_url}
-            alt={title}
-            fetchPriority="high"
-            decoding="async"
-            className="h-full w-full object-cover animate-hero-image"
-            onError={() => setImageFailed(true)}
-          />
+    <section
+      className="relative w-full overflow-hidden"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocusCapture={() => setPaused(true)}
+      onBlurCapture={() => setPaused(false)}
+      aria-label="Sorotan utama BUMG Taman Siswa Merduati"
+    >
+      <div className="absolute inset-0 bg-[#0A2540]">
+        {/* Banner dasar: selalu ada, sehingga hero tidak pernah kosong meski
+            slide belum punya foto atau fotonya gagal dimuat. */}
+        <img
+          src="/home/hero.jpg"
+          alt="Kegiatan warga Gampong Merduati"
+          fetchPriority="high"
+          decoding="async"
+          className="h-full w-full object-cover"
+        />
+
+        {/* Foto terpilih menimpa banner dasar hanya setelah benar-benar
+            termuat (fade-in), jadi tidak ada kedipan latar kosong. */}
+        {!showPlaceholder && slide.image_url !== "/home/hero.jpg" && (
+          <>
+            {/* Latar blur: menjaga foto potret tetap utuh tanpa crop ekstrem. */}
+            <img
+              key={`bg-${slide.id}`}
+              src={slide.image_url}
+              alt=""
+              aria-hidden="true"
+              decoding="async"
+              className={`absolute inset-0 h-full w-full scale-110 object-cover blur-2xl transition-opacity duration-700 ${
+                overlayVisible ? "opacity-90" : "opacity-0"
+              }`}
+            />
+            <img
+              key={slide.id}
+              src={slide.image_url}
+              alt="Kegiatan warga Gampong Merduati"
+              decoding="async"
+              className={`absolute inset-0 h-full w-full transition-opacity duration-700 ${
+                portrait ? "object-contain" : "object-cover"
+              } ${overlayVisible ? "opacity-100" : "opacity-0"}`}
+              onLoad={(event) => {
+                const el = event.currentTarget;
+                setPortrait(el.naturalWidth < el.naturalHeight);
+                setOverlayVisible(true);
+              }}
+              onError={() => setImageFailed(true)}
+            />
+          </>
         )}
       </div>
-      <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/25 to-black/50 flex items-center justify-center">
-        <div
-          className="text-center px-4 max-w-4xl animate-fade-in-up"
-          style={{ color: textColor, textAlign: textAlignment as any }}
-        >
-          <span className="inline-block text-sm font-bold tracking-[0.2em] uppercase bg-white/15 backdrop-blur-sm px-4 py-1.5 rounded-full mb-4 border border-white/10">
-            {title}
-          </span>
-          <h1 className={`${titleSize} font-black tracking-tight leading-tight drop-shadow-lg`}>
-            {title}
-          </h1>
-          {subtitle && (
-            <p className={`text-base md:text-xl font-light opacity-90 max-w-2xl mx-auto mt-4 leading-relaxed ${textSize === 'sm' ? 'text-sm md:text-base' : textSize === 'lg' ? 'text-lg md:text-2xl' : ''}`}>
-              {subtitle}
-            </p>
+
+      <div className="absolute inset-0 bg-[linear-gradient(94deg,rgba(8,35,61,0.94)_0%,rgba(10,44,76,0.78)_38%,rgba(10,44,76,0.34)_66%,rgba(10,44,76,0.06)_100%)]" />
+      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(8,35,61,0.28)_0%,transparent_30%,transparent_72%,rgba(8,35,61,0.34)_100%)]" />
+
+      <div className="relative mx-auto max-w-[1200px] px-5 pb-24 pt-12 sm:px-6 sm:pb-28 sm:pt-16 lg:px-8 lg:pb-32 lg:pt-20">
+        <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 text-[10.5px] font-bold uppercase tracking-[0.14em] text-white/90 backdrop-blur">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#7DD3FC]" />
+          {language === "id"
+            ? "Badan Usaha Milik Gampong (BUMG) Merduati"
+            : "Village-Owned Enterprise (BUMG) Merduati"}
+        </span>
+
+        <h1 className="mt-5 max-w-[780px] text-[31px] font-extrabold leading-[1.08] tracking-tight text-white sm:text-4xl md:text-[48px]">
+          {language === "id" ? (
+            <>
+              Membangun Ekonomi Mandiri{" "}
+              <span className="text-[#7DD3FC]">Gampong Merduati</span>
+            </>
+          ) : (
+            <>
+              Building an Independent Economy{" "}
+              <span className="text-[#7DD3FC]">for Gampong Merduati</span>
+            </>
           )}
-          {description && (
-            <p className="text-sm md:text-base font-light opacity-80 max-w-2xl mx-auto mt-2 leading-relaxed">
-              {description}
-            </p>
-          )}
-          <div className="flex flex-wrap justify-center gap-4 mt-8">
-            <Link
-              href={buttonLink}
-              className="px-8 py-3 bg-white text-[#1d4e89] font-bold rounded-full shadow-lg hover:shadow-2xl transition-all duration-300 hover:-translate-y-1 hover:scale-105"
-            >
-              {buttonText}
-            </Link>
-            {buttonLink !== "/about" && (
-              <Link
-                href="/program"
-                className="px-8 py-3 bg-transparent border-2 border-white text-white font-bold rounded-full hover:bg-white hover:text-[#1d4e89] transition-all duration-300 hover:-translate-y-1 hover:scale-105"
-              >
-                {language === "id" ? "Program Kami" : "Our Programs"}
-              </Link>
-            )}
-          </div>
+        </h1>
+
+        <p className="mt-4 max-w-[560px] text-[14.5px] leading-relaxed text-white/85 sm:text-base">
+          {language === "id"
+            ? "Menggerakkan potensi desa melalui unit usaha produktif, peternakan, agribisnis, dan pemberdayaan ekonomi warga."
+            : "Mobilizing village potential through productive business units, livestock, agribusiness, and community economic empowerment."}
+        </p>
+
+        <div className="mt-7 flex flex-wrap items-center gap-3">
+          <Link
+            href="/unit-usaha"
+            className="inline-flex items-center gap-2 rounded-lg bg-[#0284C7] px-6 py-3 text-[13.5px] font-semibold text-white shadow-[0_10px_30px_-12px_rgba(2,132,199,0.9)] transition hover:bg-[#026FA8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          >
+            {language === "id" ? "Jelajahi Unit Usaha" : "Explore Business Units"}
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M5 12h14" />
+              <path d="m13 6 6 6-6 6" />
+            </svg>
+          </Link>
+          <Link
+            href="/program"
+            className="inline-flex items-center gap-2 rounded-lg border border-white/70 px-6 py-3 text-[13.5px] font-semibold text-white transition hover:bg-white hover:text-[#0D3B66] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          >
+            {language === "id" ? "Pelajari Program" : "Learn About Programs"}
+          </Link>
         </div>
       </div>
 
-      {slide.credit && (
-        <div className="absolute bottom-20 left-4 md:left-8 z-10">
-          <div className="bg-black/50 backdrop-blur-sm text-white text-[10px] md:text-xs px-3 py-1.5 rounded-full border border-white/10">
-            📷 {slide.credit}
-          </div>
-        </div>
-      )}
-
-      <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex gap-2 z-10">
-        {slides.map((_, index) => (
-          <button
-            key={index}
-            onClick={() => setCurrentSlide(index)}
-            className={`w-2.5 h-2.5 rounded-full transition-all duration-300 ${
-              index === currentSlide ? "bg-white w-8" : "bg-white/40 hover:bg-white/70"
-            }`}
-          />
-        ))}
-      </div>
-
-      {slides.length > 1 && (
-        <div className="absolute bottom-8 right-4 z-10 rounded-full bg-black/35 px-3 py-1 text-xs font-bold text-white backdrop-blur-sm">
-          {currentSlide + 1} / {slides.length}
-        </div>
-      )}
-
-      {slides.length > 1 && (
-        <>
-          <button
-            type="button"
-            aria-label="Slide sebelumnya"
-            onClick={() => setCurrentSlide((previous) => (previous - 1 + slides.length) % slides.length)}
-            className="absolute left-4 top-1/2 z-10 -translate-y-1/2 rounded-full bg-black/30 px-4 py-3 text-xl text-white backdrop-blur-sm transition hover:bg-black/50"
-          >
-            ‹
-          </button>
-          <button
-            type="button"
-            aria-label="Slide berikutnya"
-            onClick={() => setCurrentSlide((previous) => (previous + 1) % slides.length)}
-            className="absolute right-4 top-1/2 z-10 -translate-y-1/2 rounded-full bg-black/30 px-4 py-3 text-xl text-white backdrop-blur-sm transition hover:bg-black/50"
-          >
-            ›
-          </button>
-        </>
-      )}
     </section>
   );
 }

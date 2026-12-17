@@ -1,7 +1,9 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useLanguage } from "@/context/LanguageContext";
+import { supabase } from "@/lib/supabaseClient";
 
 /**
  * Footer global (dipasang di root layout sehingga tampil di SEMUA halaman,
@@ -18,6 +20,29 @@ interface FooterLink {
 export default function Footer() {
   const { language } = useLanguage();
 
+  // Ambil visi & misi dari tabel yang sama dengan /profil-bumg (public.bumg_profile, id = 1)
+  // agar footer selalu selaras dengan halaman profil BUMG.
+  const [profile, setProfile] = useState<{ vision?: string | null; mission?: string | null } | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      const { data } = await supabase
+        .from("bumg_profile")
+        .select("vision, mission")
+        .eq("id", 1)
+        .maybeSingle();
+      if (!active) return;
+      if (data) {
+        setProfile(data as { vision?: string | null; mission?: string | null });
+      }
+    }
+    void load();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const groups: { title: string; links: FooterLink[] }[] =
     language === "id"
       ? [
@@ -27,6 +52,7 @@ export default function Footer() {
               { label: "Tentang Kami", href: "/tentang" },
               { label: "Visi & Misi", href: "/vision" },
               { label: "Struktur Organisasi", href: "/struktur-organisasi" },
+              { label: "Dokumen Kelembagaan", href: "/profil-bumg#dokumen-publik" },
               { label: "Transparansi", href: "/transparansi" },
             ],
           },
@@ -36,6 +62,7 @@ export default function Footer() {
               { label: "Program", href: "/program" },
               { label: "Inisiatif", href: "/inisiatif" },
               { label: "Dampak Kami", href: "/dampak" },
+              { label: "Monitoring & Evaluasi", href: "/monitoring" },
               { label: "Wilayah Kerja", href: "/dampak/wilayah-kerja" },
             ],
           },
@@ -64,6 +91,7 @@ export default function Footer() {
               { label: "About Us", href: "/tentang" },
               { label: "Vision & Mission", href: "/vision" },
               { label: "Organizational Structure", href: "/struktur-organisasi" },
+              { label: "Institutional Documents", href: "/profil-bumg#dokumen-publik" },
               { label: "Transparency", href: "/transparansi" },
             ],
           },
@@ -73,6 +101,7 @@ export default function Footer() {
               { label: "Programs", href: "/program" },
               { label: "Initiatives", href: "/inisiatif" },
               { label: "Our Impact", href: "/dampak" },
+              { label: "Monitoring & Evaluation", href: "/monitoring" },
               { label: "Work Areas", href: "/dampak/wilayah-kerja" },
             ],
           },
@@ -96,32 +125,41 @@ export default function Footer() {
         ];
 
   return (
-    <footer className="bg-[#0f2c4d] text-gray-300 mt-auto">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-8">
+    <footer className="mt-auto bg-[#0A2540] text-slate-300">
+      <div className="mx-auto max-w-6xl px-4 pt-12 pb-28 sm:px-6 sm:pb-12 lg:px-8">
+        <div className="grid grid-cols-2 gap-8 md:grid-cols-4 lg:grid-cols-5">
           {/* Identitas */}
-          <div className="col-span-2 md:col-span-4 lg:col-span-1 space-y-3">
-            <div className="flex items-center gap-2">
+          <div className="col-span-2 space-y-3 md:col-span-4 lg:col-span-1">
+            <div className="flex items-center gap-2.5">
               <img
-                src="/timangsimbol.png"
-                alt="Logo LSM Timang"
-                className="h-8 w-auto object-contain"
+                src="/bumg-merduati-logo.png"
+                alt="Logo BUMG Taman Siswa Merduati"
+                className="h-10 w-10 shrink-0 object-contain"
                 loading="lazy"
                 decoding="async"
               />
-              <span className="font-bold text-white text-sm">LSM Timang</span>
+              <span className="text-sm font-extrabold tracking-tight text-white">BUMG Taman Siswa Merduati</span>
             </div>
-            <p className="text-xs leading-relaxed text-gray-400">
+            <p className="text-xs leading-relaxed text-white/55">
               {language === "id"
-                ? "Kolaborasi - Berkelanjutan - Inklusi - Resiliensi. Mendukung pemulihan pasca bencana dan pemberdayaan masyarakat di Aceh."
-                : "Collaboration - Sustainable - Inclusive - Resilience. Supporting post-disaster recovery and community empowerment in Aceh."}
+                ? "Digitalisasi Usaha, Transparansi, dan Kemandirian Ekonomi Gampong"
+                : "Business Digitalization, Transparency, and Gampong Economic Independence"}
+            </p>
+            {/* Ringkasan Visi (disinkronkan dengan /profil-bumg via bumg_profile) */}
+            <p className="text-[11px] leading-relaxed text-white/40 mt-1">
+              {language === "id"
+                ? `Visi: ${profile?.vision ?? "Masyarakat tangguh, mandiri, inklusif, berkeadilan melalui kolaborasi."}`
+                : `Vision: ${profile?.vision ?? "Resilient, independent, inclusive society through collaboration."}`}
+            </p>
+            <p className="text-[11px] leading-relaxed text-white/40">
+              Kec. Kutaraja, Banda Aceh — Pidie Jaya, Aceh
             </p>
           </div>
 
           {/* Tautan cepat */}
           {groups.map((group) => (
             <nav key={group.title} aria-label={group.title}>
-              <h2 className="text-xs font-bold text-white uppercase tracking-wider mb-3">
+              <h2 className="mb-3 text-[11px] font-bold uppercase tracking-[0.12em] text-white/90">
                 {group.title}
               </h2>
               <ul className="space-y-2">
@@ -129,7 +167,7 @@ export default function Footer() {
                   <li key={link.href}>
                     <Link
                       href={link.href}
-                      className="text-xs hover:text-white hover:underline transition-colors"
+                      className="text-xs text-white/60 transition-colors hover:text-white hover:underline"
                     >
                       {link.label}
                     </Link>
@@ -140,16 +178,12 @@ export default function Footer() {
           ))}
         </div>
 
-        <div className="border-t border-white/10 mt-10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <p className="text-[11px] text-gray-400">
-            &copy; {new Date().getFullYear()} Yayasan Timang / LSM Timang.{" "}
+        <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-white/10 pt-6 sm:flex-row">
+          <p className="text-[11px] text-white/45">
+            &copy; {new Date().getFullYear()} BUMG Taman Siswa Merduati.{" "}
             {language === "id" ? "Hak cipta dilindungi." : "All rights reserved."}
           </p>
-          <p className="text-[11px] text-gray-500">
-            {language === "id"
-              ? "Aceh, Indonesia"
-              : "Aceh, Indonesia"}
-          </p>
+          <p className="text-[11px] text-white/45">Aceh, Indonesia</p>
         </div>
       </div>
     </footer>

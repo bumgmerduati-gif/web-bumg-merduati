@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabaseClient";
+import { uploadMedia } from "@/lib/uploadMedia";
 
 interface SiteSetting {
   key: string;
@@ -18,6 +19,7 @@ export default function LogoManager() {
   const [fileSimbol, setFileSimbol] = useState<File | null>(null);
   const [fileFont, setFileFont] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
+  const [settingsLoaded, setSettingsLoaded] = useState(false);
 
   async function fetchSettings() {
     const { data, error } = await supabase
@@ -27,6 +29,8 @@ export default function LogoManager() {
 
     if (error) {
       console.error("Gagal mengambil setting:", error);
+      setSettingsLoaded(false);
+      setUploadStatus({ type: 'error', text: 'Gagal memuat pengaturan lama. Simpan diblokir agar tidak menimpa data.' });
       return;
     }
 
@@ -35,15 +39,14 @@ export default function LogoManager() {
       if (item.key === "logo_font") setLogoFont(item.value);
       if (item.key === "tagline") setTagline(item.value);
     });
+    setSettingsLoaded(true);
   }
 
   useEffect(() => {
     fetchSettings();
   }, []);
 
-  const uploadFile = async (file: File, folder: string): Promise<string> => {
-    const fileName = `logos/${folder}_${Date.now()}_${file.name.replace(/\s+/g, '_')}`;
-    
+  const uploadFile = async (file: File, _folder: string): Promise<string> => {
     let progress = 0;
     const progressInterval = setInterval(() => {
       progress += 10;
@@ -53,16 +56,13 @@ export default function LogoManager() {
     }, 200);
 
     try {
-      // Logo sengaja TIDAK lewat optimizeImage: jaga ketajaman teks/logo
-      // merek (dan file logo biasanya kecil sehingga tidak jadi beban).
-      const { error } = await supabase.storage.from("media").upload(fileName, file);
+      // Logo sengaja TIDAK dikompres: jaga ketajaman teks/logo merek
+      // (dan file logo biasanya kecil sehingga tidak jadi beban).
+      // PNG/JPG/WebP masuk ke hosting cPanel; SVG tetap fallback Supabase.
+      const publicUrl = await uploadMedia(file, "media", { optimize: false });
       clearInterval(progressInterval);
-      
-      if (error) throw error;
-      
       setUploadProgress(100);
-      const { data } = supabase.storage.from("media").getPublicUrl(fileName);
-      return data.publicUrl;
+      return publicUrl;
     } catch (err) {
       clearInterval(progressInterval);
       throw err;
@@ -71,7 +71,12 @@ export default function LogoManager() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
+    if (!settingsLoaded) {
+      setUploadStatus({ type: 'error', text: 'Pengaturan lama belum berhasil dimuat. Simpan diblokir agar tidak menimpa data.' });
+      return;
+    }
+
     setLoading(true);
     setIsUploading(true);
     setUploadProgress(0);
@@ -156,9 +161,9 @@ export default function LogoManager() {
 
       {uploadStatus && (
         <div className={`p-3 rounded-lg text-sm ${
-          uploadStatus.type === 'success' ? 'bg-green-100 text-green-700' :
+          uploadStatus.type === 'success' ? 'bg-[#DBEAFE] text-[#1565C0]' :
           uploadStatus.type === 'error' ? 'bg-red-100 text-red-700' :
-          'bg-blue-100 text-blue-700'
+          'bg-[#DBEAFE] text-[#1565C0]'
         }`}>
           {uploadStatus.text}
         </div>
@@ -169,7 +174,7 @@ export default function LogoManager() {
           <div className="w-full bg-gray-200 rounded-full h-2.5">
             <div 
               className={`h-2.5 rounded-full transition-all duration-300 ${
-                uploadProgress === 100 ? 'bg-green-600' : 'bg-blue-600'
+                uploadProgress === 100 ? 'bg-[#1565C0]' : 'bg-[#1565C0]'
               }`}
               style={{ width: `${uploadProgress}%` }}
             ></div>
@@ -180,10 +185,10 @@ export default function LogoManager() {
 
       <form onSubmit={handleSubmit} className="space-y-6">
         <div className="border border-gray-200 rounded-xl p-6 bg-gray-50 flex flex-col items-center">
-          <p className="text-sm font-medium text-[#1d4e89] text-center">
+          <p className="text-sm font-medium text-[#1565C0] text-center">
             {tagline || 'Kolaborasi - Berkelanjutan - Inklusi - Resiliensi'}
           </p>
-          <p className="text-[10px] text-gray-400 mt-1">Preview tagline branding</p>
+          <p className="text-[10px] text-gray-500 mt-1">Preview tagline branding</p>
         </div>
 
         <div>
@@ -195,12 +200,12 @@ export default function LogoManager() {
             className="w-full text-xs text-gray-500 border rounded-lg p-2"
             disabled={isUploading}
           />
-          <p className="text-[10px] text-gray-400 mt-1">Ukuran ideal: 40-60px tinggi. Format PNG/SVG.</p>
+          <p className="text-[10px] text-gray-500 mt-1">Ukuran ideal: 40-60px tinggi. Format PNG/SVG.</p>
           {fileSimbol && (
-            <p className="text-[10px] text-green-600 mt-1">📎 {fileSimbol.name} siap diupload</p>
+            <p className="text-[10px] text-[#1565C0] mt-1">📎 {fileSimbol.name} siap diupload</p>
           )}
           {logoSimbol && !fileSimbol && (
-            <p className="text-[10px] text-gray-400 mt-1">Logo saat ini: {logoSimbol.split('/').pop()}</p>
+            <p className="text-[10px] text-gray-500 mt-1">Logo saat ini: {logoSimbol.split('/').pop()}</p>
           )}
         </div>
 
@@ -213,12 +218,12 @@ export default function LogoManager() {
             className="w-full text-xs text-gray-500 border rounded-lg p-2"
             disabled={isUploading}
           />
-          <p className="text-[10px] text-gray-400 mt-1">Ukuran ideal: 40-60px tinggi. Format PNG/SVG.</p>
+          <p className="text-[10px] text-gray-500 mt-1">Ukuran ideal: 40-60px tinggi. Format PNG/SVG.</p>
           {fileFont && (
-            <p className="text-[10px] text-green-600 mt-1">📎 {fileFont.name} siap diupload</p>
+            <p className="text-[10px] text-[#1565C0] mt-1">📎 {fileFont.name} siap diupload</p>
           )}
           {logoFont && !fileFont && (
-            <p className="text-[10px] text-gray-400 mt-1">Logo saat ini: {logoFont.split('/').pop()}</p>
+            <p className="text-[10px] text-gray-500 mt-1">Logo saat ini: {logoFont.split('/').pop()}</p>
           )}
         </div>
 
@@ -232,13 +237,13 @@ export default function LogoManager() {
             placeholder="Kolaborasi - Berkelanjutan - Inklusi - Resiliensi"
             disabled={isUploading}
           />
-          <p className="text-[10px] text-gray-400 mt-1">Akan muncul di bawah logo di navbar.</p>
+          <p className="text-[10px] text-gray-500 mt-1">Akan muncul di bawah logo di navbar.</p>
         </div>
 
         <button
           type="submit"
           disabled={loading || isUploading}
-          className="bg-[#1d4e89] text-white font-bold text-sm px-6 py-2 rounded-lg hover:bg-[#153a66] disabled:opacity-50 transition-colors w-full md:w-auto"
+          className="bg-[#1565C0] text-white font-bold text-sm px-6 py-2 rounded-lg hover:bg-[#142D4E] disabled:opacity-50 transition-colors w-full md:w-auto"
         >
           {isUploading ? `Mengupload... ${uploadProgress}%` : loading ? 'Menyimpan...' : 'Simpan Logo & Branding'}
         </button>

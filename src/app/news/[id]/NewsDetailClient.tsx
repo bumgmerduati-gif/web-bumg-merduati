@@ -3,6 +3,8 @@
 import React, { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import Link from "next/link";
+import MediaGallery from "@/components/MediaGallery";
+import { mediaFromPost } from "@/lib/newsAutomation";
 
 interface Post {
   id: number;
@@ -10,6 +12,7 @@ interface Post {
   content: string;
   image_url: string;
   created_at: string;
+  media?: unknown;
 }
 
 interface NewsDetailProps {
@@ -34,25 +37,27 @@ export default function NewsDetailClient({ id }: NewsDetailProps) {
   if (!post) return <div className="min-h-screen flex items-center justify-center text-xs text-gray-500">Berita tidak ditemukan.</div>;
 
   return (
-    <main className="min-h-screen bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-3xl mx-auto bg-white rounded-2xl p-6 sm:p-10 border border-gray-200 shadow-sm space-y-6">
-        <Link href="/news" className="text-xs font-bold text-[#1d4e89] hover:underline inline-block">&larr; Kembali ke Kabar & Kegiatan</Link>
+        <Link href="/news" className="text-xs font-bold text-[#026FA8] hover:underline inline-block">&larr; Kembali ke Kabar & Kegiatan</Link>
         
         <div className="space-y-2">
-          <span className="text-xs text-[#ff5722] font-bold">
+          <span className="text-xs text-[#026FA8] font-bold">
             {new Date(post.created_at).toLocaleDateString("id-ID", { day: 'numeric', month: 'long', year: 'numeric' })}
           </span>
           <h1 className="text-2xl sm:text-3xl font-black text-gray-900 leading-tight">{post.title}</h1>
         </div>
 
-        {post.image_url && (
-          <img src={post.image_url} alt={post.title} className="w-full h-80 object-cover rounded-xl" loading="lazy" decoding="async" />
-        )}
+        <MediaGallery
+          items={mediaFromPost(post as { image_url?: unknown; media?: unknown })}
+          alt={post.title}
+          className="rounded-xl overflow-hidden"
+        />
 
         <div className="prose max-w-none text-sm text-gray-700 leading-relaxed whitespace-pre-line border-t pt-6">
           {post.content}
         </div>
       </div>
-    </main>
+    </div>
   );
 }
