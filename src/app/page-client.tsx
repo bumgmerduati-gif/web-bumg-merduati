@@ -104,7 +104,7 @@ export function HomePageClient() {
 
   const address = profile?.address ?? "Jl. Hasan Saleh, Gampong Merduati, Kutaraja, Banda Aceh";
   const phone = profile?.phone ?? "0812-788-9999";
-  const email = profile?.email ?? "bumgmerduati@gmail.com";
+  const email = profile?.email ?? "info@bumgmerduati.com";
 
   return (
     <div className="overflow-x-hidden bg-[#F5F7FA]">

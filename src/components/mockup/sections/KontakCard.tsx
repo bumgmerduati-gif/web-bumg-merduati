@@ -40,7 +40,7 @@ export default function KontakCard() {
           <span className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-md bg-[#E6F2FB] text-[#0284C7]">
             <Mail className="h-3 w-3" aria-hidden="true" />
           </span>
-          <div className="leading-relaxed">bumg.merduati@gmail.com</div>
+          <div className="leading-relaxed">info@bumgmerduati.com</div>
         </div>
       </dl>
       <a

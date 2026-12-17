@@ -55,7 +55,7 @@ function cleanValue(value: unknown): string {
 }
 
 /** Email default yang selaras dengan halaman beranda dan /profil-bumg/. */
-const DEFAULT_EMAIL = "bumgmerduati@gmail.com";
+const DEFAULT_EMAIL = "info@bumgmerduati.com";
 
 function sanitizeInfo(raw: Partial<CompanyInfo>): CompanyInfo {
   return {
