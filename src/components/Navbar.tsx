@@ -47,6 +47,7 @@ export default function Navbar() {
   const [timestamp, setTimestamp] = useState<number>(0);
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const mobileMenuRef = useRef<HTMLDivElement>(null);
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Menu structure
@@ -232,10 +233,13 @@ export default function Navbar() {
     }
   };
 
-  // Close dropdown when clicking outside
+  // Close dropdown when clicking outside (desktop maupun menu mobile).
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+      const target = event.target as Node;
+      const insideDesktop = dropdownRef.current?.contains(target) ?? false;
+      const insideMobile = mobileMenuRef.current?.contains(target) ?? false;
+      if (!insideDesktop && !insideMobile) {
         setOpenDropdown(null);
       }
     };
@@ -436,7 +440,10 @@ export default function Navbar() {
 
         {/* Mobile Menu */}
         {isMenuOpen && (
-          <div className="lg:hidden max-h-[calc(100dvh-86px)] overflow-y-auto overscroll-contain py-4 border-t border-slate-200 space-y-3">
+          <div
+            ref={mobileMenuRef}
+            className="lg:hidden max-h-[calc(100dvh-86px)] overflow-y-auto overscroll-contain py-4 border-t border-slate-200 space-y-3"
+          >
             {currentMenu.map((item, index) => renderMenuItem(item, index, true))}
             <Link
               href="/kontak"

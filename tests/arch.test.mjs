@@ -735,6 +735,11 @@ test("menu mobile Navbar tampil dan terbaca (bukan teks putih di latar putih)", 
   // Submenu mobile: kontainer dengan border kiri + teks gelap di latar putih.
   assert.match(navbar, /relative ml-3 mt-1 space-y-0\.5 border-l-2 border-slate-200 pl-2/);
   assert.match(navbar, /isMobile\s*\n\s*\? isActive\s*\n\s*\? "bg-\[#E6F2FB\] font-semibold text-\[#0A2540\]"/);
+  // Klik di dalam menu mobile tidak boleh dianggap "klik di luar" — kalau tidak,
+  // submenu tertutup saat mousedown dan tautannya tidak pernah menerima click.
+  assert.match(navbar, /const mobileMenuRef = useRef<HTMLDivElement>\(null\)/);
+  assert.match(navbar, /insideMobile = mobileMenuRef\.current\?\.contains\(target\)/);
+  assert.match(navbar, /ref=\{mobileMenuRef\}/);
   assert.ok(
     !/isMobile\s*\?\s*"relative pl-4 mt-1/.test(navbar),
     "submenu mobile masih memakai kontainer lama tanpa warna latar"
