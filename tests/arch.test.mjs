@@ -719,6 +719,19 @@ test("admin redesign: shell + reusable table + dashboard + responsive scope", ()
   assert.match(css, /prefers-reduced-motion/);
 });
 
+test("menu mobile Navbar tampil dan terbaca (bukan teks putih di latar putih)", () => {
+  const navbar = src("src/components/Navbar.tsx");
+  // Tautan langsung (Berita/Galeri/Kontak) harus block agar tidak menempel satu baris.
+  assert.match(navbar, /block w-full rounded-lg px-3 py-2 text-sm font-medium/);
+  // Submenu mobile: kontainer dengan border kiri + teks gelap di latar putih.
+  assert.match(navbar, /relative ml-3 mt-1 space-y-0\.5 border-l-2 border-slate-200 pl-2/);
+  assert.match(navbar, /isMobile\s*\n\s*\? isActive\s*\n\s*\? "bg-\[#E6F2FB\] font-semibold text-\[#0A2540\]"/);
+  assert.ok(
+    !/isMobile\s*\?\s*"relative pl-4 mt-1/.test(navbar),
+    "submenu mobile masih memakai kontainer lama tanpa warna latar"
+  );
+});
+
 test("menu publik terhubung + contact_messages + monitoring evaluasi publik aman", () => {
   const navbar = src("src/components/Navbar.tsx");
   const footer = src("src/components/Footer.tsx");

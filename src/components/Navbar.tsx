@@ -219,6 +219,19 @@ export default function Navbar() {
     setOpenDropdown(openDropdown === label ? null : label);
   };
 
+  const closeMobileMenu = () => {
+    setIsMenuOpen(false);
+    setOpenDropdown(null);
+  };
+
+  const toggleMobileMenu = () => {
+    if (isMenuOpen) {
+      closeMobileMenu();
+    } else {
+      setIsMenuOpen(true);
+    }
+  };
+
   // Close dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -244,16 +257,26 @@ export default function Navbar() {
           onMouseLeave={!isMobile ? handleDropdownLeave : undefined}
         >
           <button
+            type="button"
             onClick={() => isMobile && toggleDropdown(item.label)}
-            className={`flex items-center gap-1 whitespace-nowrap text-xs xl:text-sm font-medium transition-colors ${
-              hasActiveSub || (pathname && item.submenu.some((s) => pathname === pathOnly(s.href)))
-                ? "text-[#0A2540] font-semibold"
-                : "text-slate-600 hover:text-[#0A2540]"
-            }`}
+            aria-expanded={isMobile ? isOpen : undefined}
+            className={
+              isMobile
+                ? `flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors ${
+                    hasActiveSub
+                      ? "bg-[#E6F2FB] font-semibold text-[#0A2540]"
+                      : "text-slate-700 hover:bg-slate-50 hover:text-[#0A2540]"
+                  }`
+                : `flex items-center gap-1 whitespace-nowrap text-xs xl:text-sm font-medium transition-colors ${
+                    hasActiveSub || (pathname && item.submenu.some((s) => pathname === pathOnly(s.href)))
+                      ? "text-[#0A2540] font-semibold"
+                      : "text-slate-600 hover:text-[#0A2540]"
+                  }`
+            }
           >
             {item.label}
             <svg
-              className={`w-3 h-3 transition-transform ${isOpen ? "rotate-180" : ""}`}
+              className={`${isMobile ? "h-4 w-4" : "h-3 w-3"} transition-transform ${isOpen ? "rotate-180" : ""}`}
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -265,11 +288,11 @@ export default function Navbar() {
           {/* Dropdown */}
           {(isOpen || (!isMobile && openDropdown === item.label)) && (
             <div
-              className={`${
+              className={
                 isMobile
-                  ? "relative pl-4 mt-1 space-y-1"
+                  ? "relative ml-3 mt-1 space-y-0.5 border-l-2 border-slate-200 pl-2"
                   : "absolute left-0 mt-2 w-56 bg-[#0A2540] rounded-lg shadow-lg border border-white/10 py-2 z-50"
-              }`}
+              }
             >
               {item.submenu.map((sub, idx) => {
                 const isActive = pathname === pathOnly(sub.href);
@@ -277,13 +300,17 @@ export default function Navbar() {
                   <Link
                     key={idx}
                     href={sub.href}
-                    className={`block px-4 py-2 text-sm transition-colors ${
-                      isActive
-                        ? "bg-white/10 text-white font-medium"
-                        : "text-white/85 hover:bg-white/10 hover:text-white"
+                    className={`block rounded-md px-3 py-2 text-sm transition-colors ${
+                      isMobile
+                        ? isActive
+                          ? "bg-[#E6F2FB] font-semibold text-[#0A2540]"
+                          : "text-slate-600 hover:bg-slate-50 hover:text-[#0A2540]"
+                        : isActive
+                          ? "bg-white/10 text-white font-medium"
+                          : "text-white/85 hover:bg-white/10 hover:text-white"
                     }`}
                     onClick={() => {
-                      if (isMobile) setOpenDropdown(null);
+                      if (isMobile) closeMobileMenu();
                       setIsMenuOpen(false);
                     }}
                   >
@@ -299,6 +326,22 @@ export default function Navbar() {
 
     // Direct link
     const isActive = pathname === pathOnly(item.href || "") || pathname === item.href;
+    if (isMobile) {
+      return (
+        <Link
+          key={index}
+          href={item.href || "#"}
+          className={`block w-full rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+            isActive
+              ? "bg-[#E6F2FB] font-semibold text-[#0A2540]"
+              : "text-slate-700 hover:bg-slate-50 hover:text-[#0A2540]"
+          }`}
+          onClick={closeMobileMenu}
+        >
+          {item.label}
+        </Link>
+      );
+    }
     return (
       <Link
         key={index}
@@ -306,7 +349,6 @@ export default function Navbar() {
         className={`whitespace-nowrap text-xs xl:text-sm font-medium transition-colors ${
           isActive ? "text-[#0A2540] font-semibold" : "text-slate-600 hover:text-[#0A2540]"
         }`}
-        onClick={() => setIsMenuOpen(false)}
       >
         {item.label}
       </Link>
@@ -376,7 +418,8 @@ export default function Navbar() {
 
           {/* Mobile Menu Button */}
           <button
-            onClick={() => setIsMenuOpen(!isMenuOpen)}
+            type="button"
+            onClick={toggleMobileMenu}
             aria-label={isMenuOpen ? "Tutup menu" : "Buka menu"}
             aria-expanded={isMenuOpen}
             className="grid h-10 w-10 place-items-center rounded-lg border border-slate-200 text-[#0A2540] transition hover:bg-slate-50 lg:hidden"
@@ -393,20 +436,21 @@ export default function Navbar() {
 
         {/* Mobile Menu */}
         {isMenuOpen && (
-          <div className="lg:hidden py-4 border-t border-slate-200 space-y-3">
+          <div className="lg:hidden max-h-[calc(100dvh-86px)] overflow-y-auto overscroll-contain py-4 border-t border-slate-200 space-y-3">
             {currentMenu.map((item, index) => renderMenuItem(item, index, true))}
             <Link
               href="/kontak"
-              className="block w-full text-center bg-[#0284C7] text-white hover:bg-[#0A2540] font-semibold py-2.5 px-4 rounded-lg text-xs xl:text-sm mb-3"
-              onClick={() => setIsMenuOpen(false)}
+              className="block w-full text-center bg-[#0284C7] text-white hover:bg-[#0A2540] font-semibold py-2.5 px-4 rounded-lg text-sm mb-3"
+              onClick={closeMobileMenu}
             >
               {language === "id" ? "Hubungi Kami" : "Contact Us"}
             </Link>
             <div className="flex items-center gap-2 pt-2 border-t border-slate-200">
               <button
+                type="button"
                 onClick={() => {
                   setLanguage("id");
-                  setIsMenuOpen(false);
+                  closeMobileMenu();
                 }}
                 className={`text-xs font-bold px-4 py-1 rounded-full transition-colors ${
                   language === "id"
@@ -417,9 +461,10 @@ export default function Navbar() {
                 ID
               </button>
               <button
+                type="button"
                 onClick={() => {
                   setLanguage("en");
-                  setIsMenuOpen(false);
+                  closeMobileMenu();
                 }}
                 className={`text-xs font-bold px-4 py-1 rounded-full transition-colors ${
                   language === "en"
