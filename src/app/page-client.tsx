@@ -53,6 +53,9 @@ export function HomePageClient() {
 
   // Data yang disamakan dengan /profil-bumg dan /unit-usaha.
   const [profile, setProfile] = useState<BumgProfile | null>(null);
+  // Email kontak diambil dari tabel yang sama dengan halaman /kontak (public.company_info, id = 1)
+  // agar kotak kontak di homepage selalu selaras dengan halaman kontak.
+  const [contactEmail, setContactEmail] = useState<string | null>(null);
   const [units, setUnits] = useState<BusinessUnit[]>([]);
 
   useEffect(() => {
@@ -82,6 +85,17 @@ export function HomePageClient() {
         setProfile(profileRes.data as BumgProfile);
       }
 
+      // 2b. Email kontak dari company_info — identik dengan halaman /kontak
+      const contactRes = await supabase
+        .from("company_info")
+        .select("email")
+        .eq("id", 1)
+        .maybeSingle();
+      if (!active) return;
+      if (contactRes.data) {
+        setContactEmail(contactRes.data.email ?? null);
+      }
+
       // 3. Daftar unit usaha aktif dari business_units — identik dengan /unit-usaha
       const unitsRes = await supabase
         .from("business_units")
@@ -104,7 +118,7 @@ export function HomePageClient() {
 
   const address = profile?.address ?? "Jl. Hasan Saleh, Gampong Merduati, Kutaraja, Banda Aceh";
   const phone = profile?.phone ?? "0812-788-9999";
-  const email = profile?.email ?? "info@bumgmerduati.com";
+  const email = contactEmail ?? profile?.email ?? "info@bumgmerduati.com";
 
   return (
     <div className="overflow-x-hidden bg-[#F5F7FA]">
