@@ -302,6 +302,15 @@ test("halaman publik utama punya server wrapper metadata (client page dipecah)",
   assert.match(src("src/app/login/page.tsx"), /robots:\s*{\s*index:\s*false/);
 });
 
+test("tombol login admin tidak tampil di halaman publik", () => {
+  const button = src("src/components/AdminFloatingButton.tsx");
+  // Tanpa sesi: tidak merender tautan apa pun (termasuk /login).
+  assert.match(button, /if \(!session\)\s*\{\s*return null;/);
+  assert.ok(!button.includes('href="/login"'), "tombol Login publik masih ada");
+  // Dengan sesi: tetap ada pintasan ke panel admin.
+  assert.ok(button.includes('href="/admin"'), "pintasan Panel Admin hilang");
+});
+
 test("gambar publik memakai loading lazy + decoding async (Core Web Vitals)", () => {
   const files = [
     "src/app/galeri/GalleryPageClient.tsx",
