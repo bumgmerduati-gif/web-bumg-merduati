@@ -1,0 +1,18 @@
+# Folder upload gambar: hanya boleh berisi berkas statis (gambar).
+# Cegah direktori listing dan eksekusi skrip seandainya ada file berbahaya lolos.
+Options -Indexes -ExecCGI
+
+<IfModule mod_mime.c>
+  RemoveHandler .php .phtml .php3 .php4 .php5 .php7 .phar .pl .py .cgi .sh
+  RemoveType .php .phtml .php3 .php4 .php5 .php7 .phar .pl .py .cgi .sh
+</IfModule>
+
+<FilesMatch "\.(?i:php|phtml|php[0-9]|phar|pl|py|cgi|sh|shtml)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
