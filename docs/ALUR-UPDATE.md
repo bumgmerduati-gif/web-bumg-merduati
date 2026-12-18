@@ -7,10 +7,19 @@
 
 - Situs live: `https://bumgmerduati.com`
 - Admin: `https://bumgmerduati.com/admin`
-- Hosting: **DomaiNesia cPanel** (user `bumgmerd`, folder `public_html`)
+- Hosting: **DomaiNesia cPanel — Hosting Nimbus Go** (server `padova.id.rapidplex.com`, IP `202.155.137.52`)
+  - cPanel user: `bumgmerd` (home `/home/bumgmerd`)
+  - Document root domain: `/home/bumgmerd/public_html`
+  - Akun FTP deploy untuk GitHub Actions: **`deploy@bumgmerduati.com`** → path `/home/bumgmerd/public_html`
+    (FTP root langsung berada di dalam `public_html`)
 - Database/konten: **Supabase cloud** (`cumuajyvmoactlaozedc.supabase.co`)
 - Upload gambar: PHP `public_html/api/upload.php` + token di
   `/home/bumgmerd/bumg-upload-config.php`
+
+> ⚠️ **Jangan memakai akun FTP lain** yang path-nya bukan `/home/bumgmerd/public_html`
+> (mis. akun lama `admin@bumgmerduati.com` yang menunjuk ke
+> `/home/bumgmerd/bumgmerduati.com/public_html`). Akun seperti itu membuat upload
+> bersarang ke `.../public_html/public_html` dan situs live tidak berubah.
 
 ---
 
@@ -92,17 +101,24 @@ Alur kerja:
    `FTP_HOST`, `FTP_USER`, `FTP_PASS`, `NEXT_PUBLIC_SUPABASE_URL`,
    `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_UPLOAD_TOKEN`, opsional
    `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_N8N_WEBHOOK_URL`, `NEXT_PUBLIC_N8N_WEBHOOK_TOKEN`.
+   - `FTP_USER` = `deploy@bumgmerduati.com` (akun FTP dengan path `/home/bumgmerd/public_html`).
+   - Disarankan set **Repository variable** `FTP_SERVER_DIR=/` agar target upload pasti
+     (akun FTP deploy sudah ter-chroot langsung di `public_html`).
 2. Commit lalu push ke `main`:
    ```bash
    git add -A && git commit -m "deskripsi perubahan"
    git push origin main
    ```
 3. Pantau tab **Actions → Deploy to Domainesia**. Workflow membuat `.env.production` dari
-   secrets, menjalankan `npm run build:prod`, sync FTP, lalu memverifikasi
-   `https://bumgmerduati.com/deploy-version.txt` sama dengan commit yang di-deploy.
+   secrets, menjalankan `npm run build:prod`, menjalankan **preflight FTP** (membatalkan
+   upload bila folder tujuan tidak berisi `index.html` + `_next`/`.htaccess`), sync FTP,
+   lalu memverifikasi `https://bumgmerduati.com/deploy-version.txt` sama dengan commit
+   yang di-deploy.
 4. Bila langkah verifikasi gagal, berarti file sudah ter-upload tetapi bukan ke dokumen root
-   situs live. Periksa akun/host FTP; bila folder tujuan perlu dipaksa, set repository
-   variable `FTP_SERVER_DIR` (mis. `/public_html/` atau `/`).
+   situs live. Periksa akun/host FTP dan folder tujuan; bila folder tujuan perlu dipaksa,
+   set repository variable `FTP_SERVER_DIR` (untuk akun deploy sekarang: `/`). Untuk
+   deployment pertama ke folder yang benar-benar kosong, set sementara
+   `FTP_ALLOW_EMPTY_TARGET=1`.
 
 ### Manual (cadangan)
 
@@ -174,3 +190,7 @@ Lalu:
 5. Satu perbaikan = satu commit dengan pesan jelas (bila memakai git).
 6. Simpan zip rilis lama untuk rollback.
 7. Domain, SSL (Let's Encrypt), email (`info@bumgmerduati.com`), dan DNS dikelola di cPanel DomaiNesia.
+8. Setiap push ke `main` wajib dicek di tab **Actions** sampai langkah verifikasi live hijau.
+9. Jangan memakai/mengganti `FTP_USER` ke akun yang path-nya bukan `/home/bumgmerd/public_html`.
+   Jangan menempelkan password/token ke chat, issue, atau commit — simpan hanya di GitHub Secrets.
+10. Ganti password FTP/token secara berkala (cPanel → FTP Accounts → Change Password, lalu update secret `FTP_PASS`).

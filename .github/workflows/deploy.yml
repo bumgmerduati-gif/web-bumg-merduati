@@ -77,6 +77,7 @@ jobs:
           FTP_USER: ${{ secrets.FTP_USER }}
           FTP_PASS: ${{ secrets.FTP_PASS }}
           FTP_SERVER_DIR_OVERRIDE: ${{ vars.FTP_SERVER_DIR }}
+          FTP_ALLOW_EMPTY_TARGET_OVERRIDE: ${{ vars.FTP_ALLOW_EMPTY_TARGET }}
         run: |
           python3 - <<'PY'
           import ftplib
@@ -87,9 +88,11 @@ jobs:
           user = (os.environ.get("FTP_USER") or "").strip()
           password = os.environ.get("FTP_PASS") or ""
           override = (os.environ.get("FTP_SERVER_DIR_OVERRIDE") or "").strip()
+          allow_empty = (os.environ.get("FTP_ALLOW_EMPTY_TARGET_OVERRIDE") or "").strip() == "1"
 
           if not host or not user or not password:
-              sys.exit("::error::Secret FTP_HOST / FTP_USER / FTP_PASS belum lengkap.")
+              print("::error::Secret FTP_HOST / FTP_USER / FTP_PASS belum lengkap.")
+              sys.exit(1)
 
           if "://" in host:
               host = host.split("://", 1)[1]
@@ -100,34 +103,80 @@ jobs:
               if port_part.isdigit():
                   host, port = host_part, int(port_part)
 
+          def list_names(ftp):
+              names = set()
+              try:
+                  for name, _facts in ftp.mlsd():
+                      names.add(name.rstrip("/").split("/")[-1])
+              except Exception:
+                  for name in ftp.nlst():
+                      names.add(name.rstrip("/").split("/")[-1])
+              names.discard(".")
+              names.discard("..")
+              return names
+
           ftp = ftplib.FTP()
           ftp.connect(host, port, timeout=30)
           ftp.login(user, password)
           ftp.set_pasv(True)
           root = ftp.pwd()
+          root_names = list_names(ftp)
 
-          names = set()
-          try:
-              for name, _facts in ftp.mlsd():
-                  names.add(name.rstrip("/").split("/")[-1])
-          except Exception:
-              for name in ftp.nlst():
-                  names.add(name.rstrip("/").split("/")[-1])
+          if "index.html" in root_names and ("_next" in root_names or ".htaccess" in root_names):
+              detected = "/"
+              detected_reason = "root FTP sudah berada di dalam public_html (chroot)"
+          elif "public_html" in root_names:
+              detected = "/public_html/"
+              detected_reason = "folder public_html ditemukan di root FTP"
+          else:
+              print(
+                  "::error::Root FTP tidak berisi index.html/_next dan tidak punya folder public_html. "
+                  "Kemungkinan akun FTP salah atau bukan akun hosting situs. Gunakan akun FTP yang "
+                  "direktorinya /home/bumgmerd/public_html (mis. deploy@bumgmerduati.com)."
+              )
+              sys.exit(1)
 
           if override:
               target = override if override.endswith("/") else override + "/"
-              reason = "repo variable FTP_SERVER_DIR"
-          elif "index.html" in names and ("_next" in names or ".htaccess" in names):
-              target = "/"
-              reason = "root FTP sudah berada di dalam public_html (chroot)"
-          elif "public_html" in names:
-              target = "/public_html/"
-              reason = "folder public_html ditemukan di root FTP"
+              reason = f"repository variable FTP_SERVER_DIR (deteksi otomatis: {detected})"
           else:
-              target = "/public_html/"
-              reason = "default"
+              target = detected
+              reason = detected_reason
 
-          print(f"FTP pwd={root} | target={target} | alasan={reason}")
+          try:
+              ftp.cwd(target)
+          except Exception as exc:
+              print(f"::error::Folder tujuan FTP {target} tidak dapat dibuka: {exc}")
+              sys.exit(1)
+
+          target_names = list_names(ftp)
+          has_index = "index.html" in target_names
+          has_assets = ("_next" in target_names) or (".htaccess" in target_names)
+
+          if not allow_empty and not (has_index and has_assets):
+              sample = ", ".join(sorted(target_names)[:12]) or "(kosong)"
+              print(
+                  f"::error::Folder tujuan FTP {target} tidak berisi index.html + _next/.htaccess "
+                  f"(isi: {sample}). Upload dibatalkan agar tidak masuk ke folder salah. "
+                  "Pastikan akun FTP menunjuk ke /home/bumgmerd/public_html "
+                  "(mis. deploy@bumgmerduati.com) dan repository variable FTP_SERVER_DIR benar. "
+                  "Untuk deployment pertama ke folder yang memang masih kosong, set repository "
+                  "variable FTP_ALLOW_EMPTY_TARGET=1."
+              )
+              sys.exit(1)
+
+          if "public_html" in target_names and not has_index and not allow_empty:
+              print(
+                  f"::error::Folder tujuan FTP {target} berisi subfolder public_html tanpa index.html — "
+                  "kemungkinan akun FTP ter-chroot ke folder induk yang salah (upload bersarang "
+                  "public_html/public_html). Perbaiki akun FTP / FTP_SERVER_DIR."
+              )
+              sys.exit(1)
+
+          print(
+              f"FTP root={root} | target={target} | alasan={reason} | "
+              f"index.html={has_index} aset={has_assets}"
+          )
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
               fh.write(f"server_dir={target}\n")
           ftp.quit()
@@ -162,5 +211,5 @@ jobs:
             echo "⏳ Percobaan ${attempt}/12: live='${actual:-tidak terbaca}', diharapkan='${expected}'"
             sleep 10
           done
-          echo "::error::Upload FTP selesai, tetapi situs live belum berubah ke commit ${expected:0:7}. Periksa folder tujuan FTP (set repo variable FTP_SERVER_DIR bila perlu) dan pastikan akun FTP menunjuk ke hosting yang benar."
+          echo "::error::Upload FTP selesai, tetapi situs live belum berubah ke commit ${expected:0:7}. Pastikan akun FTP menunjuk ke /home/bumgmerd/public_html (mis. deploy@bumgmerduati.com), periksa folder tujuan FTP (repository variable FTP_SERVER_DIR), dan pastikan tidak ada cache hosting yang menahan versi lama."
           exit 1

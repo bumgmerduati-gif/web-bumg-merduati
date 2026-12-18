@@ -3,10 +3,10 @@
 Situs statis (Next.js 16 App Router, `output: "export"`) untuk **BUMG Gampong Merduati**,
 Pidie Jaya, Aceh. Konten dikelola lewat panel `/admin` yang menulis ke **Supabase**
 (Postgres + RLS + RPC RBAC). Hasil build adalah folder `out/` — tanpa server — sehingga
-ditayangkan di Cloudflare (Workers Static Assets / Pages).
+ditayangkan di hosting cPanel **DomaiNesia** (`public_html`).
 
-- Domain produksi: `https://bumgmerduati.id` (`NEXT_PUBLIC_SITE_URL`)
-- Project Supabase: `https://yagfjztcgeqoamfypeag.supabase.co`
+- Domain produksi: `https://bumgmerduati.com` (`NEXT_PUBLIC_SITE_URL`)
+- Project Supabase: `https://cumuajyvmoactlaozedc.supabase.co`
 - Mode fallback: bila Supabase tidak dipasang, situs jalan dari `public/recovery-data/*.json` + `localStorage`
 
 > 📘 **Mau mengubah/memperbaiki situs yang sudah publish?** Ikuti
@@ -33,9 +33,9 @@ sudah benar sebelum build.
 
 | Variabel | Wajib | Contoh |
 | --- | --- | --- |
-| `NEXT_PUBLIC_SUPABASE_URL` | ya (mode online) | `https://yagfjztcgeqoamfypeag.supabase.co` |
+| `NEXT_PUBLIC_SUPABASE_URL` | ya (mode online) | `https://cumuajyvmoactlaozedc.supabase.co` |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | ya (mode online) | anon key (publik, diamankan RLS) |
-| `NEXT_PUBLIC_SITE_URL` | ya | `https://bumgmerduati.id` |
+| `NEXT_PUBLIC_SITE_URL` | ya | `https://bumgmerduati.com` |
 | `NEXT_PUBLIC_FORCE_LOCAL` | tidak | `0` (normal) / `1` (paksa data lokal) |
 
 ## Perintah
@@ -44,63 +44,41 @@ sudah benar sebelum build.
 | --- | --- |
 | `npm run dev` | Server pengembangan |
 | `npm run build` | Build produksi ke `out/` (menjalankan `prebuild`: test + typecheck) |
-| `npm test` | 39 smoke test kontrak arsitektur (`node:test`) |
+| `npm test` | Smoke test kontrak arsitektur (`node:test`) |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run lint` | ESLint |
 | `npm run db:bundle` | Regenerasi bundel SQL `supabase/RUN-ALL-BUMG*.sql` |
 | `npm run check:supabase` | Verifikasi koneksi, tabel, RPC RBAC, bucket media |
 | `npm run check:image-transform` | Cek transformasi gambar dari storage |
 
-## Deploy ke Cloudflare (Workers Static Assets)
+## Deploy produksi (DomaiNesia + GitHub Actions)
 
-Repo ini sudah menyertakan `wrangler.jsonc` yang menunjuk hasil export Next.js:
+Setiap push ke `main` otomatis menjalankan `.github/workflows/deploy.yml`:
+`npm ci` → menyusun `.env.production` dari GitHub Secrets → `npm run build:prod` →
+preflight folder FTP → sync `out/` ke `/home/bumgmerd/public_html` → verifikasi
+`https://bumgmerduati.com/deploy-version.txt` sama dengan commit yang di-deploy.
 
-```jsonc
-"assets": { "directory": "./out", "html_handling": "auto-trailing-slash", "not_found_handling": "404-page" }
-```
-
-Artinya situs statis diunggah sebagai aset Worker (tanpa Worker script), `/berita/`
-dilayani dari `out/berita/index.html`, dan request tak cocok dijawab `out/404.html`.
-
-1. Cloudflare Dashboard → **Workers & Pages** → **Create** → **Import a repository** → pilih repo.
-2. **Build command**: `npm run build` · **Deploy command**: `npx wrangler deploy`
-   (Preview command biarkan default; *Enable Preview builds* dan *Cloudflare Access* boleh dibiarkan mati).
-3. **Environment variables** (Settings → Environment variables) — isi sebelum build:
-   `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_FORCE_LOCAL=0`
-   Nilai `NEXT_PUBLIC_*` disematkan saat build; kalau diisi belakangan, ubah lalu redeploy.
-4. Deploy pertama → uji di `https://bumg-merduati.<subdomain>.workers.dev`.
-5. **Settings → Domains & Routes → Add → Custom Domain** → `bumgmerduati.id` (lalu `www`).
-6. Bila kanonik `bumgmerduati.id`, arahkan `www` → apex lewat **Rules → Redirect Rules**.
-
-`public/_headers` (nosniff, `X-Frame-Options: DENY`, referrer policy, HSTS, CSP) tetap
-dihormati karena ikut ter-export ke `out/_headers`.
-
-### Tanpa Git (deploy dari laptop)
-
-```bash
-npm run build
-npx wrangler deploy     # membaca wrangler.jsonc → mengunggah isi out/
-```
-
-Cara ini tidak butuh env var di dashboard (nilainya sudah tersemat saat build lokal),
-tetapi setiap perubahan konten harus di-build & unggah ulang manual.
+- Panduan lengkap + daftar secrets: **[`docs/PUBLISH-DOMANESIA.md`](docs/PUBLISH-DOMANESIA.md)**
+- SOP update harian: **[`docs/ALUR-UPDATE.md`](docs/ALUR-UPDATE.md)**
+- Akun FTP deploy: `deploy@bumgmerduati.com` (path `/home/bumgmerd/public_html`)
 
 ### Menerbitkan konten baru
 
 `dynamicParams = false` (static export): halaman detail `/berita/<id>/`, `/program/<id>/`,
-`/team/<id>/` hanya dibuat untuk id yang ada **saat build**. Jadi setelah menambah atau
-mengubah artikel lewat `/admin`, jalankan ulang deploy lewat **Deploy Hook**
-(*Settings → Builds → Deploy Hooks*) agar halaman detail baru ikut tercetak:
+`/team/<id>/` hanya dibuat untuk id yang ada **saat build**. Setelah menambah artikel
+baru lewat `/admin`, push perubahan kecil / jalankan ulang workflow **Deploy to
+Domainesia** agar halaman detail baru ikut tercetak. Situs tetap membaca data terbaru
+dari Supabase di sisi klien, sehingga daftar berita langsung berubah; hanya halaman
+detail artikel baru yang butuh build ulang.
+
+### Rilis manual (cadangan)
 
 ```bash
-curl -X POST "<url-deploy-hook>"
+npm run build:prod          # menghasilkan bumg-merduati-domanesia.zip
 ```
 
-URL Deploy Hook sudah cukup sebagai kredensial (tanpa header Authorization), jadi
-perlakukan seperti rahasia: simpan di tempat aman, jangan ditulis di kode repo.
-
-Situs tetap membaca data terbaru dari Supabase di sisi klien, sehingga daftar berita
-langsung berubah; hanya halaman detail artikel baru yang butuh build ulang.
+Lalu cPanel → File Manager → `public_html` → Upload zip → Extract (Overwrite).
+Jangan hapus `public_html/uploads/` atau `public_html/api/`.
 
 ## Sebelum go-live
 
@@ -109,5 +87,5 @@ langsung berubah; hanya halaman detail artikel baru yang butuh build ulang.
   Opsional (disarankan): `supabase/auth_bridge.sql` + `NEXT_PUBLIC_BUMG_AUTH_MODE=supabase`
   untuk memakai Supabase Auth (bcrypt) sebagai verifikasi login.
 - Pastikan `npm run check:supabase` hijau **dan** policy RLS sudah diketatkan (lihat `supabase/`).
-- Periksa `https://bumgmerduati.id/robots.txt` dan `/sitemap.xml` setelah domain aktif.
-- `public/_headers` (nosniff, `X-Frame-Options: DENY`, referrer policy, HSTS, CSP) otomatis dipakai Cloudflare.
+- Periksa `https://bumgmerduati.com/robots.txt` dan `/sitemap.xml` setelah domain aktif.
+- `public/.htaccess` (nosniff, `X-Frame-Options: DENY`, referrer policy, HSTS, CSP, cache) dipakai Apache/LiteSpeed DomaiNesia.

@@ -124,18 +124,33 @@ Isi **Settings → Secrets and variables → Actions → Secrets**:
 
 | Secret | Nilai |
 | --- | --- |
-| `FTP_HOST` | host FTP DomaiNesia |
-| `FTP_USER` | user FTP/cPanel |
-| `FTP_PASS` | password FTP |
+| `FTP_HOST` | host FTP DomaiNesia (`ftp.bumgmerduati.com` / `202.155.137.52`) |
+| `FTP_USER` | **`deploy@bumgmerduati.com`** — akun FTP dengan path `/home/bumgmerd/public_html` |
+| `FTP_PASS` | password akun `deploy@bumgmerduati.com` |
 | `NEXT_PUBLIC_SUPABASE_URL` | `https://cumuajyvmoactlaozedc.supabase.co` |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | anon key Supabase (nilai sama dengan `.env.production` lokal) |
 | `NEXT_PUBLIC_UPLOAD_TOKEN` | token upload (nilai sama dengan `.env.production` lokal) |
 | `NEXT_PUBLIC_SITE_URL` | opsional, default `https://bumgmerduati.com` |
 
-Workflow mendeteksi apakah akun FTP langsung berada di `public_html` atau di home cPanel.
-Bila perlu dipaksa, buat **Repository variable** `FTP_SERVER_DIR` (mis. `/public_html/` atau `/`).
-Jika verifikasi akhir gagal, berarti upload FTP tidak mengubah dokumen root live — periksa
-akun/host FTP dan folder tujuan. Folder `public_html/uploads/` tidak dihapus oleh sync FTP.
+> ⚠️ **Jangan memakai akun FTP yang path-nya bukan `/home/bumgmerd/public_html`.**
+> Akun lama `admin@bumgmerduati.com` diarahkan ke
+> `/home/bumgmerd/bumgmerduati.com/public_html`; upload lewat akun itu akan bersarang di
+> `.../public_html/public_html` dan situs live tidak berubah. Buat/hapus akun FTP di
+> cPanel → **FTP Accounts** dan pastikan kolom **Path** berakhir di `/public_html`.
+
+**Repository variables** (Settings → Secrets and variables → Actions → tab **Variables**):
+
+| Variable | Nilai | Keterangan |
+| --- | --- | --- |
+| `FTP_SERVER_DIR` | `/` | Disarankan. Akun `deploy@bumgmerduati.com` sudah ter-chroot langsung di `public_html`, jadi target upload adalah `/`. Tanpa ini workflow mendeteksi otomatis. |
+| `FTP_ALLOW_EMPTY_TARGET` | `1` | Hanya untuk deployment pertama ke folder docroot yang benar-benar masih kosong. Hapus lagi setelah ada `index.html`. |
+
+Workflow menjalankan **preflight FTP** sebelum upload: root FTP harus berisi `index.html` +
+(`_next` atau `.htaccess`), atau folder `public_html` yang isinya memenuhi syarat tersebut.
+Bila tidak, deploy dibatalkan dengan pesan jelas — mencegah upload bersarang ke folder salah.
+Setelah upload, workflow memverifikasi `https://bumgmerduati.com/deploy-version.txt` sama
+dengan commit yang di-deploy. Bila verifikasi gagal, periksa akun/host FTP dan folder tujuan.
+Folder `public_html/uploads/` tidak dihapus oleh sync FTP.
 
 ### Rilis manual (cadangan)
 
