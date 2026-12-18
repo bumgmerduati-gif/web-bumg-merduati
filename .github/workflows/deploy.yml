@@ -28,11 +28,11 @@ jobs:
       - name: Deploy via FTP to Domainesia
         uses: SamKirkland/FTP-Deploy-Action@4.3.3
         with:
-          user: ${{ secrets.FTP_USER }}
+          server: ${{ secrets.FTP_HOST }}
+          username: ${{ secrets.FTP_USER }}
           password: ${{ secrets.FTP_PASS }}
-          host: ${{ secrets.FTP_HOST }}
           local-dir: ./out/
-          remote-dir: /public_html/
+          server-dir: /public_html/
           exclude: |
             **/.git*
             **/.git*/**
