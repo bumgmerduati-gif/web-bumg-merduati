@@ -113,11 +113,37 @@ gambar tampil, login `/admin` berhasil, dan simpan data ke Supabase berhasil.
 - **Halaman detail baru** (`/berita/<id>/`, `/program/<id>/`, `/team/<id>/`) bersifat statis
   (`dynamicParams = false`). Setelah menambah artikel/program/tim baru, **wajib build ulang**
   dan unggah ulang isi `out/` ke `public_html` agar halaman detail baru ikut tercetak.
-- Tidak ada auto-deploy / Deploy Hook seperti Cloudflare. Alur rilis:
-  1. `npm run build:prod` di lokal (sekaligus membuat `bumg-merduati-domanesia.zip`)
-  2. upload zip ke `public_html` → **Extract** (Overwrite). Jangan hapus folder
-     `uploads/` di server agar foto yang diupload lewat admin tetap aman.
-  3. cek live: `curl -sS -o /dev/null -w '%{http_code}\n' https://bumgmerduati.com/`
+
+### Auto-deploy lewat GitHub Actions
+
+Setiap push ke branch `main` menjalankan `.github/workflows/deploy.yml`:
+`npm ci` → membuat `.env.production` dari GitHub Secrets → `npm run build:prod` →
+sync FTP ke DomaiNesia → memverifikasi `deploy-version.txt` di situs live.
+
+Isi **Settings → Secrets and variables → Actions → Secrets**:
+
+| Secret | Nilai |
+| --- | --- |
+| `FTP_HOST` | host FTP DomaiNesia |
+| `FTP_USER` | user FTP/cPanel |
+| `FTP_PASS` | password FTP |
+| `NEXT_PUBLIC_SUPABASE_URL` | `https://cumuajyvmoactlaozedc.supabase.co` |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | anon key Supabase (nilai sama dengan `.env.production` lokal) |
+| `NEXT_PUBLIC_UPLOAD_TOKEN` | token upload (nilai sama dengan `.env.production` lokal) |
+| `NEXT_PUBLIC_SITE_URL` | opsional, default `https://bumgmerduati.com` |
+
+Workflow mendeteksi apakah akun FTP langsung berada di `public_html` atau di home cPanel.
+Bila perlu dipaksa, buat **Repository variable** `FTP_SERVER_DIR` (mis. `/public_html/` atau `/`).
+Jika verifikasi akhir gagal, berarti upload FTP tidak mengubah dokumen root live — periksa
+akun/host FTP dan folder tujuan. Folder `public_html/uploads/` tidak dihapus oleh sync FTP.
+
+### Rilis manual (cadangan)
+
+1. `npm run build:prod` di lokal (sekaligus membuat `bumg-merduati-domanesia.zip`)
+2. upload zip ke `public_html` → **Extract** (Overwrite). Jangan hapus folder `uploads/` di
+   server agar foto yang diupload lewat admin tetap aman.
+3. cek live: `curl -sS -o /dev/null -w '%{http_code}\n' https://bumgmerduati.com/`
+
 - Simpan salinan versi lama zip sebelum menimpa untuk rollback manual.
 - Folder `out/uploads/` hanya berisi foto dari masa pengembangan; folder
   `public_html/uploads/` di server bisa berisi lebih banyak foto upload admin dan

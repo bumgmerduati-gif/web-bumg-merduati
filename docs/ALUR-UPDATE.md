@@ -1,8 +1,9 @@
 # SOP Update & Perbaikan Website BUMG Gampong Merduati
 
-> Prinsip kerja: **perbaiki & uji di lokal dulu → build → baru unggah ke hosting live.**
-> Situs live hanya berubah kalau Anda mengunggah ulang `out/` ke `public_html` cPanel.
-> Perubahan di laptop tidak bisa merusak situs publik.
+> Prinsip kerja: **perbaiki & uji di lokal dulu → commit → push ke `main`.**
+> Push ke `main` memicu GitHub Actions untuk build produksi + deploy FTP ke `public_html`
+> (atau rilis manual lewat zip bila perlu). Perubahan di laptop tidak merusak situs publik
+> sampai di-push/di-upload.
 
 - Situs live: `https://bumgmerduati.com`
 - Admin: `https://bumgmerduati.com/admin`
@@ -85,6 +86,26 @@ Alur kerja:
 
 ## C. Rilis ke hosting live (DomaiNesia)
 
+### Otomatis lewat GitHub Actions (utamakan)
+
+1. Pastikan secret GitHub sudah diisi (Settings → Secrets and variables → Actions):
+   `FTP_HOST`, `FTP_USER`, `FTP_PASS`, `NEXT_PUBLIC_SUPABASE_URL`,
+   `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_UPLOAD_TOKEN`, opsional
+   `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_N8N_WEBHOOK_URL`, `NEXT_PUBLIC_N8N_WEBHOOK_TOKEN`.
+2. Commit lalu push ke `main`:
+   ```bash
+   git add -A && git commit -m "deskripsi perubahan"
+   git push origin main
+   ```
+3. Pantau tab **Actions → Deploy to Domainesia**. Workflow membuat `.env.production` dari
+   secrets, menjalankan `npm run build:prod`, sync FTP, lalu memverifikasi
+   `https://bumgmerduati.com/deploy-version.txt` sama dengan commit yang di-deploy.
+4. Bila langkah verifikasi gagal, berarti file sudah ter-upload tetapi bukan ke dokumen root
+   situs live. Periksa akun/host FTP; bila folder tujuan perlu dipaksa, set repository
+   variable `FTP_SERVER_DIR` (mis. `/public_html/` atau `/`).
+
+### Manual (cadangan)
+
 ```bash
 npm run build:prod
 ```
@@ -146,7 +167,7 @@ Lalu:
 
 ## F. Aturan emas
 
-1. Rilis live selalu lewat **`npm run build:prod`** → upload zip → Extract. Jangan upload folder proyek.
+1. Rilis live utama lewat **push ke `main`** (GitHub Actions memakai `npm run build:prod`). Bila manual: `npm run build:prod` → upload zip → Extract. Jangan upload folder proyek.
 2. Jangan pernah meng-upload `node_modules/`, `src/`, `.env.local`, `.env.production`, `.git/`, atau `supabase/`.
 3. Isi konten lewat `/admin`; tampilan lewat kode.
 4. Jangan hapus `public_html/uploads/` atau folder `api/` saat update.

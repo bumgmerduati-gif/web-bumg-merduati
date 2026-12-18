@@ -1,38 +1,166 @@
-
 name: Deploy to Domainesia
 
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-domanesia
+  cancel-in-progress: false
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '22'
+          cache: npm
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Build website
-        run: npm run build
+      - name: Siapkan .env.production dari GitHub Secrets
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          NEXT_PUBLIC_SITE_URL: ${{ secrets.NEXT_PUBLIC_SITE_URL }}
+          NEXT_PUBLIC_UPLOAD_TOKEN: ${{ secrets.NEXT_PUBLIC_UPLOAD_TOKEN }}
+          NEXT_PUBLIC_N8N_WEBHOOK_URL: ${{ secrets.NEXT_PUBLIC_N8N_WEBHOOK_URL }}
+          NEXT_PUBLIC_N8N_WEBHOOK_TOKEN: ${{ secrets.NEXT_PUBLIC_N8N_WEBHOOK_TOKEN }}
+        run: |
+          set -euo pipefail
+          NEXT_PUBLIC_SITE_URL="${NEXT_PUBLIC_SITE_URL:-https://bumgmerduati.com}"
+          missing=()
+          for name in NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_ANON_KEY NEXT_PUBLIC_UPLOAD_TOKEN; do
+            if [ -z "${!name:-}" ]; then missing+=("$name"); fi
+          done
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "::error::Secret GitHub belum diisi: ${missing[*]}. Buka Settings → Secrets and variables → Actions, lalu jalankan ulang workflow."
+            exit 1
+          fi
+          {
+            printf 'NEXT_PUBLIC_SUPABASE_URL=%s\n' "$NEXT_PUBLIC_SUPABASE_URL"
+            printf 'NEXT_PUBLIC_SUPABASE_ANON_KEY=%s\n' "$NEXT_PUBLIC_SUPABASE_ANON_KEY"
+            printf 'NEXT_PUBLIC_SITE_URL=%s\n' "$NEXT_PUBLIC_SITE_URL"
+            printf 'NEXT_PUBLIC_FORCE_LOCAL=0\n'
+            printf 'NEXT_PUBLIC_UPLOAD_ENDPOINT=/api/upload.php\n'
+            printf 'NEXT_PUBLIC_UPLOAD_TOKEN=%s\n' "$NEXT_PUBLIC_UPLOAD_TOKEN"
+            printf 'NEXT_PUBLIC_N8N_WEBHOOK_URL=%s\n' "${NEXT_PUBLIC_N8N_WEBHOOK_URL:-}"
+            printf 'NEXT_PUBLIC_N8N_WEBHOOK_TOKEN=%s\n' "${NEXT_PUBLIC_N8N_WEBHOOK_TOKEN:-}"
+          } > .env.production
+          echo "✅ .env.production dibuat dari GitHub Secrets (site: $NEXT_PUBLIC_SITE_URL)"
+
+      - name: Build website produksi
+        run: npm run build:prod
         env:
           CI: true
 
-      - name: Deploy via FTP to Domainesia
-        uses: SamKirkland/FTP-Deploy-Action@4.3.3
+      - name: Tandai versi build
+        run: |
+          set -euo pipefail
+          printf '%s\n' "${GITHUB_SHA}" > out/deploy-version.txt
+
+      - name: Deteksi folder tujuan FTP
+        id: ftp_target
+        env:
+          FTP_HOST: ${{ secrets.FTP_HOST }}
+          FTP_USER: ${{ secrets.FTP_USER }}
+          FTP_PASS: ${{ secrets.FTP_PASS }}
+          FTP_SERVER_DIR_OVERRIDE: ${{ vars.FTP_SERVER_DIR }}
+        run: |
+          python3 - <<'PY'
+          import ftplib
+          import os
+          import sys
+
+          host = (os.environ.get("FTP_HOST") or "").strip()
+          user = (os.environ.get("FTP_USER") or "").strip()
+          password = os.environ.get("FTP_PASS") or ""
+          override = (os.environ.get("FTP_SERVER_DIR_OVERRIDE") or "").strip()
+
+          if not host or not user or not password:
+              sys.exit("::error::Secret FTP_HOST / FTP_USER / FTP_PASS belum lengkap.")
+
+          if "://" in host:
+              host = host.split("://", 1)[1]
+          host = host.split("/", 1)[0]
+          port = 21
+          if ":" in host:
+              host_part, port_part = host.rsplit(":", 1)
+              if port_part.isdigit():
+                  host, port = host_part, int(port_part)
+
+          ftp = ftplib.FTP()
+          ftp.connect(host, port, timeout=30)
+          ftp.login(user, password)
+          ftp.set_pasv(True)
+          root = ftp.pwd()
+
+          names = set()
+          try:
+              for name, _facts in ftp.mlsd():
+                  names.add(name.rstrip("/").split("/")[-1])
+          except Exception:
+              for name in ftp.nlst():
+                  names.add(name.rstrip("/").split("/")[-1])
+
+          if override:
+              target = override if override.endswith("/") else override + "/"
+              reason = "repo variable FTP_SERVER_DIR"
+          elif "index.html" in names and ("_next" in names or ".htaccess" in names):
+              target = "/"
+              reason = "root FTP sudah berada di dalam public_html (chroot)"
+          elif "public_html" in names:
+              target = "/public_html/"
+              reason = "folder public_html ditemukan di root FTP"
+          else:
+              target = "/public_html/"
+              reason = "default"
+
+          print(f"FTP pwd={root} | target={target} | alasan={reason}")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write(f"server_dir={target}\n")
+          ftp.quit()
+          PY
+
+      - name: Deploy via FTP ke DomaiNesia
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
         with:
           server: ${{ secrets.FTP_HOST }}
           username: ${{ secrets.FTP_USER }}
           password: ${{ secrets.FTP_PASS }}
           local-dir: ./out/
-          server-dir: /public_html/
+          server-dir: ${{ steps.ftp_target.outputs.server_dir }}
           exclude: |
             **/.git*
             **/.git*/**
+
+      - name: Verifikasi situs live sudah memakai build terbaru
+        env:
+          LIVE_URL: ${{ secrets.NEXT_PUBLIC_SITE_URL }}
+        run: |
+          set -euo pipefail
+          live_url="${LIVE_URL:-https://bumgmerduati.com}"
+          live_url="${live_url%/}"
+          expected="${GITHUB_SHA}"
+          for attempt in $(seq 1 12); do
+            actual="$(curl -fsS --max-time 15 -H 'Cache-Control: no-cache' "${live_url}/deploy-version.txt?run=${GITHUB_RUN_ID}&attempt=${attempt}" 2>/dev/null | tr -d '[:space:]' || true)"
+            if [ "$actual" = "$expected" ]; then
+              echo "✅ Situs live sudah memakai commit ${expected:0:7}"
+              exit 0
+            fi
+            echo "⏳ Percobaan ${attempt}/12: live='${actual:-tidak terbaca}', diharapkan='${expected}'"
+            sleep 10
+          done
+          echo "::error::Upload FTP selesai, tetapi situs live belum berubah ke commit ${expected:0:7}. Periksa folder tujuan FTP (set repo variable FTP_SERVER_DIR bila perlu) dan pastikan akun FTP menunjuk ke hosting yang benar."
+          exit 1
