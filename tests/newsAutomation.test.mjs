@@ -184,7 +184,7 @@ test("sendNewsWebhook mengirim JSON + header token dan menangani error", async (
   };
   await assert.rejects(
     () => sendNewsWebhook("https://n8n.test/webhook/berita", payload, "", networkFail),
-    /Tidak dapat terhubung ke webhook n8n/
+    /Tidak dapat terhubung ke layanan AI/
   );
 });
 

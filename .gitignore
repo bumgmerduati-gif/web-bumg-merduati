@@ -52,3 +52,6 @@ next-env.d.ts
 
 # konfigurasi upload PHP lokal/server (berisi token)
 /bumg-upload-config.php
+
+# konfigurasi AI PHP lokal/server (berisi API key Gemini)
+/bumg-ai-config.php

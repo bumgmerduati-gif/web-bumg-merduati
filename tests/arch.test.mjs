@@ -29,6 +29,17 @@ test("auth memakai RPC hybrid, bukan baca password_hash langsung", () => {
   assert.ok(!auth.includes("password_hash"), "auth.ts masih menyentuh password_hash langsung");
 });
 
+test("endpoint AI berita PHP memakai konfigurasi server-side dan Gemini", () => {
+  const php = src("public/api/generate-news.php");
+  assert.match(php, /bumg-ai-config\.php/);
+  assert.match(php, /generativelanguage\.googleapis\.com/);
+  assert.match(php, /x-goog-api-key/);
+  assert.match(php, /HTTP_X_WEBHOOK_TOKEN/);
+  assert.match(php, /'post'\s*=>\s*array\(/);
+  assert.ok(!/AIza[0-9A-Za-z_-]{20,}/.test(php), "API key Gemini tidak boleh tertanam di repo");
+  assert.match(src("docs/BERITA-AI-PHP.md"), /api\/generate-news\.php/);
+});
+
 test("migration tabel konten yang hilang tersedia", () => {
   assert.ok(existsSync(join(ROOT, "supabase/missing_content_tables.sql")));
   const sql = src("supabase/missing_content_tables.sql");

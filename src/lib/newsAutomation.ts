@@ -1,5 +1,6 @@
 /**
- * Helper form berita 4W+1H + media multi-file + integrasi webhook n8n.
+ * Helper form berita 4W+1H + media multi-file + integrasi layanan AI
+ * (endpoint PHP produksi atau webhook n8n).
  *
  * File ini sengaja bebas dari React/DOM/Supabase agar mudah diuji dan dipakai
  * ulang. Penyimpanan ke tabel `posts` Supabase dilakukan oleh komponen form
@@ -251,7 +252,7 @@ export function composeManualPostContent(summary: string, content: string): stri
 const HTML_CONTENT_RE = /<(p|div|br|h[1-6]|ul|ol|li|blockquote|strong|em|b|i|figure|table)\b/i;
 
 /**
- * Konten dari n8n/AI bisa berupa HTML atau teks polos. HTML dibiarkan untuk
+ * Konten dari layanan AI bisa berupa HTML atau teks polos. HTML dibiarkan untuk
  * disanitasi pemanggil (sanitizeHtml); teks polos diubah menjadi paragraf.
  */
 export function normalizeGeneratedContent(content: string): string {
@@ -299,12 +300,12 @@ function tryParseJson(value: string): unknown | null {
 }
 
 /**
- * Normalisasi respons webhook n8n. Format yang didukung:
+ * Normalisasi respons layanan AI. Format yang didukung:
  *  - { post: { title, content, image_url?, credit? } }
  *  - { title, content } / { data: {...} } / { result: {...} }
  *  - array (n8n kadang mengembalikan array item)
  *  - { output: "<json string atau teks>" } / { text: "..." }
- *  - { saved: true } / { already_saved: true } bila n8n sudah menyimpan ke DB
+ *  - { saved: true } / { already_saved: true } bila layanan AI sudah menyimpan ke DB
  */
 export function extractWebhookResult(
   raw: unknown,
@@ -409,7 +410,7 @@ function webhookErrorMessageFromBody(rawText: string): string {
   return rawText.trim().slice(0, 200);
 }
 
-/** Kirim payload JSON ke webhook n8n dengan timeout dan header token opsional. */
+/** Kirim payload JSON ke layanan AI dengan timeout dan header token opsional. */
 export async function sendNewsWebhook(
   url: string,
   payload: NewsWebhookPayload,
@@ -434,14 +435,12 @@ export async function sendNewsWebhook(
     clearTimeout(timeoutId);
     if (error instanceof Error && error.name === "AbortError") {
       throw new Error(
-        "Waktu tunggu webhook n8n habis. Pastikan workflow n8n sedang berjalan/mendengarkan (klik Execute workflow untuk URL /webhook-test) — atau gunakan Mode Manual."
+        "Waktu tunggu layanan AI habis. Coba lagi beberapa saat lagi atau gunakan Mode Manual."
       );
     }
     throw new Error(
-      "Tidak dapat terhubung ke webhook n8n. Periksa URL webhook dan koneksi internet. " +
-        "Jika memakai URL /webhook-test, buka workflow di n8n lalu klik Execute workflow agar webhook sedang mendengarkan " +
-        "(dan izinkan origin http://localhost:3000 di Options → Allowed Origins). " +
-        "Atau gunakan Mode Manual untuk mempublikasikan berita tanpa AI."
+      "Tidak dapat terhubung ke layanan AI. Periksa URL endpoint dan koneksi internet. " +
+        "Gunakan Mode Manual untuk mempublikasikan berita tanpa AI."
     );
   } finally {
     clearTimeout(timeoutId);
@@ -451,7 +450,7 @@ export async function sendNewsWebhook(
   if (!response.ok) {
     const detail = webhookErrorMessageFromBody(rawText);
     throw new Error(
-      `Webhook n8n menolak permintaan (HTTP ${response.status})${detail ? `: ${detail}` : "."}`
+      `Layanan AI menolak permintaan (HTTP ${response.status})${detail ? `: ${detail}` : "."}`
     );
   }
 

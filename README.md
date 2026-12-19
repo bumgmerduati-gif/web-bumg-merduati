@@ -16,8 +16,9 @@ ditayangkan di hosting cPanel **DomaiNesia** (`public_html`).
 > 🖼️ **Upload gambar baru ke hosting cPanel DomaiNesia** (`public_html/uploads/`):
 > lihat **[`docs/UPLOAD-DOMANESIA.md`](docs/UPLOAD-DOMANESIA.md)**.
 >
-> 📰 **Form berita cepat 4W+1H + AI via webhook n8n**: lihat
-> **[`docs/BERITA-N8N.md`](docs/BERITA-N8N.md)**.
+> 📰 **Form berita cepat 4W+1H + AI**: produksi memakai endpoint PHP
+> **[`docs/BERITA-AI-PHP.md`](docs/BERITA-AI-PHP.md)**. Panduan n8n (opsional)
+> ada di **[`docs/BERITA-N8N.md`](docs/BERITA-N8N.md)**.
 
 ## Menjalankan di lokal
 

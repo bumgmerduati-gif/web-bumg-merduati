@@ -15,6 +15,9 @@
 - Database/konten: **Supabase cloud** (`cumuajyvmoactlaozedc.supabase.co`)
 - Upload gambar: PHP `public_html/api/upload.php` + token di
   `/home/bumgmerd/bumg-upload-config.php`
+- AI berita: PHP `public_html/api/generate-news.php` + konfigurasi
+  `/home/bumgmerd/bumg-ai-config.php` (API key Gemini + token; lihat
+  `docs/BERITA-AI-PHP.md`)
 
 > ⚠️ **Jangan memakai akun FTP lain** yang path-nya bukan `/home/bumgmerd/public_html`
 > (mis. akun lama `admin@bumgmerduati.com` yang menunjuk ke
@@ -100,7 +103,9 @@ Alur kerja:
 1. Pastikan secret GitHub sudah diisi (Settings → Secrets and variables → Actions):
    `FTP_HOST`, `FTP_USER`, `FTP_PASS`, `NEXT_PUBLIC_SUPABASE_URL`,
    `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_UPLOAD_TOKEN`, opsional
-   `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_N8N_WEBHOOK_URL`, `NEXT_PUBLIC_N8N_WEBHOOK_TOKEN`.
+   `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_N8N_WEBHOOK_URL`
+   (produksi: `https://bumgmerduati.com/api/generate-news.php`),
+   `NEXT_PUBLIC_N8N_WEBHOOK_TOKEN` (sama dengan token di `bumg-ai-config.php`).
    - `FTP_USER` = `deploy@bumgmerduati.com` (akun FTP dengan path `/home/bumgmerd/public_html`).
    - Disarankan set **Repository variable** `FTP_SERVER_DIR=/` agar target upload pasti
      (akun FTP deploy sudah ter-chroot langsung di `public_html`).
@@ -140,7 +145,8 @@ Lalu:
 4. Klik kanan zip → **Extract** → tujuan `/public_html` → Overwrite bila diminta.
 5. Hapus zip dari `public_html`.
 6. **JANGAN** hapus folder `public_html/uploads/` — foto hasil upload admin ada di sana.
-   Folder `bumg-upload-config.php` tetap di `/home/bumgmerd` (di luar `public_html`).
+   Folder `bumg-upload-config.php` dan `bumg-ai-config.php` tetap di
+   `/home/bumgmerd` (di luar `public_html`).
 7. Cek live:
    ```bash
    curl -sS -o /dev/null -w '%{http_code}\n' https://bumgmerduati.com/

@@ -57,9 +57,10 @@ function friendlyError(err: unknown): string {
 
 /**
  * Form input berita cepat:
- * - Mode Otomatis: 4W+1H dikirim ke webhook n8n (AI menulis judul + isi).
- * - Mode Manual: pengurus menulis langsung; tetap dikirim ke n8n bila URL
- *   webhook tersedia, dan disimpan langsung ke Supabase bila webhook gagal/kosong.
+ * - Mode Otomatis: 4W+1H dikirim ke layanan AI (endpoint PHP produksi atau
+ *   webhook n8n bila dikonfigurasi) yang menulis judul + isi.
+ * - Mode Manual: pengurus menulis langsung; tetap dikirim ke layanan AI bila
+ *   URL tersedia, dan disimpan langsung ke Supabase bila endpoint gagal/kosong.
  *
  * Foto selalu diunggah lebih dulu ke endpoint hosting (NEXT_PUBLIC_UPLOAD_ENDPOINT
  * -> public_html/api/upload.php), lalu URL publiknya disertakan ke payload/DB.
@@ -323,13 +324,13 @@ export default function NewsAiForm({ fetchPosts }: Props) {
     const webhookUrl = getN8nWebhookUrl();
     if (mode === "otomatis") {
       if (!webhookUrl) {
-        return "Mode Otomatis membutuhkan URL webhook n8n. Isian Anda tetap tersimpan sebagai draft otomatis; aktifkan n8n lalu coba lagi, atau gunakan Mode Manual.";
+        return "Mode Otomatis membutuhkan URL layanan AI. Isian Anda tetap tersimpan sebagai draft otomatis; pastikan endpoint AI sudah dikonfigurasi lalu coba lagi, atau gunakan Mode Manual.";
       }
       if (!/^https?:\/\//i.test(webhookUrl)) {
-        return "URL webhook n8n tidak valid (harus diawali http:// atau https://).";
+        return "URL layanan AI tidak valid (harus diawali http:// atau https://).";
       }
     } else if (webhookUrl && !/^https?:\/\//i.test(webhookUrl)) {
-      return "URL webhook n8n tidak valid (harus diawali http:// atau https://).";
+      return "URL layanan AI tidak valid (harus diawali http:// atau https://).";
     }
 
     return null;
@@ -422,7 +423,7 @@ export default function NewsAiForm({ fetchPosts }: Props) {
       });
       const imageUrl = primaryImageUrl(mediaItems);
 
-      // 2) Susun payload sesuai mode lalu kirim ke webhook n8n (termasuk `media`).
+      // 2) Susun payload sesuai mode lalu kirim ke layanan AI (termasuk `media`).
       const payload = buildNewsPayload(mode, imageUrl, {
         fourWOneH:
           mode === "otomatis" ? { what, who, where, when, how } : undefined,
@@ -464,9 +465,9 @@ export default function NewsAiForm({ fetchPosts }: Props) {
       }
 
       if (alreadySaved) {
-        // n8n sudah menyimpan berita ke Supabase (termasuk media) — jangan insert ulang.
+        // Layanan AI sudah menyimpan berita ke Supabase (termasuk media) — jangan insert ulang.
       } else if (generatedPost) {
-        // 3) Simpan hasil AI/webhook ke tabel posts; media dari n8n dipakai bila
+        // 3) Simpan hasil AI ke tabel posts; media dari respons AI dipakai bila
         // ada, selain itu pakai hasil upload kita (URL absolut hosting).
         setStage("save");
         const finalMedia =
@@ -479,7 +480,7 @@ export default function NewsAiForm({ fetchPosts }: Props) {
           credit: generatedPost.credit ?? null,
         });
       } else if (mode === "manual") {
-        // Mode Manual sebagai cadangan: simpan langsung tanpa AI bila webhook
+        // Mode Manual sebagai cadangan: simpan langsung tanpa AI bila endpoint
         // kosong/gagal/tidak mengembalikan data berita.
         setStage("fallback");
         await insertPost({
@@ -493,17 +494,17 @@ export default function NewsAiForm({ fetchPosts }: Props) {
         throw new Error(`${webhookError} Gunakan Mode Manual untuk mempublikasikan berita tanpa AI.`);
       } else {
         throw new Error(
-          "Webhook n8n merespons, tetapi tidak mengembalikan judul/isi berita. Periksa node Respond n8n agar mengirim JSON { post: { title, content } }, atau gunakan Mode Manual."
+          "Layanan AI merespons, tetapi tidak mengembalikan judul/isi berita. Periksa respons endpoint agar mengirim JSON { post: { title, content } }, atau gunakan Mode Manual."
         );
       }
 
       const successText =
         mode === "manual" && !generatedPost && !alreadySaved
           ? webhookError
-            ? "Berita berhasil disimpan langsung ke Supabase (Mode Manual). Webhook n8n tidak tersedia saat ini, jadi AI tidak dipakai."
+            ? "Berita berhasil disimpan langsung ke Supabase (Mode Manual). Layanan AI tidak tersedia saat ini, jadi AI tidak dipakai."
             : "Berita berhasil disimpan langsung ke Supabase (Mode Manual)."
           : alreadySaved
-            ? "Berita berhasil diproses oleh n8n dan sudah tersimpan di Supabase."
+            ? "Berita berhasil diproses oleh AI dan sudah tersimpan di Supabase."
             : "Berita berhasil dibuat dan dipublikasikan ke website.";
 
       setNotice({ type: "success", text: successText });
@@ -521,11 +522,11 @@ export default function NewsAiForm({ fetchPosts }: Props) {
       const message = friendlyError(err);
       if (mode === "otomatis") {
         // Simpan segera tanpa menunggu debounce, supaya isian tidak hilang
-        // ketika webhook n8n sedang mati.
+        // ketika layanan AI sedang bermasalah.
         await persistCurrentDraft();
         setNotice({
           type: "error",
-          text: `${message} Isian Anda tetap tersimpan sebagai draft otomatis di browser ini — aktifkan kembali n8n lalu klik "Terbitkan dengan AI (n8n)" lagi.`,
+          text: `${message} Isian Anda tetap tersimpan sebagai draft otomatis di browser ini — perbaiki layanan AI lalu klik "Terbitkan dengan AI" lagi.`,
         });
       } else {
         setNotice({ type: "error", text: message });
@@ -542,8 +543,8 @@ export default function NewsAiForm({ fetchPosts }: Props) {
         : "Mengunggah media ke hosting..."
       : stage === "webhook"
         ? mode === "otomatis"
-          ? "AI n8n sedang menulis berita dari 4W+1H..."
-          : "Memproses konten melalui webhook n8n..."
+          ? "AI sedang menulis berita dari 4W+1H..."
+          : "Memproses konten melalui layanan AI..."
         : stage === "save"
           ? "Menyimpan berita ke Supabase..."
           : stage === "fallback"
@@ -553,7 +554,7 @@ export default function NewsAiForm({ fetchPosts }: Props) {
   const submitLabel = busy
     ? stageLabel
     : mode === "otomatis"
-      ? "Terbitkan dengan AI (n8n)"
+      ? "Terbitkan dengan AI"
       : "Terbitkan Berita (Mode Manual)";
 
   return (
@@ -561,10 +562,10 @@ export default function NewsAiForm({ fetchPosts }: Props) {
       <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 border-b pb-4">
         <div>
           <h2 className="text-sm font-bold text-gray-900">
-            Form Berita Cepat: 4W+1H + AI n8n
+            Form Berita Cepat: 4W+1H + AI
           </h2>
           <p className="text-xs text-gray-500 mt-1 max-w-xl">
-            Isi ringkasan 4W+1H lalu biarkan n8n menulis berita, atau tulis manual
+            Isi ringkasan 4W+1H lalu biarkan AI menulis berita, atau tulis manual
             sebagai cadangan. Unggah banyak gambar/video sekaligus ke hosting cPanel.
           </p>
         </div>
@@ -719,11 +720,11 @@ export default function NewsAiForm({ fetchPosts }: Props) {
         {mode === "otomatis" ? (
           <div className="space-y-3">
             <div className="rounded-lg bg-[#E6F2FB] px-3 py-2 text-[11px] text-[#1565C0]">
-              Mode Otomatis mengirim 4W+1H ke webhook n8n. AI menyusun judul dan isi
+              Mode Otomatis mengirim 4W+1H ke layanan AI. AI menyusun judul dan isi
               berita, lalu hasilnya disimpan ke Supabase memakai kolom yang sudah ada.
               Semua isian dan media otomatis disimpan sebagai draft di browser ini.
               Draft bisa dibuka dan diedit kapan saja dari daftar Draft Tersimpan,
-              lalu diterbitkan setelah n8n aktif.
+              lalu diterbitkan setelah layanan AI tersedia.
             </div>
             <div>
               <label className="block text-xs font-bold text-gray-700 mb-1">
@@ -801,8 +802,8 @@ export default function NewsAiForm({ fetchPosts }: Props) {
         ) : (
           <div className="space-y-3">
             <div className="rounded-lg bg-amber-50 px-3 py-2 text-[11px] text-amber-800 border border-amber-200">
-              Mode Manual tidak bergantung pada AI. Konten tetap dikirim ke webhook
-              n8n bila tersedia; jika webhook kosong atau bermasalah, berita langsung
+              Mode Manual tidak bergantung pada AI. Konten tetap dikirim ke layanan
+              AI bila tersedia; jika endpoint kosong atau bermasalah, berita langsung
               disimpan ke Supabase.
             </div>
             <div>

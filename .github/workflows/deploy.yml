@@ -55,7 +55,7 @@ jobs:
             printf 'NEXT_PUBLIC_FORCE_LOCAL=0\n'
             printf 'NEXT_PUBLIC_UPLOAD_ENDPOINT=/api/upload.php\n'
             printf 'NEXT_PUBLIC_UPLOAD_TOKEN=%s\n' "$NEXT_PUBLIC_UPLOAD_TOKEN"
-            printf 'NEXT_PUBLIC_N8N_WEBHOOK_URL=%s\n' "${NEXT_PUBLIC_N8N_WEBHOOK_URL:-}"
+            printf 'NEXT_PUBLIC_N8N_WEBHOOK_URL=%s\n' "${NEXT_PUBLIC_N8N_WEBHOOK_URL:-${NEXT_PUBLIC_SITE_URL%/}/api/generate-news.php}"
             printf 'NEXT_PUBLIC_N8N_WEBHOOK_TOKEN=%s\n' "${NEXT_PUBLIC_N8N_WEBHOOK_TOKEN:-}"
           } > .env.production
           echo "✅ .env.production dibuat dari GitHub Secrets (site: $NEXT_PUBLIC_SITE_URL)"

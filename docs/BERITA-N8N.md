@@ -1,5 +1,11 @@
 # Form Berita 4W+1H + AI via Webhook n8n
 
+> **Produksi di DomaiNesia:** jalur yang dipakai adalah **endpoint AI PHP**
+> (`public/api/generate-news.php`) karena n8n lokal (`localhost:5678`) tidak
+> bisa dipanggil oleh situs publik. Lihat panduan lengkap di
+> [`docs/BERITA-AI-PHP.md`](./BERITA-AI-PHP.md). Dokumen ini tetap berguna bila
+> nanti n8n dipindahkan ke VPS/n8n Cloud dengan URL HTTPS publik.
+
 Fitur ini menambahkan form input berita cepat di halaman **Admin → Berita**
 (`src/components/admin/NewsAiForm.tsx`) dengan dukungan **multi-file media**
 (banyak gambar + video sekaligus). Berita tetap disimpan memakai kolom yang
@@ -77,7 +83,7 @@ dari permintaan awal dipetakan otomatis):
 | --- | --- | --- |
 | `VITE_UPLOAD_ENDPOINT` | `NEXT_PUBLIC_UPLOAD_ENDPOINT` | Default `/api/upload.php` (same-origin). Boleh URL penuh `https://bumgmerduati.id/api/upload.php` |
 | `VITE_UPLOAD_TOKEN` (opsional) | `NEXT_PUBLIC_UPLOAD_TOKEN` | Harus sama dengan token di `bumg-upload-config.php` server |
-| `VITE_N8N_WEBHOOK_URL` | `NEXT_PUBLIC_N8N_WEBHOOK_URL` | Production URL webhook n8n, mis. `https://n8n.domainanda.id/webhook/berita-bumg` |
+| `VITE_N8N_WEBHOOK_URL` | `NEXT_PUBLIC_N8N_WEBHOOK_URL` | Produksi: `https://bumgmerduati.com/api/generate-news.php` (endpoint PHP). Alternatif n8n: `https://n8n.domainanda.id/webhook/upload-berita` |
 | `VITE_N8N_WEBHOOK_TOKEN` (opsional) | `NEXT_PUBLIC_N8N_WEBHOOK_TOKEN` | Dikirim sebagai header `X-Webhook-Token` ke n8n |
 
 Prioritas: bila `VITE_*` diisi, nilainya menang; jika kosong dipakai
@@ -336,13 +342,17 @@ npm run build
 ### Deploy ke DomaiNesia
 
 1. Isi `.env.production` (dan `.env.local` bila build di mesin ini) dengan URL
-   webhook n8n produksi.
+   layanan AI produksi. Untuk jalur PHP (disarankan), nilainya
+   `https://bumgmerduati.com/api/generate-news.php` dan **tidak perlu** mengubah
+   CSP karena same-origin. Lihat `docs/BERITA-AI-PHP.md`.
 2. `npm run build`, lalu unggah isi `out/` ke `public_html/` (jangan hapus
    `public_html/uploads/` berisi foto lama). Lihat `docs/UPLOAD-DOMANESIA.md`
    untuk token upload PHP.
-3. Pastikan domain frontend diizinkan CORS di webhook n8n, dan endpoint upload
-   PHP dapat diakses dari browser admin.
-4. **CSP hosting**: `public/.htaccess` membatasi `connect-src`. Tambahkan domain
-   webhook n8n produksi (mis. `https://n8n.domainanda.id`) ke direktif
-   `connect-src` di `Content-Security-Policy`, lalu build/deploy ulang. Tanpa
-   itu browser akan memblokir request ke webhook meski URL-nya benar.
+3. Bila memakai n8n, pastikan domain frontend diizinkan CORS di webhook n8n, dan
+   endpoint upload PHP dapat diakses dari browser admin.
+4. **CSP hosting (khusus n8n)**: `public/.htaccess` membatasi `connect-src`.
+   Tambahkan domain webhook n8n produksi (mis. `https://n8n.domainanda.id`) ke
+   direktif `connect-src` di `Content-Security-Policy`, lalu build/deploy ulang.
+   Tanpa itu browser akan memblokir request ke webhook meski URL-nya benar.
+   Endpoint PHP `https://bumgmerduati.com/api/generate-news.php` tidak butuh
+   perubahan CSP karena sudah tercakup `'self'`.
