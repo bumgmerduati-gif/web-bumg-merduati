@@ -4,8 +4,8 @@
  * Data pengurus hanya menyimpan nama + jabatan (teks bebas), bukan relasi
  * atasan-bawahan. Karena itu hierarki diturunkan dari jabatan:
  *
- *   level 0 — Ketua
- *   level 1 — Wakil Ketua, Sekretaris, Bendahara, Koordinator/Kepala/Manajer
+ *   level 0 — Ketua / Direktur (pimpinan puncak)
+ *   level 1 — Wakil Ketua/Direktur, Sekretaris, Bendahara, Koordinator/Kepala/Manajer
  *   level 2 — anggota/staf/pelaksana (jabatan lain)
  *
  * Aturan penempatan:
@@ -45,7 +45,7 @@ const ADVISOR_PATTERN = /^(penasehat|penasihat|pembina|pengawas|dewan\s+(penasih
 const DEPUTY_PATTERN = /\bwakil\b/i;
 
 /** Pimpinan puncak. */
-const CHAIR_PATTERN = /\bketua\b/i;
+const CHAIR_PATTERN = /\b(ketua|direktur)\b/i;
 
 /** Jabatan struktural satu tingkat di bawah ketua. */
 const OFFICER_PATTERN = /\b(sekretaris|bendahara|koordinator|kepala|manajer|manager|ketua\s+(bidang|divisi|unit|seksi|urusan))\b/i;

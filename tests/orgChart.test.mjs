@@ -100,8 +100,37 @@ test("orgChart: data kosong atau hanya penasehat tidak menghasilkan bagan", () =
   assert.equal(onlyAdvisor.advisors.length, 1);
 });
 
+test("orgChart: Direktur BUMG menjadi puncak, Sekretaris/Bendahara/Manajer sejajar di bawahnya", () => {
+  const chart = buildOrgChart([
+    person("Muchtar", "Penasehat BUMG Merduati"),
+    person("Mahyuddin", "Penasehat BUMG Merduati"),
+    person("Ika Wahyudi", "Pengawas BUMG Merduati"),
+    person("Rahayu Fitri", "Sekretaris"),
+    person("El Azhar", "Bendahara"),
+    person("I Munandar", "Manajer Program"),
+    person("Heri Efrian MS", "Direktur BUMG"),
+  ]);
+
+  assert.deepEqual(
+    chart.advisors.map((m) => `${m.name} (${m.position})`),
+    [
+      "Muchtar (Penasehat BUMG Merduati)",
+      "Mahyuddin (Penasehat BUMG Merduati)",
+      "Ika Wahyudi (Pengawas BUMG Merduati)",
+    ]
+  );
+  assert.equal(chart.memberCount, 4);
+  assert.deepEqual(outline(chart.roots), [
+    "Heri Efrian MS > Rahayu Fitri, El Azhar, I Munandar",
+  ]);
+  assert.equal(orgLevel("Direktur BUMG"), 0);
+  assert.equal(orgLevel("Wakil Direktur BUMG"), 1);
+});
+
 test("orgChart: level jabatan dikenali dari teks bebas", () => {
   assert.equal(orgLevel("Ketua BUMG"), 0);
+  assert.equal(orgLevel("Direktur BUMG"), 0);
+  assert.equal(orgLevel("Wakil Direktur BUMG"), 1);
   assert.equal(orgLevel("  ketua  bumg "), 0);
   assert.equal(orgLevel("Wakil Ketua"), 1);
   assert.equal(orgLevel("Sekretaris"), 1);
