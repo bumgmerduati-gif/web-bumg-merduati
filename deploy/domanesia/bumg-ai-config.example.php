@@ -19,7 +19,7 @@
  */
 return array(
     'api_key' => 'GANTI_DENGAN_API_KEY_GEMINI',
-    'model' => 'gemini-2.5-flash',
+    'model' => 'gemini-3.5-flash-lite',
     'token' => 'GANTI_DENGAN_TOKEN_YANG_SAMA_DENGAN_NEXT_PUBLIC_N8N_WEBHOOK_TOKEN',
     'site_url' => 'https://bumgmerduati.com',
     'allowed_origins' => array(

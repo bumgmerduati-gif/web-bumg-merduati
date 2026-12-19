@@ -57,8 +57,8 @@ return [
     // API key Gemini (wajib)
     'api_key' => 'GANTI_DENGAN_API_KEY_GEMINI',
 
-    // Model Gemini (opsional; default gemini-2.5-flash)
-    'model' => 'gemini-2.5-flash',
+    // Model Gemini (opsional; default gemini-3.5-flash-lite)
+    'model' => 'gemini-3.5-flash-lite',
 
     // Token sederhana (disarankan). Samakan dengan GitHub Secret
     // NEXT_PUBLIC_N8N_WEBHOOK_TOKEN. Kosongkan hanya bila tidak ingin token.
@@ -165,7 +165,7 @@ curl -i -X POST https://bumgmerduati.com/api/generate-news.php \
 | --- | --- |
 | HTTP 401 `Token AI tidak valid` | `token` di `bumg-ai-config.php` tidak sama dengan GitHub Secret `NEXT_PUBLIC_N8N_WEBHOOK_TOKEN`, atau build belum ulang setelah secret diubah. |
 | HTTP 500 `API key Gemini belum dikonfigurasi` | `bumg-ai-config.php` belum ada / path salah / `api_key` kosong. Pastikan lokasinya `/home/bumgmerd/bumg-ai-config.php`. |
-| HTTP 502 `Gemini menolak permintaan` | API key salah, kuota habis, model tidak tersedia, atau tagihan Google AI Studio bermasalah. Cek pesan detail di respons. |
+| HTTP 502 `Gemini menolak permintaan` | API key salah, kuota habis, model tidak tersedia, atau tagihan Google AI Studio bermasalah. Cek pesan detail di respons. Bila model sudah dipensiunkan Google, endpoint otomatis mencoba ulang dengan `gemini-3.5-flash-lite`; perbarui juga `'model'` di `bumg-ai-config.php`. |
 | HTTP 504 waktu tunggu habis | Gemini lambat/terputus. Coba lagi atau pakai Mode Manual. |
 | HTTP 404 | `public/api/generate-news.php` belum ter-deploy. Cek `https://bumgmerduati.com/api/generate-news.php` (GET harus 405, bukan 404). |
 | Mode Otomatis bilang URL layanan AI kosong | Secret `NEXT_PUBLIC_N8N_WEBHOOK_URL` belum diisi atau workflow belum dijalankan ulang. |

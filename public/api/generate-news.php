@@ -21,7 +21,7 @@ declare(strict_types=1);
  *      yang me-return array:
  *        [
  *          'api_key' => '...',
- *          'model' => 'gemini-2.5-flash',
+ *          'model' => 'gemini-3.5-flash-lite',
  *          'token' => '...', // samakan dengan NEXT_PUBLIC_N8N_WEBHOOK_TOKEN
  *          'site_url' => 'https://bumgmerduati.com',
  *          'allowed_origins' => ['https://bumgmerduati.com'],
@@ -33,7 +33,7 @@ declare(strict_types=1);
  */
 
 const BUMG_AI_MAX_BODY_BYTES = 1048576; // 1 MB
-const BUMG_AI_DEFAULT_MODEL = 'gemini-2.5-flash';
+const BUMG_AI_DEFAULT_MODEL = 'gemini-3.5-flash-lite';
 const BUMG_AI_DEFAULT_ORIGINS = array(
     'https://bumgmerduati.com',
     'https://www.bumgmerduati.com',
@@ -351,6 +351,17 @@ function bumg_ai_call_gemini(string $apiKey, string $model, string $prompt): arr
     return array('ok' => true, 'text' => $text, 'error' => '', 'status' => 200);
 }
 
+function bumg_ai_is_model_unavailable(string $error): bool
+{
+    $lower = strtolower($error);
+    foreach (array('no longer available', 'not found', 'is not supported', 'does not exist') as $needle) {
+        if (strpos($lower, $needle) !== false) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /**
  * @return array<string,mixed>|null
  */
@@ -522,6 +533,16 @@ if ($config['api_key'] === '') {
 
 $prompt = bumg_ai_build_prompt($body);
 $result = bumg_ai_call_gemini($config['api_key'], $config['model'], $prompt);
+
+// Model lama (mis. gemini-2.5-flash) bisa sudah dipensiunkan Google. Coba
+// sekali lagi dengan model default terbaru agar situs tidak perlu diedit manual.
+if (
+    !$result['ok']
+    && $config['model'] !== BUMG_AI_DEFAULT_MODEL
+    && bumg_ai_is_model_unavailable($result['error'])
+) {
+    $result = bumg_ai_call_gemini($config['api_key'], BUMG_AI_DEFAULT_MODEL, $prompt);
+}
 
 if (!$result['ok']) {
     bumg_ai_respond($result['status'], array('error' => $result['error']));
