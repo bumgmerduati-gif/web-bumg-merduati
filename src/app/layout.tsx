@@ -8,7 +8,7 @@ import "./globals.css";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://bumgmerduati.com";
 const description =
-  "BUMG Taman Siswa Merduati mendukung pemulihan pasca bencana di Aceh (Pidie Jaya & sekitarnya) melalui rehabilitasi air bersih, pemberdayaan masyarakat (terutama perempuan), dan kehutanan restoratif. Kolaborasi - Berkelanjutan - Inklusi - Resiliensi.";
+  "BUMG Taman Siswa Merduati mendukung pemulihan pasca bencana di Aceh melalui rehabilitasi air bersih, pemberdayaan masyarakat (terutama perempuan), dan kehutanan restoratif. Kolaborasi - Berkelanjutan - Inklusi - Resiliensi.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),

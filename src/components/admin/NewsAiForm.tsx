@@ -766,7 +766,7 @@ export default function NewsAiForm({ fetchPosts }: Props) {
                   onChange={(e) => setWhere(e.target.value)}
                   disabled={busy}
                   className="w-full border rounded-lg p-3 text-sm"
-                  placeholder="Contoh: Balai Gampong Merduati, Pidie Jaya"
+                  placeholder="Contoh: Balai Gampong Merduati, Banda Aceh"
                 />
               </div>
             </div>

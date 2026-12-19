@@ -1,7 +1,7 @@
 # Web BUMG Gampong Merduati
 
 Situs statis (Next.js 16 App Router, `output: "export"`) untuk **BUMG Gampong Merduati**,
-Pidie Jaya, Aceh. Konten dikelola lewat panel `/admin` yang menulis ke **Supabase**
+Banda Aceh, Aceh. Konten dikelola lewat panel `/admin` yang menulis ke **Supabase**
 (Postgres + RLS + RPC RBAC). Hasil build adalah folder `out/` — tanpa server — sehingga
 ditayangkan di hosting cPanel **DomaiNesia** (`public_html`).
 

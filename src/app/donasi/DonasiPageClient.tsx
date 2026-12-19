@@ -161,7 +161,7 @@ export default function DonasiPage() {
           <h1 className="text-3xl font-black text-gray-900">Dukung Program BUMG Taman Siswa Merduati</h1>
           <p className="text-sm text-gray-600 max-w-lg mx-auto leading-relaxed">
             Kontribusi Anda membantu keberlanjutan program pemberdayaan masyarakat di Gampong
-            Merduati, Pidie Jaya.
+            Merduati, Banda Aceh.
           </p>
         </div>
 

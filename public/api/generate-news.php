@@ -214,7 +214,7 @@ function bumg_ai_build_prompt(array $body): string
     $when = bumg_ai_pick_string($four, 'when');
     $how = bumg_ai_pick_string($four, 'how');
 
-    return "Anda adalah editor berita resmi BUMG Taman Siswa Merduati, Gampong Merduati, Pidie Jaya, Aceh.\n"
+    return "Anda adalah editor berita resmi BUMG Taman Siswa Merduati, Gampong Merduati, Kec. Kutaraja, Banda Aceh, Aceh.\n"
         . "Tulis satu artikel berita dalam Bahasa Indonesia yang faktual, hangat, dan mudah dibaca.\n\n"
         . "Data kegiatan (4W+1H):\n"
         . "- What (apa kegiatannya): {$what}\n"
