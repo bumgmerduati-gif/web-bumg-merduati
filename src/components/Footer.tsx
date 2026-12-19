@@ -152,7 +152,7 @@ export default function Footer() {
                 : `Vision: ${profile?.vision ?? "Resilient, independent, inclusive society through collaboration."}`}
             </p>
             <p className="text-[11px] leading-relaxed text-white/40">
-              Kec. Kutaraja, Banda Aceh — Pidie Jaya, Aceh
+              Kec. Kutaraja, Banda Aceh - Aceh
             </p>
           </div>
 
